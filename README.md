@@ -66,6 +66,7 @@ A genre gets its hub page automatically once it has 8 published games (`hubMinGa
 | `npm run test:levels` | A bot plays Trick Floor levels 1–200 with the real physics; every level must be beatable |
 | `npm run test:runner` | A bot plays Emberfox for two 5-minute runs with the real rules; the trail must always be passable |
 | `npm run test:chess` | Every chess level returns a legal move in time, and Impossible (full Stockfish) checkmates a random mover |
+| `npm run test:dash` | A bot plays each Mesa Dash mode for 2 minutes; every mode must be survivable |
 | `npm run test:e2e [slug]` | Full play flow on phone and desktop against `wrangler dev` (real headers): Play, ready, mute, hold-Esc, exit, Play next, Recently played, no cookies, no third parties, no CSP violations. Build with `SL_LOCAL_GAMES=1` first |
 
 CI runs all of these on every push except `test:e2e`, which needs `wrangler dev` running. The `deploy` job (main only) needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.

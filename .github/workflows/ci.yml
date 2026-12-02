@@ -47,6 +47,8 @@ jobs:
         run: npm run test:runner
       - name: Chess engine answers at every level, and Impossible beats a random mover
         run: npm run test:chess
+      - name: Mesa Dash is fair in every mode (bot, 2 minutes per mode)
+        run: npm run test:dash
       - name: Sandbox test (hostile build)
         run: npm run test:sandbox
       - uses: actions/upload-artifact@v4
