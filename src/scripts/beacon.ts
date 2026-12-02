@@ -12,11 +12,13 @@ export interface Beacon {
   b?: 0 | 1;
 }
 
+declare const __SL_BEACON__: boolean;
+
 export const pageType = (document.documentElement.dataset.page || 'other') as PageType;
 
 /** First-party beacon: no identifier, nothing sent while the footer switch is off (plan §5.1). */
 export function send(ev: Beacon) {
-  if (!hmOn()) return;
+  if (!__SL_BEACON__ || !hmOn()) return;
   const body = JSON.stringify({ p: pageType, ...ev });
   try {
     navigator.sendBeacon('/api/b', new Blob([body], { type: 'application/json' }));

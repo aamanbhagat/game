@@ -90,13 +90,13 @@ kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);bo
 </div>
 </header>
 <main class="stage" id="stage">
-<div class="view" id="view"><canvas id="cv" role="img" aria-label="Mesa Dash: Pip the robot in a desert canyon"></canvas></div>
+<div class="view" id="view"><canvas id="cv" role="img" aria-label="Mesa Dash: Dusty the little dinosaur in a desert canyon"></canvas></div>
 <button type="button" class="pad" id="duckBtn" aria-label="Duck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20l-8-9h5V4h6v7h5z"/></svg><span aria-hidden="true">Duck</span></button>
 <button type="button" class="pad" id="jumpBtn" aria-label="Jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 9h-5v7H9v-7H4z"/></svg><span aria-hidden="true">Jump</span></button>
 <div class="overlay" id="ov">
   <div class="panel" id="pStart">
     <h2>Mesa Dash</h2>
-    <p class="lead">Run Pip the desert robot through the canyon. Jump rocks, thorns and tumbleweeds; duck or dodge the drones.</p>
+    <p class="lead">Help Dusty the little dinosaur race through the canyon. Jump rocks, thorns and tumbleweeds; duck or dodge the drones.</p>
     <div class="modes" id="modes" role="group" aria-label="Choose a mode to start running">
       <button type="button" class="mode" data-mode="easy"><b>Easy</b><span>Best 0</span></button>
       <button type="button" class="mode" data-mode="normal"><b>Normal</b><span>Best 0</span></button>
@@ -106,7 +106,7 @@ kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);bo
     <p class="hint" id="startHint">Pick a mode to start. Space jumps, Down ducks.</p>
   </div>
   <div class="panel" id="pOver" hidden>
-    <h2>Pip short-circuited</h2>
+    <h2>Dusty took a tumble</h2>
     <div class="big" id="overScore">0</div>
     <p id="overBest">Best 0</p>
     <div class="row">
@@ -116,7 +116,7 @@ kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);bo
   </div>
   <div class="panel" id="pPause" hidden>
     <h2>Paused</h2>
-    <p>Pip is waiting in the shade.</p>
+    <p>Dusty is resting in the shade.</p>
     <button class="btn primary" id="resumeBtn" type="button">Resume</button>
   </div>
 </div>
@@ -125,7 +125,7 @@ kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);bo
 <p id="live" class="sr-only" aria-live="polite"></p>
 <dialog id="help" aria-labelledby="helpTitle">
 <h2 id="helpTitle" tabindex="-1">How to play Mesa Dash</h2>
-<p>Pip runs on its own and keeps speeding up. Get past everything in the way for as long as you can. Your score grows with distance; bolts add 10 each.</p>
+<p>Dusty runs on its own and keeps speeding up. Get past everything in the way for as long as you can. Your score grows with distance; drops of amber add 10 each.</p>
 <ul>
 <li><b>Jump:</b> <kbd>Space</kbd>, <kbd>↑</kbd> or <kbd>W</kbd>, a click, or a tap. Hold for a higher jump, let go early for a short hop.</li>
 <li><b>Duck:</b> <kbd>↓</kbd> or <kbd>S</kbd>, swipe down, or press and hold the lower half of the play area. In the air, duck drops you faster.</li>
@@ -382,8 +382,8 @@ const G = (() => {
   function crash() {
     state = 'over'; deadAt = performance.now();
     pip.dead = true;
-    G.tone(260, 0.3, 'sawtooth', 0.05, 0, 60); G.tone(1800, 0.08, 'square', 0.02, 0.02, 900);
-    puff(dist + 4, pip.h + 30, G.reduced ? 4 : 10, 'spark'); puff(dist + 2, pip.h + 28, G.reduced ? 2 : 5, 'smoke');
+    G.tone(190, 0.22, 'triangle', 0.08, 0, 70); G.tone(620, 0.12, 'square', 0.02, 0.05, 300);
+    puff(dist + 8, pip.h + 22, G.reduced ? 4 : 9, 'spark'); puff(dist + 2, pip.h + 4, G.reduced ? 3 : 8, 'dust');
     const prev = bestOf(modeKey);
     let msg = 'Best ' + Math.max(prev, score) + ' on ' + M.name;
     if (score > prev) { G.store.set('best:' + modeKey, score); msg = 'New best on ' + M.name + '!'; bestEl.textContent = score; }
@@ -597,7 +597,7 @@ const G = (() => {
     for (const q of parts) {
       const k = 1 - q.age / q.life, x = q.x - d + PX;
       if (q.kind === 'spark') { cx.strokeStyle = 'rgba(255,214,90,' + k + ')'; cx.lineWidth = 1.4; cx.beginPath(); cx.moveTo(x, GY - q.h); cx.lineTo(x - q.vx * 0.03, GY - q.h + q.vy * 0.03); cx.stroke(); }
-      else { cx.fillStyle = q.kind === 'smoke' ? 'rgba(90,90,100,' + k * 0.5 + ')' : rgb(lift(C.g, 0.25), k * 0.7); dot(x, GY - q.h, q.r * (1.6 - k * 0.6)); }
+      else { cx.fillStyle = q.kind === 'smoke' ? 'rgba(90,90,100,' + k * 0.5 + ')' : rgb(mixv(C.g, [255, 255, 255], 0.25), k * 0.7); dot(x, GY - q.h, q.r * (1.6 - k * 0.6)); }
     }
   }
   function dot(x, y, r) { cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); }
@@ -671,69 +671,118 @@ const G = (() => {
     cx.fillStyle = g; cx.beginPath(); cx.roundRect(x + 4, y0 + 4, o.w - 8, 13, 6.5); cx.fill();
     cx.strokeStyle = C.inkS; cx.lineWidth = 1.2; cx.stroke();
     cx.fillStyle = shade(body, 0.4); cx.fillRect(x + 10, y0 + 15.5, o.w - 20, 2.5);
-    // lens facing Pip
+    // lens facing the runner
     cx.fillStyle = '#1B1E26'; dot(x + 11, y0 + 10.5, 4.6);
     cx.fillStyle = '#FF5A3C'; dot(x + 11, y0 + 10.5, 2.6);
     cx.fillStyle = 'rgba(255,240,220,.9)'; dot(x + 10, y0 + 9.4, 0.9);
   }
   function drawBolt(b, x, t) {
+    // a drop of amber
     if (x < -20 || x > viewW + 20) return;
     const k = b.got ? clamp(1 - (T - b.got) / 0.4, 0, 1) : 1, y = GY - b.h - (G.reduced ? 0 : Math.sin(t * 4 + b.x) * 1.5) - (1 - k) * 14;
-    cx.save(); cx.globalAlpha = k; cx.translate(x, y); cx.rotate(0.3);
-    cx.fillStyle = '#FFC93C'; cx.strokeStyle = '#7A4A0C'; cx.lineWidth = 1.2; cx.beginPath();
-    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; cx.lineTo(Math.cos(a) * 5.5, Math.sin(a) * 5.5); }
-    cx.closePath(); cx.fill(); cx.stroke();
-    cx.fillStyle = '#7A4A0C'; dot(0, 0, 2);
-    cx.fillStyle = 'rgba(255,255,240,.85)'; cx.fillRect(-3.5, -3.6, 3, 1.2);
+    cx.save(); cx.globalAlpha = k; cx.translate(x, y);
+    cx.fillStyle = 'rgba(255,190,80,.25)'; dot(0, 0.5, 8);
+    cx.beginPath(); cx.moveTo(0, -7); cx.bezierCurveTo(3, -3, 5.2, 0, 5.2, 2.2); cx.arc(0, 2.2, 5.2, 0, Math.PI); cx.bezierCurveTo(-5.2, 0, -3, -3, 0, -7); cx.closePath();
+    const g = cx.createRadialGradient(-1.5, 0, 0.5, 0, 1.5, 6.5); g.addColorStop(0, '#FFE6A0'); g.addColorStop(0.5, '#F5A623'); g.addColorStop(1, '#B8621A');
+    cx.fillStyle = g; cx.strokeStyle = '#6E3A0C'; cx.lineWidth = 1.2; cx.fill(); cx.stroke();
+    cx.fillStyle = 'rgba(255,255,240,.9)'; cx.beginPath(); cx.ellipse(-2, 0.5, 1, 2, 0.3, 0, 7); cx.fill();
     cx.restore();
   }
   function drawPip(x, h, t, d) {
-    const p = pip, dead = !!p.dead, duck = p.duck && !dead, air = h > 0.5;
+    // Dusty: a round little desert dinosaur, drawn in local units with its feet at (0, 0).
+    const p = pip, dead = !!p.dead, duck = p.duck && !dead, air = h > 0.5, run = !air && !duck && !dead;
     const fy = GY - h, ph = d / 9;
-    // shadow
-    cx.fillStyle = 'rgba(40,16,10,' + (0.25 * clamp(1 - h / 140, 0.2, 1)) + ')'; cx.beginPath(); cx.ellipse(x, GY + 2, 12 * clamp(1 - h / 200, 0.5, 1), 2.6, 0, 0, 7); cx.fill();
-    const legC = '#3A4148', bodyY = duck ? fy - 12 : fy - 22, rx = duck ? 17 : 14, ry = duck ? 10.5 : 14;
-    // legs
-    cx.strokeStyle = legC; cx.lineWidth = 3.2; cx.lineCap = 'round'; cx.fillStyle = legC;
-    for (const side of [-1, 1]) {
-      let lx = x + side * 4.5, ly = fy;
-      if (dead) { lx += side * 2; }
-      else if (air) { lx += side * 2 - 2; ly = fy - 3 + (side > 0 ? -1 : 0); }
-      else if (duck) { lx += side * 3; }
-      else { const q = ph * 1.0 + (side > 0 ? 0 : Math.PI); lx += Math.sin(q) * 5; ly -= Math.max(0, Math.cos(q)) * 4; }
-      cx.beginPath(); cx.moveTo(x + side * 4, bodyY + ry - 4); cx.lineTo(lx, ly - 2); cx.stroke();
-      cx.beginPath(); cx.roundRect(lx - 3.5, ly - 3, 7.5, 3.2, 1.6); cx.fill();
+    cx.fillStyle = 'rgba(40,16,10,' + (0.25 * clamp(1 - h / 140, 0.2, 1)) + ')'; cx.beginPath(); cx.ellipse(x - 2, GY + 2, 14 * clamp(1 - h / 200, 0.5, 1), 2.6, 0, 0, 7); cx.fill();
+    // pose: body, head and tail anchors
+    const S = duck
+      ? { bx: -2, by: -9.5, brx: 14.5, bry: 8, hx: 12.5, hy: -11, hrx: 7.4, hry: 5.6, tx: -29, ty: -8, neck: 0 }
+      : { bx: -2, by: -15.5, brx: 11.5, bry: 10.5, hx: 6.5, hy: -26.5, hrx: 7.8, hry: 6.4, tx: -27, ty: -12, neck: 1 };
+    const bob = run ? -Math.abs(Math.sin(ph)) * 1.4 : 0;
+    const sway = dead ? 2 : run ? Math.sin(ph) * 1.6 : air ? clamp(p.vy / 160, -3, 3) : 0;
+    const OUT = dead ? '#3D4038' : '#1E4430';
+    const leg = (side) => {
+      let lx = S.bx + side * 4, ly = 0, kx = 0;
+      if (dead) { lx += side * 3; }
+      else if (air) { lx += side > 0 ? 4 : -3; ly = side > 0 ? -5 : -2; kx = side > 0 ? 2 : -1; }
+      else if (duck) { lx += side * 3.5; }
+      else { const q = ph + (side > 0 ? 0 : Math.PI); lx += Math.sin(q) * 5.5; ly -= Math.max(0, Math.cos(q)) * 4.5; }
+      return [S.bx + side * 3.5, S.by + S.bry * 0.55, lx + kx, ly];
+    };
+    const drawLeg = (side, col) => {
+      const [hx0, hy0, lx, ly] = leg(side);
+      cx.lineCap = 'round';
+      cx.strokeStyle = OUT; cx.lineWidth = 7.6; cx.beginPath(); cx.moveTo(hx0, hy0); cx.lineTo(lx, ly - 2.5); cx.stroke();
+      cx.strokeStyle = col; cx.lineWidth = 4.8; cx.beginPath(); cx.moveTo(hx0, hy0); cx.lineTo(lx, ly - 2.5); cx.stroke();
+      cx.fillStyle = OUT; cx.beginPath(); cx.ellipse(lx + 2, ly - 1.7, 5.4, 2.9, 0, 0, 7); cx.fill();
+      cx.fillStyle = col; cx.beginPath(); cx.ellipse(lx + 2, ly - 1.9, 4, 1.8, 0, 0, 7); cx.fill();
+    };
+    cx.save(); cx.translate(x, fy + bob);
+    if (dead) { cx.translate(0, -2); cx.rotate(-0.12); }
+    const skin = cx.createLinearGradient(0, -36, 0, 0);
+    if (dead) { skin.addColorStop(0, '#A9B39A'); skin.addColorStop(1, '#6E7A66'); }
+    else { skin.addColorStop(0, '#9BE08A'); skin.addColorStop(0.5, '#5DBB63'); skin.addColorStop(1, '#3A8F52'); }
+    const backLeg = dead ? '#5F6A58' : '#3A8550', frontLeg = dead ? '#78846E' : '#4DA75B';
+    drawLeg(-1, backLeg);
+    // back plates, tucked behind the body
+    const plates = [];
+    for (let i = 0; i < 4; i++) {
+      const a = -1.72 - i * 0.36, sz = [6.4, 6, 5.2, 4.2][i];
+      plates.push([S.bx + Math.cos(a) * S.brx * 0.98, S.by + Math.sin(a) * S.bry * 0.98, a, sz]);
     }
-    // antenna (lags behind when moving up/down)
-    const lag = dead ? 6 : clamp(-p.vy / 120, -4, 4), tip = dead ? [x - 11, bodyY - ry - 2] : [x - 5 - (duck ? 10 : 0), bodyY - ry - (duck ? 1 : 10) + lag];
-    cx.strokeStyle = '#5A6168'; cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(x - 2, bodyY - ry + 1); cx.quadraticCurveTo(x - 3, bodyY - ry - 4, tip[0], tip[1]); cx.stroke();
-    cx.fillStyle = dead ? '#8A6A60' : '#FF6B4A'; dot(tip[0], tip[1], 2.6);
-    // body: teal shell with a dark visor band holding one big eye
-    const g = cx.createRadialGradient(x - rx * 0.45, bodyY - ry * 0.55, 1, x, bodyY, rx * 1.25);
-    g.addColorStop(0, '#C9F2E6'); g.addColorStop(0.45, '#5CC4B2'); g.addColorStop(1, '#2A7F78');
-    cx.fillStyle = g; cx.beginPath(); cx.ellipse(x, bodyY, rx, ry, 0, 0, 7); cx.fill();
-    cx.save(); cx.clip();
-    cx.fillStyle = '#F3E9D2'; cx.fillRect(x - rx, bodyY + ry * 0.42, rx * 2, ry);
-    cx.fillStyle = '#E0663F'; cx.fillRect(x - rx, bodyY + ry * 0.42 - 1.6, rx * 2, 1.8);
-    const vy0 = bodyY - (duck ? 6 : 8.5), vh = duck ? 10 : 13;
-    cx.fillStyle = '#1D2833'; cx.beginPath(); cx.roundRect(x - rx * 0.35, vy0, rx * 1.5, vh, vh / 2); cx.fill();
+    if (S.neck) plates.unshift([S.hx - S.hrx * 0.55, S.hy - S.hry * 0.62, -2.1, 4.6]);
+    else plates.unshift([S.hx - S.hrx * 0.5, S.hy - S.hry * 0.7, -1.9, 4]);
+    cx.lineJoin = 'round';
+    for (const [px, py, a, sz] of plates) {
+      const nx = Math.cos(a), ny = Math.sin(a), tx = -ny, ty = nx;
+      cx.beginPath(); cx.moveTo(px - tx * sz * 0.55 - nx, py - ty * sz * 0.55 - ny); cx.lineTo(px + nx * sz, py + ny * sz); cx.lineTo(px + tx * sz * 0.55 - nx, py + ty * sz * 0.55 - ny); cx.closePath();
+      cx.fillStyle = dead ? '#B49A80' : '#F2873A'; cx.strokeStyle = OUT; cx.lineWidth = 1.5; cx.fill(); cx.stroke();
+    }
+    // one silhouette: tail, body, neck, head and snout share an outline
+    const tail = () => { cx.beginPath(); cx.moveTo(S.bx - S.brx * 0.55, S.by - S.bry * 0.62); cx.quadraticCurveTo(S.tx + 9, S.ty - 4 + sway * 0.5, S.tx, S.ty + sway); cx.quadraticCurveTo(S.tx + 10, S.ty + 4 + sway * 0.5, S.bx - S.brx * 0.35, S.by + S.bry * 0.72); cx.closePath(); };
+    const body = () => { cx.beginPath(); cx.ellipse(S.bx, S.by, S.brx, S.bry, 0, 0, 7); };
+    const head = () => { cx.beginPath(); cx.ellipse(S.hx, S.hy, S.hrx, S.hry, duck ? 0.08 : -0.08, 0, 7); };
+    const snout = () => { cx.beginPath(); cx.ellipse(S.hx + 5.2, S.hy + 1.6, 5.4, 4.3, 0, 0, 7); };
+    const neck = (w) => { if (!S.neck) return; cx.lineWidth = w; cx.beginPath(); cx.moveTo(S.bx + 5, S.by - 4); cx.lineTo(S.hx - 1.5, S.hy + 2); cx.stroke(); };
+    cx.strokeStyle = OUT; cx.lineWidth = 3;
+    for (const f of [tail, body, head, snout]) { f(); cx.stroke(); }
+    cx.lineCap = 'round'; neck(11);
+    cx.fillStyle = skin; cx.strokeStyle = skin;
+    for (const f of [tail, body, head, snout]) { f(); cx.fill(); }
+    neck(8);
+    // belly and spots
+    cx.save(); body(); cx.clip();
+    cx.fillStyle = dead ? '#D9D2BE' : '#F6E9C4'; cx.beginPath(); cx.ellipse(S.bx + S.brx * 0.35, S.by + S.bry * 0.55, S.brx * 0.75, S.bry * 0.62, -0.2, 0, 7); cx.fill();
+    cx.fillStyle = dead ? 'rgba(60,70,55,.25)' : 'rgba(30,90,50,.28)';
+    cx.beginPath(); cx.ellipse(S.bx - S.brx * 0.45, S.by - S.bry * 0.3, 2.6, 1.8, 0.3, 0, 7); cx.ellipse(S.bx - S.brx * 0.1, S.by - S.bry * 0.6, 1.8, 1.3, 0, 0, 7); cx.fill();
     cx.restore();
-    cx.strokeStyle = '#1E3B3C'; cx.lineWidth = 1.4; cx.beginPath(); cx.ellipse(x, bodyY, rx, ry, 0, 0, 7); cx.stroke();
-    cx.fillStyle = '#1E3B3C'; dot(x - rx * 0.62, bodyY - 1, 1.3);
-    // eye
-    const ex = x + (duck ? 6.5 : 5.5), ey = vy0 + vh / 2, er = duck ? 4.2 : 5.6;
+    // highlight on the head
+    cx.fillStyle = 'rgba(255,255,255,.28)'; cx.beginPath(); cx.ellipse(S.hx - 1.5, S.hy - S.hry * 0.5, 3.4, 1.6, -0.3, 0, 7); cx.fill();
+    drawLeg(1, frontLeg);
+    // little arm, flapping in the air
+    const ax = S.bx + S.brx * 0.62, ay = S.by + (duck ? 1 : -1), arm = air && !dead ? -0.9 + Math.sin(t * 22) * 0.5 : run ? Math.sin(ph) * 0.25 : 0.2;
+    cx.save(); cx.translate(ax, ay); cx.rotate(arm);
+    cx.strokeStyle = OUT; cx.lineWidth = 4.4; cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(4.5, 2.6); cx.stroke();
+    cx.strokeStyle = frontLeg; cx.lineWidth = 2.2; cx.beginPath(); cx.moveTo(0, 0); cx.lineTo(4.5, 2.6); cx.stroke();
+    cx.restore();
+    // face
+    const ex = S.hx + 1.2, ey = S.hy - 1.6;
+    cx.fillStyle = OUT; dot(S.hx + 9.2, S.hy + 0.2, 0.9);
     if (dead) {
-      cx.strokeStyle = '#7B858E'; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(ex - 4, ey - 1); cx.lineTo(ex - 1.3, ey + 1.6); cx.lineTo(ex + 1.3, ey - 1.6); cx.lineTo(ex + 4, ey + 1); cx.stroke();
+      cx.strokeStyle = OUT; cx.lineWidth = 1.5; cx.beginPath();
+      cx.moveTo(ex - 2.2, ey - 2.2); cx.lineTo(ex + 2.2, ey + 2.2); cx.moveTo(ex + 2.2, ey - 2.2); cx.lineTo(ex - 2.2, ey + 2.2); cx.stroke();
+      cx.fillStyle = '#5A2A24'; cx.beginPath(); cx.ellipse(S.hx + 6.5, S.hy + 3.6, 2.2, 1.6, 0, 0, 7); cx.fill();
     } else {
-      cx.fillStyle = 'rgba(255,214,102,.28)'; dot(ex, ey, er + 2.4);
-      const ig = cx.createRadialGradient(ex + 0.8, ey, 0.4, ex, ey, er);
-      ig.addColorStop(0, '#FFF6C8'); ig.addColorStop(0.5, '#FFC93C'); ig.addColorStop(1, '#E07B1F');
-      cx.fillStyle = ig; cx.beginPath();
-      if (duck) cx.ellipse(ex, ey, er, er * 0.62, 0, 0, 7); else cx.arc(ex, ey, er, 0, 7);
-      cx.fill();
-      cx.fillStyle = '#3A1E08'; dot(ex + 1.4, ey, duck ? 1.5 : 2.1);
-      cx.fillStyle = 'rgba(255,255,255,.95)'; dot(ex - 1.6, ey - 1.8, 1.2);
+      cx.fillStyle = 'rgba(255,120,110,.45)'; cx.beginPath(); cx.ellipse(S.hx + 2.5, S.hy + 3, 2.4, 1.4, 0, 0, 7); cx.fill();
+      cx.fillStyle = '#FFFFFF'; cx.strokeStyle = OUT; cx.lineWidth = 1.2; cx.beginPath();
+      if (duck) cx.ellipse(ex, ey, 3.4, 2.4, 0, 0, 7); else cx.arc(ex, ey, 3.5, 0, 7);
+      cx.fill(); cx.stroke();
+      cx.fillStyle = '#1B1A22'; dot(ex + 1.1, ey + (air ? -0.4 : 0.2), duck ? 1.5 : 1.9);
+      cx.fillStyle = '#FFFFFF'; dot(ex + 0.3, ey - 0.9, 0.7);
+      cx.strokeStyle = OUT; cx.lineWidth = 1.2; cx.beginPath();
+      if (air) { cx.ellipse(S.hx + 7, S.hy + 3.6, 1.7, 1.3, 0, 0, 7); cx.stroke(); }
+      else { cx.moveTo(S.hx + 4, S.hy + 3.6); cx.quadraticCurveTo(S.hx + 7, S.hy + 5.4, S.hx + 9.6, S.hy + 3); cx.stroke(); }
     }
+    cx.restore();
   }
 
   // ---------- Input ----------

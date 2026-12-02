@@ -11,7 +11,7 @@ A small, hand-picked browser-games portal: fast static pages, no ads, no cookies
 | Portal | `src/` (Astro, static output) | Home, game, hub, collection, A–Z, new, about, curation, speed, submit and legal pages; JSON-LD; sitemaps; robots.txt; llms.txt; manifest |
 | Content | `src/content/` | One Markdown file per game, hub and collection, validated by `src/content.config.ts` |
 | Today's pick | `src/data/picks.json` | Hand-ordered list by date. CI rebuilds daily at 00:07 UTC |
-| Game builds | `games-src/{slug}/` | Our own games: 11 rebuilt from the old site in `legacy/` (kept only for reference), Trick Floor (a trap platformer with endless generated levels), Emberfox (a 3D endless runner), Mesa Dash (a jump-and-duck runner) and Chess (with Stockfish) |
+| Game builds | `games-src/{slug}/` | Our own games: 11 rebuilt from the old site in `legacy/` (kept only for reference), Trick Floor (a trap platformer with endless generated levels), Emberfox (a 3D endless runner), Mesa Dash (a jump-and-duck runner with Dusty the dinosaur) and Chess (with Stockfish) |
 | Emberfox source | `game-dev/emberfox/` | The 3D runner's source. `npm run games:build` bundles it with three.js into `games-src/emberfox/game.js`; the same command builds Chess from `game-dev/chess/` (committed, so the game folder is always complete) |
 | Shim | `shim/src/shim.js` | Inserted into every game: ready/exit/mute/pause/vitals over `postMessage` ([protocol](docs/protocol.md)) |
 | Game host | `workers/game-host/` | Worker serving `{slug}-play.{domain}` from R2 with the game CSP ([operator doc](docs/game-host.md)) |
@@ -43,6 +43,10 @@ npm run dev
 ```
 
 The portal is at http://localhost:4321. To serve the built site with its real headers and the beacon instead, run `SL_LOCAL_GAMES=1 npm run build` and then `npx wrangler dev --port 4321`. In dev, each game is served from `http://{slug}-play.localhost:8787`, so every game still gets its own origin.
+
+## Vercel demo
+
+For a quick demo before Cloudflare is set up, the repository also deploys to Vercel as is: `vercel.json` runs `npm run build:vercel`, which serves the games from `/play/{slug}/` on the same origin. It is not production; see [docs/vercel-demo.md](docs/vercel-demo.md) for the steps and the differences.
 
 ## Adding a game
 

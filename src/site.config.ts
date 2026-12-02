@@ -34,18 +34,29 @@ export const genres: Record<Genre, { label: string }> = {
 };
 
 /**
+ * Deploy target. 'cloudflare' is production (plan §5.1). 'vercel' is a demo
+ * build only: games are served from /play/{slug}/ on the portal's own origin,
+ * so the frame is sandboxed but not on a separate origin (see docs/vercel-demo.md).
+ */
+export const target: 'cloudflare' | 'vercel' =
+  process.env.SL_TARGET === 'vercel' || process.env.VERCEL === '1' ? 'vercel' : 'cloudflare';
+
+const localGames = () => import.meta.env?.DEV || process.env.SL_LOCAL_GAMES === '1';
+
+/**
  * Where a game's build is served from. In production every game gets its own
  * origin under our registrable domain (plan §5.1). In development the local
  * game host serves {slug}-play.localhost:8787, which browsers resolve to
- * loopback, so each game still gets its own origin.
+ * loopback, so each game still gets its own origin. The Vercel demo returns a
+ * same-origin path, which the play script resolves against the page's origin.
  */
 export function gameOrigin(slug: string): string {
-  const dev = import.meta.env?.DEV || process.env.SL_LOCAL_GAMES === '1';
-  return dev ? `http://${slug}-play.localhost:8787` : `https://${slug}-play.${site.gameDomain}`;
+  if (target === 'vercel') return `/play/${slug}`;
+  return localGames() ? `http://${slug}-play.localhost:8787` : `https://${slug}-play.${site.gameDomain}`;
 }
 
 /** frame-src value for the portal's Content Security Policy. */
 export function frameSrc(): string {
-  const dev = import.meta.env?.DEV || process.env.SL_LOCAL_GAMES === '1';
-  return dev ? 'http://*.localhost:8787' : `https://*.${site.gameDomain}`;
+  if (target === 'vercel') return "'self'";
+  return localGames() ? 'http://*.localhost:8787' : `https://*.${site.gameDomain}`;
 }

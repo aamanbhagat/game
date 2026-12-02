@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build && node tools/postbuild.mjs",
+    "build:vercel": "npm run shim:build && node tools/ingest-all.mjs --no-media && SL_TARGET=vercel npm run build && node tools/vercel-output.mjs",
     "preview": "astro preview",
     "check": "astro check",
     "shim:build": "node tools/build-shim.mjs",

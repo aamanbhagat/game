@@ -47,7 +47,8 @@ for await (const file of walk(DIST)) {
 
 if (hashes.size > 6) problems.push(`Too many distinct inline scripts (${hashes.size}); keep inline code to the theme and speculation-rules blocks.`);
 
-const frameSrc = local ? 'http://*.localhost:8787' : `https://*.${gameDomain}`;
+const vercel = process.env.SL_TARGET === 'vercel' || process.env.VERCEL === '1';
+const frameSrc = vercel ? "'self'" : local ? 'http://*.localhost:8787' : `https://*.${gameDomain}`;
 const csp = [
   "default-src 'self'",
   `script-src 'self' ${[...hashes].join(' ')}`,

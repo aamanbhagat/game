@@ -1,7 +1,7 @@
 ---
 title: Mesa Dash
-hook: Run Pip the little robot through a sunset canyon. Jump, duck and see how far you get.
-description: "A one-button desert runner: Pip the robot hops rocks, thorns and tumbleweeds and ducks scout drones, faster and faster, in four modes from Easy to Extreme."
+hook: Help Dusty the little dinosaur race through a sunset canyon. Jump, duck, go far.
+description: "A one-button desert runner: Dusty the dinosaur hops rocks, thorns and tumbleweeds and ducks scout drones, faster and faster, in four modes from Easy to Extreme."
 genre: arcade
 origin: original
 licence: { name: Our own game }
@@ -10,7 +10,7 @@ released: 2026-12-02
 updated: 2026-12-02
 published: 2026-12-02
 engine: Plain JavaScript
-downloadKB: 19
+downloadKB: 20
 session: 1–5 min
 sessionClass: short
 players: "1"
@@ -21,7 +21,7 @@ controls:
   keyboard: Space, Up or W to jump (hold for a higher jump); Down or S to duck, or to drop faster in the air; P pauses
   mouse: Click anywhere on the game to jump; hold the button for a higher jump
   touch: Tap to jump; press and hold the lower half of the game (or swipe down) to duck; or use the Jump and Duck buttons
-contentNotes: A cartoon robot fizzles out with a small puff of sparks when it bumps into something. No blood, no text chat, no purchases.
+contentNotes: A cartoon dinosaur tumbles over with a puff of dust and a few stars when it bumps into something. No blood, no text chat, no purchases.
 accessibility:
   oneHanded: true
   withoutSound: true
@@ -43,10 +43,10 @@ screenshots:
   - src: /media/mesa-dash/shot-1.avif
     alt: "Mesa Dash: the start screen, with the four modes over a desert canyon"
   - src: /media/mesa-dash/shot-2.avif
-    alt: "Mesa Dash: Pip the robot running along the canyon floor towards a rock"
+    alt: "Mesa Dash: Dusty the green dinosaur running along the canyon floor"
 ---
 
-Mesa Dash is an endless runner set in a desert canyon. Pip, a small round robot with one big eye, runs on its own and keeps getting faster. Your job is to get it past everything in the way for as long as you can. The score grows with distance, and small bolts along the route add 10 points each.
+Mesa Dash is an endless runner set in a desert canyon. Dusty, a small round green dinosaur with orange plates down its back, runs on its own and keeps getting faster. Your job is to get Dusty past everything in the way for as long as you can. The score grows with distance, and drops of amber along the route add 10 points each.
 
 ## What is in the way
 

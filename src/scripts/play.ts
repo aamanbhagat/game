@@ -10,7 +10,11 @@ if (root) init(root);
 
 function init(root: HTMLElement) {
   const d = root.dataset as Record<string, string>;
-  const slug = d.slug, origin = d.origin, title = d.title;
+  const slug = d.slug, title = d.title;
+  // A path (the Vercel demo build) means the game is served from this origin.
+  const samePath = d.origin.startsWith('/');
+  const origin = samePath ? location.origin : d.origin;
+  const src = samePath ? `${d.origin}/` : `${origin}/`;
   const playBtn = root.querySelector<HTMLButtonElement>('[data-act="play"]')!;
   const exitBtn = root.querySelector<HTMLButtonElement>('[data-act="exit"]')!;
   const muteBtn = root.querySelector<HTMLButtonElement>('[data-act="mute"]')!;
@@ -65,7 +69,7 @@ function init(root: HTMLElement) {
     frame.setAttribute('sandbox', d.sandbox);
     frame.setAttribute('allow', d.allow);
     frame.referrerPolicy = 'origin';
-    frame.src = `${origin}/`;
+    frame.src = src;
     root.style.setProperty('--ar', d.ar);
     root.dataset.state = 'playing';
     root.dataset.loading = '';
