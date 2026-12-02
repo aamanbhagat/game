@@ -33,7 +33,9 @@
     "test:seesaw-bomb": "node tools/seesaw-bomb-test.cjs",
     "test:teacup-waiter": "node tools/teacup-waiter-test.cjs",
     "test:past-selves": "node tools/past-selves-test.cjs",
-    "test:rootwork": "node tools/rootwork-test.cjs"
+    "test:rootwork": "node tools/rootwork-test.cjs",
+    "test:deep-salvage": "node tools/deep-salvage-bot.cjs",
+    "test:orbital-salvagers": "node tools/orbital-salvagers-bot.cjs"
   },
   "engines": {
     "node": ">=22"

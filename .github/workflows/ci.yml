@@ -53,17 +53,17 @@ jobs:
         run: npm run test:maze
       - name: Ludo rules, 1,200 computer games and computer strength (bot)
         run: npm run test:ludo
-      - name: Foldline: 1,865 puzzles solvable with an exact par, and a daily solved through the page
+      - name: "Foldline: 1,865 puzzles solvable with an exact par, and a daily solved through the page"
         run: npm run test:foldline
-      - name: Firebreak: 1,865 puzzles solvable with an exact par, and a daily solved through the page
+      - name: "Firebreak: 1,865 puzzles solvable with an exact par, and a daily solved through the page"
         run: npm run test:firebreak
-      - name: Shadow Lamp: dailies and practice built from a solution, exact par, solved through the page
+      - name: "Shadow Lamp: dailies and practice built from a solution, exact par, solved through the page"
         run: npm run test:shadow-lamp
-      - name: Tilt Four: rules, 2,000 games, computer strength and move time
+      - name: "Tilt Four: rules, 2,000 games, computer strength and move time"
         run: npm run test:tilt-four
-      - name: Updraft: a bot clears levels 1-100 in every mode
+      - name: "Updraft: a bot clears levels 1-100 in every mode"
         run: npm run test:updraft
-      - name: Pinchquake: deterministic town, bounded streaming, a full Rampage run and Calm mode
+      - name: "Pinchquake: deterministic town, bounded streaming, a full Rampage run and Calm mode"
         run: npm run test:pinchquake
       - name: Seesaw Bomb physics, two players at once, scoring and the computer opponent
         run: npm run test:seesaw-bomb
@@ -73,6 +73,10 @@ jobs:
         run: npm run test:past-selves
       - name: Rootwork, offline progress matches online play, saves, prestige and long runs stay finite
         run: npm run test:rootwork
+      - name: Deep Salvage, seeded sites, a scripted dive banks treasure, creatures only attack when they should, Calm Dive is safe
+        run: npm run test:deep-salvage
+      - name: Orbital Salvagers, all 24 contracts won by scripted solutions, physics conserves momentum, Salvage Run rounds are solvable
+        run: npm run test:orbital-salvagers
       - name: Sandbox test (hostile build)
         run: npm run test:sandbox
       - uses: actions/upload-artifact@v4

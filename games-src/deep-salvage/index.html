@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en" data-slug="deep-salvage">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deep Salvage</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--ink:#03121c;--glass:rgba(5,24,36,.82);--line:rgba(130,230,230,.22);--teal:#5ee6d8;--teal2:#2bb3a8;--brass:#f2b544;--brass2:#c98a1e;--red:#ff5a4a;--text:#e6fbf8;--muted:#9cc3c4}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#062033}
+body{color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+:focus{outline:none}
+:focus-visible{outline:3px solid #8AB4FF;outline-offset:3px}
+#vig{position:fixed;inset:0;pointer-events:none;--hurt:0;--low:0;--press:0;background:radial-gradient(ellipse at 50% 50%,transparent 52%,rgba(255,40,30,calc(var(--hurt)*.55 + var(--low)*.35)) 100%),radial-gradient(ellipse at 50% 50%,transparent 40%,rgba(120,0,40,calc(var(--press)*.5)) 100%)}
+#fade{position:fixed;inset:0;pointer-events:none;background:#01070c;opacity:0}
+.btn{font:inherit;font-weight:800;border:1px solid var(--line);border-radius:12px;background:rgba(10,40,56,.85);color:var(--text);cursor:pointer;padding:0 16px;min-height:44px;line-height:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.btn:hover{background:rgba(18,60,80,.92)}
+.btn:active{transform:translateY(2px)}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+.cta{min-width:200px;min-height:60px;font-size:1.5rem;letter-spacing:.04em;border:0;background:linear-gradient(180deg,#ffd27a,var(--brass) 55%,var(--brass2));color:#2a1700;box-shadow:0 5px 0 #7a4f0c,0 14px 30px rgba(0,0,0,.45);border-radius:16px}
+.cta:hover{background:linear-gradient(180deg,#ffdc92,#f6c056 55%,#d39628)}
+.cta:active{transform:translateY(4px);box-shadow:0 1px 0 #7a4f0c,0 6px 14px rgba(0,0,0,.4)}
+.ib{width:46px;height:46px;padding:0;border-radius:12px;font-size:1.2rem}
+.ib .x{display:none}.ib[aria-pressed=true] .x{display:inline}.ib[aria-pressed=true] .w{display:none}
+kbd{font:inherit;font-size:.82em;padding:1px 6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);border-bottom-width:2px;border-radius:5px}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
+#title{justify-content:flex-start;padding-top:max(6vh,16px);background:radial-gradient(ellipse at 50% 120%,rgba(2,10,16,.7),transparent 60%),linear-gradient(rgba(2,14,24,.25),transparent 40%)}
+.logo{margin:0;line-height:.9;font-weight:900;letter-spacing:.02em;filter:drop-shadow(0 4px 0 rgba(0,20,30,.6)) drop-shadow(0 0 26px rgba(94,230,216,.35));animation:bob 5s ease-in-out infinite}
+.logo small{display:block;font-size:clamp(1rem,3.4vw,1.5rem);letter-spacing:.55em;margin-left:.55em;color:#bff6ee;font-weight:800}
+.logo span{display:block;font-size:clamp(2.6rem,min(15vw,12vh),5.4rem);background:linear-gradient(180deg,#f2fffc 8%,#8ff2e6 48%,#2bb3a8 92%);-webkit-background-clip:text;background-clip:text;color:transparent}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.tag{margin:0;font-size:clamp(.95rem,2.6vw,1.15rem);font-weight:700;color:#d6f7f2;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+#dive{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#dive:active{transform:translate(-50%,calc(-50% + 4px))}
+.opts{position:absolute;left:50%;top:calc(50% + 48px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;width:min(94vw,420px)}
+.site{display:flex;align-items:center;gap:6px;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:5px;width:100%}
+.site .ib{width:40px;height:40px;min-height:40px;flex:none}
+.site div{flex:1;min-width:0}
+.site b{display:block;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.site span{display:block;font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.modes{display:flex;gap:6px;background:var(--glass);border:1px solid var(--line);padding:5px;border-radius:14px}
+.mode{min-height:38px;font-size:.92rem;padding:0 14px;background:transparent;border-color:transparent}
+.mode[aria-pressed=true]{background:var(--teal);color:#032a28;border-color:var(--teal)}
+.bottom{position:absolute;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;padding:0 12px}
+.keys{margin:0;width:100%;color:#cfeeed;font-weight:600;font-size:.86rem;text-shadow:0 2px 6px rgba(0,0,0,.8)}
+.coin{display:inline-block;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff2b8,var(--brass) 45%,var(--brass2));box-shadow:0 0 0 1.5px #6a440a;vertical-align:-3px}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none}
+.tl{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px;width:min(46vw,230px);text-shadow:0 2px 6px rgba(0,0,0,.7)}
+.depth{display:flex;align-items:baseline;gap:4px;font-variant-numeric:tabular-nums}
+.depth b{font-size:2.3rem;font-weight:900;line-height:1}
+.depth span{font-weight:800;color:var(--muted)}
+#zone{font-size:.74rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--teal);margin-top:-4px}
+#zone.warn{color:var(--red);animation:blink .6s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+.bar{position:relative;height:20px;border-radius:7px;background:rgba(3,16,24,.7);border:1px solid var(--line);overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:left;background:linear-gradient(90deg,#2bb3a8,#5ee6d8)}
+.bar span{position:relative;display:block;padding:0 8px;font-size:.74rem;font-weight:800;letter-spacing:.06em;line-height:18px;white-space:nowrap}
+.bar.air.mid i{background:linear-gradient(90deg,#d08a14,#f2b544)}
+.bar.air.low i{background:linear-gradient(90deg,#b0201a,#ff5a4a)}
+.bar.air.low{animation:blink .7s steps(2) infinite}
+.bar.bag i{background:linear-gradient(90deg,#8a6a2a,#d8a84a)}
+.bar.bag.full i{background:linear-gradient(90deg,#a0401a,#e07a3a)}
+.haul{font-size:.82rem;font-weight:800;display:flex;gap:10px;flex-wrap:wrap}
+.haul em{font-style:normal;color:var(--muted);font-weight:700}
+.tools{display:flex;gap:6px;font-size:.78rem;font-weight:800}
+.chip{background:rgba(3,16,24,.7);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+.chip.off{opacity:.5}
+#topbar{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));display:flex;gap:8px;pointer-events:auto}
+#prompt{position:absolute;left:50%;bottom:max(22px,calc(env(safe-area-inset-bottom) + 14px));transform:translateX(-50%);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:800;font-size:.95rem;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+#prompt .bar{display:inline-block;width:80px;height:8px;vertical-align:middle;margin-left:8px}
+#prompt.no{color:#ffc2b8}
+#toast{position:absolute;left:50%;top:max(15%,62px);translate:-50% 0;width:max-content;max-width:calc(100vw - 24px);background:rgba(3,16,24,.5);border-radius:16px;padding:6px 18px 8px;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);text-align:center;font-weight:900;font-size:clamp(1.2rem,4.4vw,2rem);letter-spacing:.03em;text-shadow:0 3px 0 rgba(0,0,0,.4),0 0 24px rgba(0,0,0,.5);opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s}
+#toast small{display:block;font-size:.5em;font-weight:800;letter-spacing:.12em;color:var(--teal);text-transform:uppercase}
+#toast.on{opacity:1;transform:none}
+.mk{position:absolute;left:0;top:0;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;font-size:.7rem;font-weight:900;letter-spacing:.06em;text-shadow:0 1px 4px #000;white-space:nowrap}
+.mk i{width:18px;height:18px;border-radius:50%;border:2.5px solid currentColor;box-shadow:0 0 10px currentColor}
+.mk.boat{color:#ffe28a}.mk.buoy{color:#ff9a4a}.mk.pocket{color:#bff6ff}
+/* touch */
+#touch{position:fixed;inset:0;pointer-events:none}
+#stickBase{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(190,250,245,.35);background:rgba(4,22,32,.25)}
+#stickKnob{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(190,250,245,.45);border:2px solid rgba(255,255,255,.5)}
+#stickKnob.sprint{background:rgba(242,181,68,.7)}
+.tb{position:absolute;pointer-events:auto;width:62px;height:62px;border-radius:50%;padding:0;font-size:.72rem;letter-spacing:.04em;flex-direction:column;gap:0;background:rgba(6,30,44,.6);border:1.5px solid rgba(190,250,245,.35)}
+.tb.big{width:78px;height:78px;font-size:.85rem;background:rgba(242,181,68,.28);border-color:rgba(242,181,68,.7)}
+.tb.on{background:rgba(94,230,216,.4)}
+#tUp{right:max(104px,calc(env(safe-area-inset-right) + 96px));bottom:max(112px,calc(env(safe-area-inset-bottom) + 104px))}
+#tDown{right:max(104px,calc(env(safe-area-inset-right) + 96px));bottom:max(36px,calc(env(safe-area-inset-bottom) + 28px))}
+#tGrab{right:max(16px,calc(env(safe-area-inset-right) + 10px));bottom:max(66px,calc(env(safe-area-inset-bottom) + 58px))}
+#tFlare{right:max(20px,calc(env(safe-area-inset-right) + 14px));bottom:max(158px,calc(env(safe-area-inset-bottom) + 150px));width:52px;height:52px}
+#tLamp{right:max(176px,calc(env(safe-area-inset-right) + 168px));bottom:max(36px,calc(env(safe-area-inset-bottom) + 28px));width:52px;height:52px}
+body.touch #prompt{bottom:auto;top:max(10px,env(safe-area-inset-top));max-width:calc(100vw - 340px)}
+/* panels */
+.panel{background:rgba(5,22,34,.94);border:1px solid var(--line);border-radius:20px;padding:18px 20px;width:min(94vw,440px);max-height:calc(100dvh - 20px);overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.panel h2{margin:0;font-size:1.5rem;font-weight:900;letter-spacing:.02em}
+#debrief,#pause,#shop,#codex{background:rgba(1,10,16,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.big{font-size:2.8rem;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;color:var(--brass)}
+.sub{margin:0;font-weight:700;color:var(--muted)}
+.sub.bad{color:#ffb0a4}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.stats div{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-align:left}
+.stats span{display:block;font-size:.68rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.stats b{font-size:1.05rem}
+.finds{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.finds li{background:rgba(242,181,68,.12);border:1px solid rgba(242,181,68,.35);border-radius:999px;padding:3px 10px;font-size:.8rem;font-weight:700}
+.finds li.lost{background:rgba(255,90,74,.1);border-color:rgba(255,90,74,.35);text-decoration:line-through;opacity:.8}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#shopList,#codexList{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:7px}
+#shopList li{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:left}
+.un{flex:1;display:flex;flex-direction:column;min-width:0}
+.un span{font-size:.8rem;color:var(--muted);font-weight:600}
+.pips{display:flex;gap:4px;margin-top:4px}
+.pips em{width:16px;height:7px;border-radius:2px;background:rgba(255,255,255,.12)}
+.pips em.on{background:var(--teal)}
+.buy{min-width:86px;background:linear-gradient(180deg,#ffd27a,var(--brass));color:#2a1700;border:0}
+.buy:hover{background:linear-gradient(180deg,#ffdc92,#f6c056)}
+.bank{margin:0;font-weight:900;font-size:1.1rem}
+#codexList{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#codexList li{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-align:left;font-size:.8rem}
+#codexList li b{display:block;font-size:.88rem}
+#codexList li.unk{opacity:.45}
+#codexList li.h{grid-column:1/-1;background:none;border:0;padding:4px 0 0;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);font-size:.72rem}
+dialog{border:1px solid var(--line);border-radius:18px;background:#06202e;color:var(--text);padding:18px 22px;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;text-align:left;-webkit-user-select:text;user-select:text}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin:0 0 8px;font-size:1.25rem}
+dialog ul{margin:.3em 0 .8em;padding-left:1.2em}
+dialog li{margin:.3em 0}
+dialog p{margin:.5em 0}
+dialog .end{text-align:right;margin:14px 0 0}
+dialog .cta{min-width:0;min-height:48px;font-size:1.05rem}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+@media (max-height:500px){#title{padding-top:8px;gap:4px}.logo small{font-size:.9rem}.logo span{font-size:clamp(2rem,15vh,3.2rem)}.tag{font-size:.85rem}.cta{min-height:50px;min-width:170px;font-size:1.25rem}.opts{top:calc(50% + 36px);gap:5px}.site .ib{height:34px;min-height:34px;width:34px}.mode{min-height:32px}.keys{display:none}.bottom{bottom:6px}.depth b{font-size:1.7rem}.tl{gap:4px;width:min(40vw,200px)}.bar{height:17px}.bar span{line-height:15px;font-size:.68rem}.panel{padding:12px 16px;gap:7px}.big{font-size:2.1rem}}
+@media (max-width:420px){.tl{width:min(54vw,210px)}}
+@media (max-width:900px){#toast{top:38%;font-size:clamp(1.05rem,3.8vw,1.45rem);padding:5px 14px 6px}}
+@media (prefers-reduced-motion:reduce){.logo,#zone.warn,.bar.air.low{animation:none}#toast{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="cv" tabindex="-1" role="img" aria-label="Deep Salvage: a diver exploring a shipwreck on the seabed"></canvas>
+<div id="vig"></div>
+
+<div id="hud" hidden>
+  <div class="tl">
+    <div class="depth"><b id="depthN">0</b><span>m</span></div>
+    <div id="zone">Sunlit</div>
+    <div class="bar air" id="airBox"><i id="airBar"></i><span>AIR <b id="airPct">100</b>%</span></div>
+    <div class="bar bag" id="bagBox"><i id="bagBar"></i><span>BAG <b id="bagKg">0</b> / <b id="bagCap">12</b> kg</span></div>
+    <div class="haul"><span><span class="coin" aria-hidden="true"></span> <b id="haulV">0</b> <em>carried</em></span><span><b id="bankedV">0</b> <em>banked</em></span></div>
+    <div class="tools"><span class="chip" id="flareChip">Flares 1</span><span class="chip" id="lampChip">Lamp on</span></div>
+  </div>
+  <div id="topbar">
+    <button class="btn ib" type="button" data-mute aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <button class="btn ib" type="button" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg></button>
+  </div>
+  <div id="marks" aria-hidden="true"></div>
+  <div id="prompt" hidden></div>
+  <div id="toast" aria-hidden="true"></div>
+</div>
+<div id="touch" hidden>
+  <div id="stickBase" hidden></div><div id="stickKnob" hidden></div>
+  <button class="btn tb" type="button" id="tUp" aria-label="Swim up">UP</button>
+  <button class="btn tb" type="button" id="tDown" aria-label="Swim down">DOWN</button>
+  <button class="btn tb big" type="button" id="tGrab" aria-label="Grab or use">GRAB</button>
+  <button class="btn tb" type="button" id="tFlare" aria-label="Throw a flare">FLARE</button>
+  <button class="btn tb" type="button" id="tLamp" aria-label="Lamp on or off">LAMP</button>
+</div>
+<div id="fade"></div>
+
+<div class="screen" id="title">
+  <h1 class="logo" aria-label="Deep Salvage"><small aria-hidden="true">DEEP</small><span aria-hidden="true">SALVAGE</span></h1>
+  <p class="tag">Dive the wrecks. Bring up the treasure. Mind your air.</p>
+  <button class="btn cta" id="dive" type="button">Dive</button>
+  <div class="opts">
+    <div class="site" role="group" aria-label="Dive site">
+      <button class="btn ib" type="button" id="sitePrev" aria-label="Previous dive site">&#8249;</button>
+      <div aria-live="polite"><b id="siteName">Marigold Reef</b><span id="siteInfo">Site 1</span></div>
+      <button class="btn ib" type="button" id="siteNext" aria-label="Next dive site">&#8250;</button>
+    </div>
+    <div class="modes" role="group" aria-label="Mode">
+      <button class="btn mode" type="button" data-mode="expedition" aria-pressed="true">Expedition</button>
+      <button class="btn mode" type="button" data-mode="calm" aria-pressed="false">Calm Dive</button>
+    </div>
+  </div>
+  <div class="bottom">
+    <button class="btn" type="button" id="shopBtn"><span class="coin" aria-hidden="true"></span><span>Dive shop · <b id="bankAmt">0</b></span></button>
+    <button class="btn" type="button" id="codexBtn">Codex</button>
+    <button class="btn ib" type="button" id="helpBtn" aria-label="How to play" aria-haspopup="dialog">?</button>
+    <button class="btn ib" type="button" data-mute aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <p class="keys" id="keys"><kbd>WASD</kbd> swim · drag to look · <kbd>Space</kbd>/<kbd>Shift</kbd> up/down · <kbd>E</kbd> grab · <kbd>F</kbd> flare · <kbd>Q</kbd> lamp · <kbd>R</kbd> kick hard</p>
+  </div>
+</div>
+
+<div class="screen" id="debrief" hidden>
+  <div class="panel">
+    <h2 id="dbTitle">Dive complete</h2>
+    <div class="big" id="dbValue">+0</div>
+    <p class="sub" id="dbSub"></p>
+    <div class="stats">
+      <div><span>Items banked</span><b id="dbItems">0</b></div>
+      <div><span>Deepest</span><b id="dbDepth">0 m</b></div>
+      <div><span>Dive time</span><b id="dbTime">0:00</b></div>
+      <div><span>New in codex</span><b id="dbNew">0</b></div>
+    </div>
+    <ul class="finds" id="dbFinds"></ul>
+    <p class="sub" id="dbUnlock" hidden></p>
+    <div class="row"><button class="btn cta" id="again" type="button">Dive again</button></div>
+    <div class="row">
+      <button class="btn" id="dbShop" type="button"><span class="coin" aria-hidden="true"></span>Dive shop</button>
+      <button class="btn" id="dbCodex" type="button">Codex</button>
+      <button class="btn" id="toTitle" type="button">Dive sites</button>
+    </div>
+  </div>
+</div>
+<div class="screen" id="pause" hidden>
+  <div class="panel"><h2>Paused</h2><p class="sub">Your air is held while paused.</p><div class="row"><button class="btn cta" id="resume" type="button">Resume</button></div><button class="btn" id="quit" type="button">End the dive (unbanked salvage is left behind)</button></div>
+</div>
+<div class="screen" id="shop" hidden role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+  <div class="panel">
+    <h2 id="shopTitle">Dive shop</h2>
+    <p class="bank"><span class="coin" aria-hidden="true"></span> <span id="shopBank">0</span> marks</p>
+    <ul id="shopList"></ul>
+    <button class="btn cta" id="shopClose" type="button">Done</button>
+  </div>
+</div>
+<div class="screen" id="codex" hidden role="dialog" aria-modal="true" aria-labelledby="codexTitle">
+  <div class="panel">
+    <h2 id="codexTitle">Codex</h2>
+    <p class="sub" id="codexSum"></p>
+    <ul id="codexList"></ul>
+    <button class="btn cta" id="codexClose" type="button">Done</button>
+  </div>
+</div>
+<div class="screen" id="nogl" hidden><div class="panel"><h2>3D graphics are off</h2><p class="sub">Deep Salvage needs WebGL, which this browser or device has switched off.</p></div></div>
+
+<dialog id="help" aria-labelledby="helpTitle">
+<h2 id="helpTitle" tabindex="-1">How to play Deep Salvage</h2>
+<p>You are a salvage diver. Swim down from the boat, find valuables in the wrecks and caves, and bring them back up before your air runs out.</p>
+<ul>
+<li><b>Keyboard:</b> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrows swim the way the camera faces. <kbd>Space</kbd> up, <kbd>Shift</kbd> or <kbd>C</kbd> down, <kbd>R</kbd> kick hard, <kbd>E</kbd> grab and use, <kbd>F</kbd> throw a flare, <kbd>Q</kbd> lamp, <kbd>P</kbd> pause, <kbd>M</kbd> sound.</li>
+<li><b>Mouse:</b> drag to look around; the wheel zooms the camera.</li>
+<li><b>Touch:</b> left thumb swims, drag on the right to look. Up, Down, Grab, Flare and Lamp buttons sit on the right.</li>
+<li><b>Gamepad:</b> left stick swims, right stick looks, A up, B down, X grab, Y flare, RB kick hard.</li>
+<li><b>Air:</b> your tank empties faster the deeper you go and when you kick hard. Air pockets in caves and bubble vents top it up a little. If it runs out, the crew hauls you up and your bag is lost.</li>
+<li><b>Banking:</b> climb aboard the boat to end the dive and sell your haul, or send your bag up from a lift buoy's basket and keep diving.</li>
+<li><b>Weight:</b> your bag only holds so many kilograms. Sealed chests need a crowbar from the shop.</li>
+<li><b>Depth:</b> going deeper than your suit's rating drains air very fast. Buy a better rating to reach deeper sites.</li>
+<li><b>Creatures:</b> fish are harmless. Jellyfish sting if you touch them. Moray eels coil back before they lunge: keep out of the way in front of their holes. In the trench, Old Lantern hunts by light: turn your lamp off to sneak, and throw a flare to draw it away.</li>
+<li><b>Calm Dive:</b> no stinging or biting creatures, and your air lasts longer.</li>
+</ul>
+<p>Marks from each dive buy upgrades. Your upgrades, codex and unlocked sites are saved on this device.</p>
+<p class="end"><button class="btn cta" id="helpClose" type="button">Got it</button></p>
+</dialog>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<script src="game.js"></script>
+</body>
+</html>

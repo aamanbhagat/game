@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en" data-slug="orbital-salvagers">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Orbital Salvagers</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--glass:rgba(8,12,26,.8);--line:rgba(150,200,255,.2);--cyan:#7fe8ff;--amber:#ffb347;--amber2:#e0782a;--red:#ff5a4a;--text:#eef4ff;--muted:#a8b4cc}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#05070f}
+body{color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+:focus{outline:none}
+:focus-visible{outline:3px solid #8AB4FF;outline-offset:3px}
+#flareFx{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(255,140,40,.55) 100%)}
+.btn{font:inherit;font-weight:800;border:1px solid var(--line);border-radius:12px;background:rgba(16,24,48,.85);color:var(--text);cursor:pointer;padding:0 16px;min-height:44px;line-height:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.btn:hover{background:rgba(26,38,70,.95)}
+.btn:active{transform:translateY(2px)}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+.cta{min-width:200px;min-height:60px;font-size:1.5rem;letter-spacing:.04em;border:0;background:linear-gradient(180deg,#ffd38a,var(--amber) 50%,var(--amber2));color:#2a1200;box-shadow:0 5px 0 #8a3e0c,0 14px 30px rgba(0,0,0,.5);border-radius:16px}
+.cta:hover{background:linear-gradient(180deg,#ffdca0,#ffbf5e 50%,#ea8636)}
+.cta:active{transform:translateY(4px);box-shadow:0 1px 0 #8a3e0c,0 6px 14px rgba(0,0,0,.4)}
+.ib{width:46px;height:46px;padding:0;border-radius:12px;font-size:1.2rem}
+.ib .x{display:none}.ib[aria-pressed=true] .x{display:inline}.ib[aria-pressed=true] .w{display:none}
+kbd{font:inherit;font-size:.82em;padding:1px 6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);border-bottom-width:2px;border-radius:5px}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
+#title{justify-content:flex-start;padding-top:max(6vh,16px);background:linear-gradient(rgba(4,6,16,.55),transparent 38%,transparent 70%,rgba(4,6,16,.45))}
+.logo{margin:0;line-height:.92;font-weight:900;letter-spacing:.04em;filter:drop-shadow(0 4px 0 rgba(30,10,0,.55)) drop-shadow(0 0 30px rgba(255,170,80,.3));animation:drift 7s ease-in-out infinite}
+.logo small{display:block;font-size:clamp(1rem,3.6vw,1.6rem);letter-spacing:.5em;margin-left:.5em;color:#cfe8ff;font-weight:800}
+.logo span{display:block;font-size:clamp(2.3rem,min(12vw,11vh),5rem);background:linear-gradient(180deg,#fff6e6 5%,#ffcf8a 45%,#e0782a 95%);-webkit-background-clip:text;background-clip:text;color:transparent}
+@keyframes drift{50%{transform:translateY(-6px) rotate(-.6deg)}}
+.tag{margin:0;font-size:clamp(.95rem,2.6vw,1.15rem);font-weight:700;color:#e4ecff;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+#play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#play:active{transform:translate(-50%,calc(-50% + 4px))}
+.opts{position:absolute;left:50%;top:calc(50% + 48px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;width:min(94vw,420px)}
+.opts .row{display:flex;gap:8px}
+#playInfo{margin:0;font-size:.85rem;color:var(--muted);font-weight:700;text-shadow:0 1px 6px #000}
+.modes{display:flex;gap:6px;background:var(--glass);border:1px solid var(--line);padding:5px;border-radius:14px}
+.mode{min-height:36px;font-size:.9rem;padding:0 14px;background:transparent;border-color:transparent}
+.mode[aria-pressed=true]{background:var(--cyan);color:#04202a;border-color:var(--cyan)}
+.bottom{position:absolute;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;padding:0 12px}
+.keys{margin:0;width:100%;color:#d4e0f4;font-weight:600;font-size:.86rem;text-shadow:0 2px 6px rgba(0,0,0,.9)}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none}
+.tl{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px;width:min(46vw,240px);text-shadow:0 2px 6px rgba(0,0,0,.8)}
+#lvName{font-weight:900;font-size:1.05rem;line-height:1.1}
+#lvName small{display:block;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan);font-weight:800}
+.bar{position:relative;height:19px;border-radius:7px;background:rgba(4,8,20,.72);border:1px solid var(--line);overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:left;background:linear-gradient(90deg,#3aa8d8,#7fe8ff)}
+.bar span{position:relative;display:block;padding:0 8px;font-size:.72rem;font-weight:800;letter-spacing:.06em;line-height:17px;white-space:nowrap}
+.bar.fuel i{background:linear-gradient(90deg,#c0601e,#ffb347)}
+.bar.low i{background:linear-gradient(90deg,#a01a14,#ff5a4a)}
+.bar.low{animation:blink .7s steps(2) infinite}
+@keyframes blink{50%{opacity:.4}}
+.row2{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:rgba(4,8,20,.72);border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:.78rem;font-weight:800;font-variant-numeric:tabular-nums}
+#flareChip{border-color:rgba(255,160,60,.6);color:#ffd09a}
+#flareChip.warn{background:rgba(160,60,10,.85);color:#fff;animation:blink .5s steps(2) infinite}
+#flareChip.on{background:#ff7a1a;color:#2a0e00}
+#topbar{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));display:flex;gap:8px;pointer-events:auto}
+#hint{position:absolute;left:50%;bottom:max(18px,calc(env(safe-area-inset-bottom) + 12px));transform:translateX(-50%);width:max-content;max-width:min(92vw,560px);background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:8px 14px;font-weight:700;font-size:.9rem;transition:opacity .5s}
+#hint.off{opacity:0}
+#toast{position:absolute;left:50%;top:26%;translate:-50% 0;width:max-content;max-width:calc(100vw - 24px);font-weight:900;font-size:clamp(1.3rem,4.6vw,2.2rem);letter-spacing:.03em;text-align:center;text-shadow:0 3px 0 rgba(0,0,0,.45),0 0 24px rgba(0,0,0,.6);opacity:0;transition:opacity .3s}
+#toast small{display:block;font-size:.48em;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan)}
+#toast.on{opacity:1}
+/* touch */
+#touch{position:fixed;inset:0;pointer-events:none}
+#stickBase{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(190,230,255,.35);background:rgba(8,14,30,.3)}
+#stickKnob{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(190,230,255,.45);border:2px solid rgba(255,255,255,.5)}
+.tbs{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,auto);gap:8px;pointer-events:auto;justify-items:end}
+.tb{width:64px;height:64px;border-radius:50%;padding:0;font-size:.7rem;letter-spacing:.03em;background:rgba(10,18,40,.65);border:1.5px solid rgba(190,230,255,.35)}
+.tb.big{background:rgba(255,179,71,.25);border-color:rgba(255,179,71,.7)}
+.tb.on{background:rgba(127,232,255,.35)}
+body.touch #hint{bottom:auto;top:max(10px,env(safe-area-inset-top));max-width:calc(100vw - 330px);font-size:.8rem}
+@media (max-width:640px){body.touch #hint{top:auto;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 230px);left:12px;right:12px;transform:none;width:auto;max-width:none}}
+/* panels */
+.panel{background:rgba(8,12,28,.94);border:1px solid var(--line);border-radius:20px;padding:18px 20px;width:min(94vw,440px);max-height:calc(100dvh - 20px);overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.panel h2{margin:0;font-size:1.5rem;font-weight:900}
+#result,#pause,#levels{background:rgba(2,4,12,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.stars{display:flex;gap:10px;font-size:2.4rem;line-height:1}
+.stars b{color:#2a3350;transition:color .3s,transform .3s}
+.stars b.on{color:#ffd23f;text-shadow:0 0 18px rgba(255,210,63,.6);transform:scale(1.08)}
+.sub{margin:0;font-weight:700;color:var(--muted)}
+.sub.bad{color:#ffb0a4}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;width:100%}
+.stats div{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-align:left}
+.stats span{display:block;font-size:.66rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.stats b{font-size:1rem}
+.stats em{display:block;font-style:normal;font-size:.72rem;color:var(--muted);font-weight:700}
+.stats .ok b{color:#9fffb0}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#lvGrid{width:100%;display:flex;flex-direction:column;gap:10px}
+.sec h3{margin:0 0 6px;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);text-align:left}
+.sec div{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.lv{min-height:54px;padding:4px 0;flex-direction:column;gap:2px;font-size:1rem}
+.lv small{font-size:.66rem;letter-spacing:.08em;color:#ffd23f}
+.lv[disabled] small{color:var(--muted)}
+.lv.cur{border-color:var(--amber)}
+dialog{border:1px solid var(--line);border-radius:18px;background:#0a1024;color:var(--text);padding:18px 22px;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;text-align:left;-webkit-user-select:text;user-select:text}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin:0 0 8px;font-size:1.25rem}
+dialog ul{margin:.3em 0 .8em;padding-left:1.2em}
+dialog li{margin:.3em 0}
+dialog p{margin:.5em 0}
+dialog .end{text-align:right;margin:14px 0 0}
+dialog .cta{min-width:0;min-height:48px;font-size:1.05rem}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+@media (max-height:500px){#title{padding-top:8px;gap:4px}.logo small{font-size:.9rem}.logo span{font-size:clamp(2rem,14vh,3rem)}.tag{font-size:.85rem}.cta{min-height:50px;min-width:170px;font-size:1.25rem}.opts{top:calc(50% + 34px);gap:5px}.keys{display:none}.bottom{bottom:6px}.tl{gap:4px;width:min(40vw,210px)}.bar{height:16px}.bar span{line-height:14px;font-size:.66rem}.panel{padding:12px 16px;gap:7px}.stars{font-size:1.8rem}.tb{width:56px;height:56px}.lv{min-height:44px}#toast{top:32%;font-size:1.25rem}}
+@media (max-width:420px){.tl{width:min(54vw,220px)}.sec div{grid-template-columns:repeat(6,1fr);gap:4px}.lv{font-size:.9rem}}
+@media (prefers-reduced-motion:reduce){.logo,.bar.low,#flareChip.warn{animation:none}#toast,#hint{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="cv" tabindex="-1" role="img" aria-label="Orbital Salvagers: a suited salvager towing cargo in orbit above a gas giant"></canvas>
+<div id="flareFx"></div>
+
+<div id="hud" hidden>
+  <div class="tl">
+    <div id="lvName">First Catch<small>Low Orbit Yard · 1</small></div>
+    <div class="bar" id="o2Box"><i id="o2Bar"></i><span>O₂ <b id="o2N">100</b>%</span></div>
+    <div class="bar fuel" id="fuelBox"><i id="fuelBar"></i><span>FUEL <b id="fuelN">100</b>%</span></div>
+    <div class="row2"><span class="chip" id="cargoChip">Cargo 0/1</span><span class="chip" id="timeChip">0:00</span><span class="chip" id="flareChip" hidden>Flare 0:30</span></div>
+  </div>
+  <div id="topbar">
+    <button class="btn ib" type="button" data-mute aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <button class="btn ib" type="button" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg></button>
+  </div>
+  <div id="hint"></div>
+  <div id="toast" aria-hidden="true"></div>
+</div>
+<div id="touch" hidden>
+  <div id="stickBase" hidden></div><div id="stickKnob" hidden></div>
+  <div class="tbs">
+    <button class="btn tb" type="button" id="tPush" aria-label="Push charge" hidden>PUSH</button>
+    <button class="btn tb" type="button" id="tDrone" aria-label="Send the tug drone" hidden>DRONE</button>
+    <button class="btn tb" type="button" id="tReelIn" aria-label="Reel in" hidden>REEL IN</button>
+    <button class="btn tb" type="button" id="tReelOut" aria-label="Pay out" hidden>REEL OUT</button>
+    <button class="btn tb" type="button" id="tBrake" aria-label="Brake">BRAKE</button>
+    <button class="btn tb big" type="button" id="tRelease" aria-label="Release tether">RELEASE</button>
+  </div>
+</div>
+
+<div class="screen" id="title">
+  <h1 class="logo" aria-label="Orbital Salvagers"><small aria-hidden="true">ORBITAL</small><span aria-hidden="true">SALVAGERS</span></h1>
+  <p class="tag">Tether the drifting cargo. Tow it home. Mind the physics.</p>
+  <button class="btn cta" id="play" type="button">Play</button>
+  <div class="opts">
+    <p id="playInfo">Level 1 · First Catch</p>
+    <div class="row"><button class="btn" type="button" id="levelsBtn">Levels · <b id="starTotal">0</b>★</button><button class="btn" type="button" id="runBtn">Salvage Run</button></div>
+    <div class="modes" role="group" aria-label="Flight mode">
+      <button class="btn mode" type="button" data-mode="assist" aria-pressed="true">Assisted</button>
+      <button class="btn mode" type="button" data-mode="pure" aria-pressed="false">Pure Newtonian</button>
+    </div>
+  </div>
+  <div class="bottom">
+    <button class="btn ib" type="button" id="helpBtn" aria-label="How to play" aria-haspopup="dialog">?</button>
+    <button class="btn ib" type="button" data-mute aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <p class="keys" id="keys"><kbd>WASD</kbd> thrust · aim with the mouse, click to tether · <kbd>R</kbd> release · <kbd>X</kbd> brake · <kbd>Q</kbd>/<kbd>E</kbd> reel</p>
+  </div>
+</div>
+
+<div class="screen" id="levels" hidden role="dialog" aria-modal="true" aria-labelledby="levelsTitle">
+  <div class="panel">
+    <h2 id="levelsTitle">Salvage contracts</h2>
+    <p class="sub" id="levelsSum"></p>
+    <div id="lvGrid"></div>
+    <button class="btn cta" id="levelsClose" type="button">Back</button>
+  </div>
+</div>
+<div class="screen" id="result" hidden>
+  <div class="panel">
+    <h2 id="resTitle">Contract complete</h2>
+    <div class="stars" id="resStars" aria-hidden="true"><b>★</b><b>★</b><b>★</b></div>
+    <p class="sub" id="resSub"></p>
+    <div class="stats">
+      <div id="rsCargo"><span>Cargo saved</span><b>0/0</b><em>all for ★</em></div>
+      <div id="rsFuel"><span>Fuel used</span><b>0</b><em>par 0</em></div>
+      <div id="rsTime"><span>Time</span><b>0:00</b><em>par 0:00</em></div>
+    </div>
+    <div class="row"><button class="btn cta" id="next" type="button">Next</button></div>
+    <div class="row"><button class="btn" id="retry" type="button">Retry</button><button class="btn" id="resLevels" type="button">Levels</button><button class="btn" id="toTitle" type="button">Title</button></div>
+  </div>
+</div>
+<div class="screen" id="pause" hidden>
+  <div class="panel"><h2>Paused</h2><p class="sub">The orbit waits for you.</p><div class="row"><button class="btn cta" id="resume" type="button">Resume</button></div><div class="row"><button class="btn" id="pRetry" type="button">Restart</button><button class="btn" id="quit" type="button">Give up</button></div></div>
+</div>
+<div class="screen" id="nogl" hidden><div class="panel"><h2>3D graphics are off</h2><p class="sub">Orbital Salvagers needs WebGL, which this browser or device has switched off.</p></div></div>
+
+<dialog id="help" aria-labelledby="helpTitle">
+<h2 id="helpTitle" tabindex="-1">How to play Orbital Salvagers</h2>
+<p>Containers are drifting in orbit. Tether them, tow them to your salvage ship and let its tractor beam pull them into the bay.</p>
+<ul>
+<li><b>Flying:</b> your jetpack changes your speed. Nothing slows you down unless you thrust the other way, so brake early. <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrows thrust, <kbd>X</kbd> or <kbd>Space</kbd> brakes.</li>
+<li><b>Tether:</b> aim with the mouse and click a container (or press <kbd>F</kbd> for the nearest one in range). Heavy cargo swings and drags you. <kbd>R</kbd> lets go.</li>
+<li><b>Delivering:</b> tow cargo into the blue beam in front of the bay and let go. Slow cargo that drifts into the bay is secured too.</li>
+<li><b>Touch:</b> the left thumb thrusts. Tap a container to tether it. Release and Brake buttons sit on the right.</li>
+<li><b>Gamepad:</b> left stick thrusts, A tethers the nearest container, B releases, X brakes.</li>
+<li><b>Hazards:</b> station arms sweep round, debris bounces off everything, live conduits zap you and burn through tethers (cross while they are dark), vents push things, and when the flare countdown ends you must hide in a shadow.</li>
+<li><b>Tools:</b> later contracts add a second tether, a winch (<kbd>Q</kbd> reel in, <kbd>E</kbd> pay out), a push charge (<kbd>C</kbd>) and a tug drone (<kbd>T</kbd>).</li>
+<li><b>Stars:</b> one for saving all the cargo, one for using no more fuel than par, one for beating the par time.</li>
+<li><b>Assisted</b> mode brakes for you when you let go of the controls and gives you more air. <b>Pure Newtonian</b> leaves every bit of momentum to you.</li>
+</ul>
+<p>Salvage Run is an endless chain of new fields. Your stars, best run and settings are saved on this device.</p>
+<p class="end"><button class="btn cta" id="helpClose" type="button">Got it</button></p>
+</dialog>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<script src="game.js"></script>
+</body>
+</html>
