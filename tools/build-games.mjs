@@ -2,6 +2,8 @@
 // Builds the games that have a source folder in game-dev/ into games-src/:
 //   emberfox: bundles game-dev/emberfox with three.js into one game.js
 //   pinchquake: bundles game-dev/pinchquake with three.js into one game.js
+//   deep-salvage, orbital-salvagers, rally-sprint, skyline-transit, wildfire-command,
+//   shadow-protocol: three.js games, bundled the same way once their source exists
 //   chess:    bundles game-dev/chess with chess.js, copies the Stockfish
 //             engine (GPL-3.0) and its licence next to it, and fills the page
 // Every game folder ends up self-contained: no outside requests.
@@ -29,6 +31,13 @@ if (want('emberfox')) {
 if (want('pinchquake')) {
   await bundle('pinchquake');
   await copyFile(root('node_modules/three/LICENSE'), root('games-src/pinchquake/THREE-LICENSE.txt'));
+}
+// Further three.js games: each is bundled once its game-dev/<name>/main.js exists.
+for (const name of ['deep-salvage', 'orbital-salvagers', 'rally-sprint', 'skyline-transit', 'wildfire-command', 'shadow-protocol']) {
+  if (!want(name)) continue;
+  try { await stat(root(`game-dev/${name}/main.js`)); } catch { if (only.includes(name)) console.log(`${name}: no game-dev/${name}/main.js yet`); continue; }
+  await bundle(name);
+  await copyFile(root('node_modules/three/LICENSE'), root(`games-src/${name}/THREE-LICENSE.txt`));
 }
 if (want('chess')) {
   await bundle('chess');
