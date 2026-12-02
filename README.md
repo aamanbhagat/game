@@ -11,7 +11,7 @@ A small, hand-picked browser-games portal: fast static pages, no ads, no cookies
 | Portal | `src/` (Astro, static output) | Home, game, hub, collection, A–Z, new, about, curation, speed, submit and legal pages; JSON-LD; sitemaps; robots.txt; llms.txt; manifest |
 | Content | `src/content/` | One Markdown file per game, hub and collection, validated by `src/content.config.ts` |
 | Today's pick | `src/data/picks.json` | Hand-ordered list by date. CI rebuilds daily at 00:07 UTC |
-| Game builds | `games-src/{slug}/` | Our own games: 11 rebuilt from the old site in `legacy/` (kept only for reference), Trick Floor (a trap platformer with endless generated levels), Emberfox (a 3D endless runner), Mesa Dash (a jump-and-duck runner with Dusty the dinosaur), Hedge Rush (a maze chase with Bramble the hedgehog and a new generated maze every level) and Chess (with Stockfish) |
+| Game builds | `games-src/{slug}/` | Our own games: 11 rebuilt from the old site in `legacy/` (kept only for reference), Trick Floor (a trap platformer with endless generated levels), Emberfox (a 3D endless runner), Mesa Dash (a jump-and-duck runner with Dusty the dinosaur), Ludo (2–4 players, with computer opponents), Hedge Rush (a maze chase with Bramble the hedgehog and a new generated maze every level) and Chess (with Stockfish) |
 | Emberfox source | `game-dev/emberfox/` | The 3D runner's source. `npm run games:build` bundles it with three.js into `games-src/emberfox/game.js`; the same command builds Chess from `game-dev/chess/` (committed, so the game folder is always complete) |
 | Shim | `shim/src/shim.js` | Inserted into every game: ready/exit/mute/pause/vitals over `postMessage` ([protocol](docs/protocol.md)) |
 | Game host | `workers/game-host/` | Worker serving `{slug}-play.{domain}` from R2 with the game CSP ([operator doc](docs/game-host.md)) |
@@ -72,6 +72,7 @@ A genre gets its hub page automatically once it has 8 published games (`hubMinGa
 | `npm run test:chess` | Every chess level returns a legal move in time, and Impossible (full Stockfish) checkmates a random mover |
 | `npm run test:dash` | A bot plays each Mesa Dash mode for 2 minutes; every mode must be survivable |
 | `npm run test:maze` | Checks the Hedge Rush maze for levels 1–300 in every mode (mirrored, connected, no dead ends, no 2×2 open areas, a side tunnel, every berry reachable), then a bot plays each mode for 10 minutes; no errors or soft locks, and Easy must be clearable |
+| `npm run test:ludo` | Ludo rule checks, 1,200 computer-only games across 2–4 players and both modes (all must finish legally), and computer strength (Hard and Normal must clearly beat Easy) |
 | `npm run test:e2e [slug]` | Full play flow on phone and desktop against `wrangler dev` (real headers): Play, ready, mute, hold-Esc, exit, Play next, Recently played, no cookies, no third parties, no CSP violations. Build with `SL_LOCAL_GAMES=1` first |
 
 CI runs all of these on every push except `test:e2e`, which needs `wrangler dev` running. The `deploy` job (main only) needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.

@@ -51,6 +51,8 @@ jobs:
         run: npm run test:dash
       - name: Hedge Rush mazes are valid for levels 1-300 and every mode is playable (generator check and bot)
         run: npm run test:maze
+      - name: Ludo rules, 1,200 computer games and computer strength (bot)
+        run: npm run test:ludo
       - name: Sandbox test (hostile build)
         run: npm run test:sandbox
       - uses: actions/upload-artifact@v4

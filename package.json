@@ -22,7 +22,8 @@
     "test:runner": "node tools/emberfox-bot.cjs 2 300",
     "test:chess": "node tools/chess-test.cjs",
     "test:dash": "node tools/mesa-dash-bot.cjs 120",
-    "test:maze": "node tools/hedge-rush-bot.cjs"
+    "test:maze": "node tools/hedge-rush-bot.cjs",
+    "test:ludo": "node tools/ludo-bot.cjs 1200 600"
   },
   "engines": {
     "node": ">=22"
