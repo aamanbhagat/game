@@ -39,6 +39,8 @@ jobs:
         run: npx lhci autorun
       - name: Game health (every game loads, no errors, ready within 5 s)
         run: npm run test:smoke
+      - name: Trick Floor levels are all beatable (bot, 200 levels)
+        run: npm run test:levels
       - name: Sandbox test (hostile build)
         run: npm run test:sandbox
       - uses: actions/upload-artifact@v4
