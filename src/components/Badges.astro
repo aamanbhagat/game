@@ -1,0 +1,13 @@
+---
+import type { Game } from '../lib/catalog';
+interface Props { game: Game; long?: boolean }
+const { game, long = false } = Astro.props;
+const d = game.data;
+---
+<ul class="badges" aria-label="Game details">
+  {d.devices === 'all' ? <li class="badge">Phone ready</li> : <li class="badge warn">Desktop only</li>}
+  <li class="badge">{d.session}</li>
+  {d.players !== '1' && <li class="badge">{d.players} players</li>}
+  {d.gamepad && <li class="badge">Gamepad</li>}
+  {long && d.flashingWarning && <li class="badge warn">Flashing images</li>}
+</ul>

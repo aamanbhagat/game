@@ -1,0 +1,41 @@
+---
+import { site } from '../site.config';
+const year = new Date().getUTCFullYear();
+---
+<footer class="ftr">
+  <div class="wrap">
+    <section aria-labelledby="ftr-about">
+      <h2 id="ftr-about">{site.name}</h2>
+      <p class="muted">Hand-picked browser games. Every game was played by a person before it got in. No ads before you play, no account, no cookies.</p>
+      <div class="switch">
+        <button type="button" role="switch" id="hm-switch" aria-checked="false" aria-labelledby="hm-label" aria-describedby="hm-desc"></button>
+        <span id="hm-label">History and measurement</span>
+      </div>
+      <p class="small muted" id="hm-desc">When on, this browser remembers the games you played (for the “Recently played” row) and sends anonymous page-speed and play counts with no identifier. <a href="/legal/storage/">What we store</a>.</p>
+    </section>
+    <nav aria-labelledby="ftr-site">
+      <h2 id="ftr-site">Site</h2>
+      <ul>
+        <li><a href="/games/">All games A–Z</a></li>
+        <li><a href="/collections/">Collections</a></li>
+        <li><a href="/about/curation/">How we pick games</a></li>
+        <li><a href="/about/speed/">Speed measurements</a></li>
+        <li><a href="/submit/">Submit a game</a></li>
+        <li><a href="/about/">About</a></li>
+      </ul>
+    </nav>
+    <nav aria-labelledby="ftr-help">
+      <h2 id="ftr-help">Help and legal</h2>
+      <ul>
+        <li><a href={`mailto:${site.contactEmail}?subject=Problem%20report`}>Report a problem</a></li>
+        <li><a href="/about/#contact">Contact</a></li>
+        <li><a href="/legal/privacy/">Privacy</a></li>
+        <li><a href="/legal/storage/">Storage</a></li>
+        <li><a href="/legal/terms/">Terms</a></li>
+        <li><a href="/legal/copyright/">Copyright and takedowns</a></li>
+        <li><a href="/legal/accessibility/">Accessibility</a></li>
+      </ul>
+    </nav>
+    <p class="small muted">© {year} {site.organization.name}. Games belong to their developers and are hosted under licence.</p>
+  </div>
+</footer>

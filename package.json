@@ -1,0 +1,36 @@
+{
+  "name": "shortlist-portal",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && node tools/postbuild.mjs",
+    "preview": "astro preview",
+    "check": "astro check",
+    "shim:build": "node tools/build-shim.mjs",
+    "games:dev": "node tools/dev-game-host.mjs",
+    "intake": "node tools/intake.mjs",
+    "budgets": "node tools/check-budgets.mjs",
+    "test:smoke": "node tools/smoke.mjs",
+    "test:sandbox": "node tools/sandbox-test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "astro": "^7.4.14",
+    "web-vitals": "^6.2.3"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@cloudflare/workers-types": "^5.20261201.1",
+    "@fontsource-variable/archivo": "^5.3.0",
+    "@lhci/cli": "^0.16.1",
+    "axe-core": "^4.14.1",
+    "esbuild": "^0.28.2",
+    "sharp": "^0.35.6",
+    "typescript": "^6.0.3",
+    "wrangler": "^4.170.0"
+  }
+}

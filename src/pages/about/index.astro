@@ -1,0 +1,28 @@
+---
+import Base from '../../layouts/Base.astro';
+import Crumbs from '../../components/Crumbs.astro';
+import { breadcrumbLd } from '../../lib/seo';
+import { site } from '../../site.config';
+const crumbs = [{ name: 'Home', href: '/' }, { name: 'About', href: '/about/' }];
+---
+<Base title={`About ${site.name}`} path="/about/" pageType="other"
+  description={`${site.name} is a small, hand-picked collection of browser games. Who runs it, how games are chosen, how to reach us, and how we treat your data.`}
+  ld={[breadcrumbLd(crumbs)]}>
+  <div class="wrap prose">
+    <Crumbs items={crumbs} />
+    <h1>About {site.name}</h1>
+    <p class="lede">{site.name} is a small collection of browser games that we chose by hand. Fewer games, each one played first, on pages that load fast and do not get in the way.</p>
+    <h2>Who picks the games</h2>
+    <p>Games are played and written up by {site.editor.name}. Every game page says who played it, when, and why it is on the list. <a href="/about/curation/">Read how we pick games</a>.</p>
+    <h2>What we do not do</h2>
+    <ul>
+      <li>No ads before you play, no pop-ups, nothing that interrupts a game. At the moment there are no ads at all.</li>
+      <li>No accounts and no cookies. Your saves and settings stay in your browser.</li>
+      <li>No re-hosting of games without the developer’s permission or an open-source licence.</li>
+    </ul>
+    <h2>For developers</h2>
+    <p>We host games under a non-exclusive licence, with credit and links on every page. <a href="/submit/">See the terms and send us your game</a>.</p>
+    <h2 id="contact">Contact</h2>
+    <p>Email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>. We answer problem reports within 48 hours. For copyright notices, see the <a href="/legal/copyright/">copyright policy</a>.</p>
+  </div>
+</Base>

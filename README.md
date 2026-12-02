@@ -1,1 +1,70 @@
-# game
+# Shortlist
+
+A small, hand-picked browser-games portal: fast static pages, no ads, no cookies, and every game in a sandboxed frame on its own origin. Built from the Phase 1 plan (option B, "Shortlist, narrow first").
+
+"Shortlist" and `shortlist.example` are placeholders. The brand, domain and editor name live in one file: [`src/site.config.ts`](src/site.config.ts). The domain also appears in `astro.config.mjs`, `wrangler.jsonc` and `workers/game-host/wrangler.jsonc`.
+
+## How it fits together
+
+| Part | Where | What it does |
+|---|---|---|
+| Portal | `src/` (Astro, static output) | Home, game, hub, collection, A–Z, new, about, curation, speed, submit and legal pages; JSON-LD; sitemaps; robots.txt; llms.txt; manifest |
+| Content | `src/content/` | One Markdown file per game, hub and collection, validated by `src/content.config.ts` |
+| Today's pick | `src/data/picks.json` | Hand-ordered list by date. CI rebuilds daily at 00:07 UTC |
+| Game builds | `games-src/{slug}/` | Source of our own games (any licensed build is ingested from wherever you keep it) |
+| Shim | `shim/src/shim.js` | Inserted into every game: ready/exit/mute/pause/vitals over `postMessage` ([protocol](docs/protocol.md)) |
+| Game host | `workers/game-host/` | Worker serving `{slug}-play.{domain}` from R2 with the game CSP ([operator doc](docs/game-host.md)) |
+| Portal Worker | `workers/portal/`, `wrangler.jsonc` | Static assets plus `POST /api/b`, the first-party beacon (Workers Analytics Engine) |
+| Tools | `tools/` | Intake, local game host, CSP header generation, budgets, smoke and sandbox tests |
+
+## Run it locally
+
+```bash
+npm ci
+```
+
+```bash
+npm run shim:build
+```
+
+```bash
+node tools/ingest-all.mjs
+```
+
+```bash
+npm run games:dev
+```
+
+Then, in a second terminal:
+
+```bash
+npm run dev
+```
+
+The portal is at http://localhost:4321. In dev, each game is served from `http://{slug}-play.localhost:8787`, so every game still gets its own origin.
+
+## Adding a game
+
+1. A signed licence or a checked open-source licence first (plan §4.3, §8.4). Nothing goes on the host before that.
+2. `node tools/intake.mjs path/to/build --slug my-game` checks file types, sizes, external hosts, cookie writes and other portals' SDKs. Then it inserts the shim, precompresses, writes `.games-out/my-game/` and generates the poster, OG image and screenshots in `public/media/my-game/`.
+3. Fill in `src/content/games/my-game.md`: facts, controls, accessibility, three similar games, and the editor's take (80–150 words, written after playing) with the six rubric scores. The build refuses a licensed game without a review.
+4. `node tools/intake.mjs path/to/build --slug my-game --upload --bucket <bucket>` uploads to R2, with the entry page last.
+
+A genre gets its hub page automatically once it has 8 published games (`hubMinGames`), and only if `src/content/hubs/{genre}.md` exists.
+
+## Checks
+
+| Command | Gate |
+|---|---|
+| `npm run check` | Types and content schema |
+| `npm run build` | Also writes `dist/_headers` with the portal CSP (inline scripts hashed) and fails on inline styles or third-party resources |
+| `npm run budgets` | Page weight per page type (plan §5.3) |
+| `npx lhci autorun` | Lighthouse mobile, median of 5: performance, accessibility and SEO ≥ 95, CLS < 0.05, TBT ≤ 200 ms |
+| `npm run test:smoke` | Every game loads in the sandboxed frame with no errors and is ready within 5 s |
+| `npm run test:sandbox` | A hostile build cannot read portal storage, navigate the top window, open popups, reach third parties or set cookies |
+
+CI runs all of these on every push. The `deploy` job (main only) needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.
+
+## Still to do by a person
+
+These come from the plan and cannot be done in code: choose the name and domain; form the entity; get the lawyer's sign-off on licences, privacy and storage (then set `legalReviewed: true`); name the editor; run the developer outreach and supply test; register the DMCA agent and email provider (placeholders in the legal pages); score the calibration games for `/about/curation/`.

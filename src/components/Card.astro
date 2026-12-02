@@ -1,0 +1,20 @@
+---
+import Badges from './Badges.astro';
+import { media } from '../lib/frame';
+import type { Game } from '../lib/catalog';
+interface Props { game: Game; reason?: string; eager?: boolean; level?: 'h2' | 'h3' }
+const { game, reason, eager = false, level = 'h3' } = Astro.props;
+const d = game.data;
+const H = level;
+---
+<a class="card" href={`/games/${game.id}/`}>
+  <img class="poster" src={media.posterSmall(game.id)} srcset={`${media.posterSmall(game.id)} 400w, ${media.poster(game.id)} 800w`}
+    sizes="(min-width: 1040px) 280px, (min-width: 720px) 33vw, 50vw" width="400" height="250" alt={`${d.title} poster`}
+    loading={eager ? 'eager' : 'lazy'} decoding="async" />
+  <div class="card-b">
+    <H class="card-t">{d.title}</H>
+    <p class="card-h">{d.hook}</p>
+    {reason && <p class="card-r">{reason}</p>}
+    <Badges game={game} />
+  </div>
+</a>

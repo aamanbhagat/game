@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import Crumbs from '../components/Crumbs.astro';
+import Card from '../components/Card.astro';
+import { allGames, fmtDate } from '../lib/catalog';
+import { itemListLd, breadcrumbLd } from '../lib/seo';
+import { site } from '../site.config';
+const games = (await allGames()).slice(0, 24);
+const crumbs = [{ name: 'Home', href: '/' }, { name: 'New games', href: '/new/' }];
+---
+<Base title={`New Browser Games, Hand-Picked - ${site.name}`} path="/new/" pageType="other" current="/new/"
+  description={`The newest games on ${site.name}, most recent first. We add a few a week, and each one is played on a phone and a computer before it goes up.`}
+  ld={[itemListLd(games.map((g) => `/games/${g.id}/`)), breadcrumbLd(crumbs)]}>
+  <div class="wrap">
+    <Crumbs items={crumbs} />
+    <h1>New games</h1>
+    <p class="lede">Most recent first. {games[0] && <>Last added on {fmtDate(games[0].data.published)}.</>}</p>
+    <ul class="grid g4">{games.map((g, i) => <li><Card game={g} eager={i < 2} /></li>)}</ul>
+  </div>
+</Base>

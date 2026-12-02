@@ -1,0 +1,85 @@
+---
+import Base from '../layouts/Base.astro';
+import Card from '../components/Card.astro';
+import Badges from '../components/Badges.astro';
+import { allGames, liveHubs, liveCollections, todaysPick, hubUrl } from '../lib/catalog';
+import { itemListLd, abs } from '../lib/seo';
+import { media } from '../lib/frame';
+import { site } from '../site.config';
+
+const games = await allGames();
+const pick = await todaysPick();
+const hubs = await liveHubs();
+const cols = (await liveCollections()).slice(0, 3);
+const fresh = games.filter((g) => g.id !== pick?.id).slice(0, 4);
+const shown = new Set([pick?.id, ...fresh.map((g) => g.id), ...hubs.flatMap((h) => h.games.slice(0, 4).map((g) => g.id))]);
+const rest = games.filter((g) => !shown.has(g.id)).slice(0, 8);
+const catalog = Object.fromEntries(games.map((g) => [g.id, { t: g.data.title, h: g.data.hook }]));
+const websiteLd = { '@type': 'WebSite', '@id': abs('/#site'), name: site.name, url: abs('/'), publisher: { '@id': abs('/#org') } };
+---
+<Base title={`${site.name}: Free Browser Games, No Ads Before You Play`} path="/" pageType="home"
+  description="Hand-picked browser games, each played by a person first. No ads before you play, no pop-ups, no account, fast on phones. Phone-ready or labelled."
+  ld={[websiteLd, itemListLd(games.map((g) => `/games/${g.id}/`))]}>
+  <div class="wrap">
+    <h1 class="vh">{site.name}: hand-picked browser games</h1>
+    {pick && (
+      <section class="sec" aria-labelledby="pick-h">
+        <a class="pick" href={`/games/${pick.id}/`}>
+          <img class="poster" src={media.poster(pick.id)} srcset={`${media.posterSmall(pick.id)} 400w, ${media.poster(pick.id)} 800w`}
+            sizes="(min-width: 1200px) 700px, (min-width: 720px) 60vw, 100vw" width="800" height="500" alt={`${pick.data.title} poster`} fetchpriority="high" />
+          <div class="card-b">
+            <p class="eyebrow" id="pick-h">Today’s pick</p>
+            <h2 class="card-t">{pick.data.title}</h2>
+            <p class="card-h">{pick.data.hook}</p>
+            <Badges game={pick} />
+          </div>
+        </a>
+        <ul class="promises" aria-label="Our promises">
+          <li>Every game was played by a person before it got in.</li>
+          <li>No ad before your first game. Nothing interrupts play.</li>
+          <li>Pages ready in under two seconds on a phone.</li>
+          <li>No account, no cookies, no personalised ads.</li>
+        </ul>
+      </section>
+    )}
+
+    {fresh.length > 0 && (
+      <section class="sec" aria-labelledby="new-h">
+        <div class="sec-h"><h2 id="new-h">New on {site.name}</h2><a href="/new/">All new games</a></div>
+        <ul class="grid g4">{fresh.map((g, i) => <li><Card game={g} eager={i < 2} /></li>)}</ul>
+      </section>
+    )}
+
+    {hubs.map((h) => (
+      <section class="sec" aria-labelledby={`hub-${h.genre}`}>
+        <div class="sec-h"><h2 id={`hub-${h.genre}`}>{h.label} games</h2><a href={hubUrl(h.genre)}>All {h.games.length} {h.label.toLowerCase()} games</a></div>
+        <ul class="grid g4">{h.games.slice(0, 4).map((g) => <li><Card game={g} /></li>)}</ul>
+      </section>
+    ))}
+
+    {cols.length > 0 && (
+      <section class="sec" aria-labelledby="cols-h">
+        <div class="sec-h"><h2 id="cols-h">Collections</h2><a href="/collections/">All collections</a></div>
+        <ul class="list">
+          {cols.map((c) => (
+            <li><a href={`/collections/${c.id}/`}><img src={media.posterSmall(c.data.games[0].slug)} width="96" height="60" alt="" loading="lazy" /><span><span class="t">{c.data.title}</span><span class="h">{c.data.games.length} games</span></span></a></li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {rest.length > 0 && (
+      <section class="sec" aria-labelledby="all-h">
+        <div class="sec-h"><h2 id="all-h">More games</h2><a href="/games/">All {games.length} games, A–Z</a></div>
+        <ul class="grid g4">{rest.map((g) => <li><Card game={g} /></li>)}</ul>
+      </section>
+    )}
+
+    <section class="sec" id="recent" hidden aria-labelledby="recent-h">
+      <div class="sec-h"><h2 id="recent-h">Recently played</h2><a href="/legal/storage/">Kept only in this browser</a></div>
+      <ul class="grid g4"></ul>
+      <template><li><a class="card" href="/"><img class="poster" src="" alt="" width="400" height="250" loading="lazy" /><div class="card-b"><h3 class="card-t"></h3><p class="card-h"></p></div></a></li></template>
+    </section>
+  </div>
+  <script type="application/json" id="sl-catalog" set:html={JSON.stringify(catalog)} />
+</Base>

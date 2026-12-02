@@ -1,0 +1,30 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Crumbs from '../../components/Crumbs.astro';
+import Card from '../../components/Card.astro';
+import { liveCollections, gameMap, fmtDate, type Game } from '../../lib/catalog';
+import { itemListLd, breadcrumbLd } from '../../lib/seo';
+import { media } from '../../lib/frame';
+
+export async function getStaticPaths() {
+  return (await liveCollections()).map((c) => ({ params: { slug: c.id }, props: { c } }));
+}
+const { c } = Astro.props;
+const { Content } = await render(c);
+const map = await gameMap();
+const items = c.data.games.map((x) => ({ ...x, game: map.get(x.slug) })).filter((x) => x.game) as { slug: string; reason: string; game: Game }[];
+const crumbs = [{ name: 'Home', href: '/' }, { name: 'Collections', href: '/collections/' }, { name: c.data.title, href: `/collections/${c.id}/` }];
+---
+<Base title={`${c.data.title} (${c.data.year})`} description={c.data.description} path={`/collections/${c.id}/`} pageType="collection"
+  ogImage={media.og(items[0].slug)} ld={[itemListLd(items.map((x) => `/games/${x.slug}/`)), breadcrumbLd(crumbs)]}>
+  <div class="wrap">
+    <Crumbs items={crumbs} />
+    <h1>{c.data.title}</h1>
+    <p class="byline">Updated {fmtDate(c.data.updated)}</p>
+    <div class="prose"><Content /></div>
+    <ul class="grid">
+      {items.map((x, i) => <li><Card game={x.game} reason={x.reason} eager={i < 2} /></li>)}
+    </ul>
+  </div>
+</Base>

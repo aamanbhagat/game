@@ -1,0 +1,60 @@
+---
+import Base from '../../layouts/Base.astro';
+import Crumbs from '../../components/Crumbs.astro';
+import { allGames } from '../../lib/catalog';
+import { breadcrumbLd } from '../../lib/seo';
+import { site } from '../../site.config';
+const games = await allGames();
+const paid = games.filter((g) => g.data.origin === 'licensed-paid');
+const crumbs = [{ name: 'Home', href: '/' }, { name: 'About', href: '/about/' }, { name: 'How we pick games', href: '/about/curation/' }];
+---
+<Base title={`How We Pick Games: Our Five Promises - ${site.name}`} path="/about/curation/" pageType="other" current="/about/curation/"
+  description={`How ${site.name} chooses games: five promises you can check, the hard gates every game passes, the 30-point rubric, and which licences we paid for.`}
+  ld={[breadcrumbLd(crumbs)]}>
+  <div class="wrap prose">
+    <Crumbs items={crumbs} />
+    <h1>How we pick games</h1>
+    <p class="lede">Lots of sites say their games are hand-picked. These are the rules we follow, written so you can check them.</p>
+
+    <h2>Five promises</h2>
+    <ol>
+      <li><strong>A person played every game before it got in.</strong> Each game page names who played it and why it is here.</li>
+      <li><strong>No ad before your first game. No pop-ups. Nothing interrupts play.</strong> Right now there are no ads at all. If ads ever appear, video will only play if you choose it for a reward.</li>
+      <li><strong>Pages are ready in under two seconds on a phone.</strong> We publish our own measurements on the <a href="/about/speed/">speed page</a>.</li>
+      <li><strong>No account needed. No personalised ads, ever.</strong> We set no cookies and show no consent banner while the site has no ads.</li>
+      <li><strong>Every game works on your phone, or its card says “Desktop only” before you tap.</strong></li>
+    </ol>
+
+    <h2>Hard gates</h2>
+    <p>If a game fails any one of these, it is out.</p>
+    <div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th scope="col">Gate</th><th scope="col">What it takes</th></tr></thead>
+      <tbody>
+        <tr><td>Rights</td><td>A signed licence from the developer, or a checked open-source licence, covering code, art, audio and fonts. No copied names or looks.</td></tr>
+        <tr><td>Load</td><td>Playable within 5 seconds on our reference phone on a 9 Mbps connection (about 4 MB). Builds that must download fully may take up to 12 seconds behind a progress bar; no more than one game in five gets this exception.</td></tr>
+        <tr><td>Responsiveness</td><td>The game reacts to input within 200 ms, measured inside the game.</td></tr>
+        <tr><td>Sandbox</td><td>Runs in a locked-down frame on its own address, single-threaded.</td></tr>
+        <tr><td>Privacy</td><td>No ads, trackers, logins or requests to other sites from inside the game.</td></tr>
+        <tr><td>Devices</td><td>Works with touch on a phone, or is labelled “Desktop only”. At most 30% of the catalogue can be desktop-only.</td></tr>
+        <tr><td>Browsers</td><td>Current Chrome, Safari (including iPhone), Firefox and Edge.</td></tr>
+        <tr><td>Content</td><td>Suitable for ages 13 and up: no sexual content, realistic gore, simulated gambling or paid loot boxes.</td></tr>
+        <tr><td>Safety</td><td>We scan the build and log its network traffic in a sandbox. It may not link out except through our game bar.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="rubric">The rubric</h2>
+    <p>Every game that passes the gates is scored from 0 to 5 on six things: fun in the first 60 seconds, originality, polish, depth or replay value, how it plays on a phone, and how clear it is to a new player. A game needs <strong>20 of 30</strong> to get in. Games scoring 18 to 22 are played by a second person before we decide. The score on each game page is the total divided by six.</p>
+    <h3>Calibration</h3>
+    <p>Before scoring anything we scored ten of the most-played games on two of the biggest portals with the same rubric, so our bar sits above theirs. The medians are published here once that scoring is done.</p>
+    <p class="note">Calibration medians: not yet published.</p>
+
+    <h2>Our own games</h2>
+    <p>Some games are made by us. They have to pass the same gates, but we do not review or score our own games, and their pages say so.</p>
+
+    <h2>Money and licences</h2>
+    <p>Developers keep their rights. We host games under a non-exclusive licence and credit and link the developer on every page. {paid.length > 0 ? <>We paid for the licences of these games: {paid.map((g, i) => <>{i > 0 && ', '}<a href={`/games/${g.id}/`}>{g.data.title}</a></>)}.</> : <>So far we have not paid for any licence.</>} If we ever show ads beside the games, we may earn money from them, and developers get 60% of the net ad revenue from their own game’s pages.</p>
+
+    <h2>Removal and re-testing</h2>
+    <p>We re-test every game every three months, and we remove broken games instead of leaving them up. A developer can ask us to take their game down, and we do it within 48 hours.</p>
+  </div>
+</Base>

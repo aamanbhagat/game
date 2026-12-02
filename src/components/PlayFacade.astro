@@ -1,0 +1,40 @@
+---
+import { gameOrigin, site } from '../site.config';
+import { sandboxFor, ALLOW, media } from '../lib/frame';
+import type { Game } from '../lib/catalog';
+interface Props { game: Game }
+const { game } = Astro.props;
+const d = game.data;
+const report = `mailto:${site.contactEmail}?subject=${encodeURIComponent(`Problem with ${d.title}`)}&body=${encodeURIComponent(`Game: ${d.title} (/games/${game.id}/)\nDevice and browser:\nWhat happened:\n`)}`;
+---
+<div class="player" data-player data-state="idle" data-slug={game.id} data-origin={gameOrigin(game.id)} data-title={d.title}
+  data-sandbox={sandboxFor(d.sandboxExtra)} data-allow={ALLOW} data-ar={String(d.aspect)} data-orient={d.orientation}>
+  <div class="player-bar" role="toolbar" aria-label="Game controls">
+    <button class="iconbtn" type="button" data-act="exit" aria-label="Exit game">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <span class="player-title">{d.title}</span>
+    <span class="player-hint">Hold Esc to leave the game</span>
+    <button class="iconbtn" type="button" data-act="mute" aria-pressed="false" aria-label="Mute">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg>
+    </button>
+    <button class="iconbtn" type="button" data-act="fs" aria-label="Full screen">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+    <a class="iconbtn" href={report} aria-label="Report a problem with this game">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg>
+    </a>
+  </div>
+  <img class="poster" src={media.poster(game.id)} width="800" height="500" alt={`${d.title}: the game's start screen`} fetchpriority="high" decoding="async" />
+  <div class="player-face">
+    <button class="btn btn-play" type="button" data-act="play">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>
+      Play<span class="vh"> {d.title}</span>
+    </button>
+  </div>
+  <div class="player-status" role="status" aria-live="polite"></div>
+  <p class="rotate">This game plays best with your phone turned sideways.</p>
+</div>
+<script>
+  import '../scripts/play';
+</script>

@@ -1,0 +1,26 @@
+---
+import LegalPage from '../../layouts/LegalPage.astro';
+import { site } from '../../site.config';
+---
+<LegalPage title="Privacy notice" slug="privacy" updated="2 December 2026"
+  description={`What ${site.name} collects (very little), why, who processes it, how long we keep it, and how to ask for access or deletion.`}>
+  <h2>The short version</h2>
+  <p>We do not ask you to sign up, we set no cookies, and we store nothing personal about players. Your game saves and settings stay in your own browser.</p>
+  <h2>Who we are</h2>
+  <p>{site.organization.legalName} runs {site.name}. Contact: <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>.</p>
+  <h2>What we process and why</h2>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th scope="col">What</th><th scope="col">Why</th><th scope="col">Kept for</th></tr></thead>
+    <tbody>
+      <tr><td>Request data (IP address, browser details) handled by our host, Cloudflare, to deliver pages</td><td>To serve the site and keep it secure (legitimate interest)</td><td>As set by Cloudflare’s log retention; we do not keep our own copies</td></tr>
+      <tr><td>Anonymous counts: page views, Play presses, page-speed figures, country, browser family. No identifier, no IP address stored</td><td>To keep our speed promise and see which games people play (only when the footer switch is on)</td><td>Up to 90 days, then only totals</td></tr>
+      <tr><td>Emails you send us: problem reports, copyright notices, game submissions, licence records</td><td>To answer you and to keep records of the licences we hold</td><td>Reports: 12 months. Licences: for as long as the game is listed and 6 years after</td></tr>
+    </tbody>
+  </table></div>
+  <h2>Processors</h2>
+  <p>Cloudflare, Inc. (hosting and delivery) and our email provider [to be named]. We do not sell or share data with advertisers. There are no third-party scripts on our pages.</p>
+  <h2>Children</h2>
+  <p>{site.name} is meant for people aged 13 and over. We do not knowingly collect personal information from children, and we collect none from players at all.</p>
+  <h2>Your rights</h2>
+  <p>You can ask for a copy of, or deletion of, anything we hold about you by emailing us. Data held in your browser is under your control: turn off the History and measurement switch in the footer, or clear this site’s data in your browser settings. See the <a href="/legal/storage/">storage notice</a>.</p>
+</LegalPage>

@@ -1,0 +1,22 @@
+---
+import LegalPage from '../../layouts/LegalPage.astro';
+import { site } from '../../site.config';
+---
+<LegalPage title="Copyright and takedowns" slug="copyright" updated="2 December 2026"
+  description={`How to report a game or page on ${site.name} that infringes your rights. Valid notices lead to removal within 24 hours while we check the facts.`}>
+  <p>We only host games under a written licence from their developer, under an open-source licence we have checked, or that we made ourselves. If you think something here infringes your rights, tell us.</p>
+  <h2>How to send a notice</h2>
+  <p>Email <a href={`mailto:${site.contactEmail}?subject=Copyright%20notice`}>{site.contactEmail}</a> with:</p>
+  <ul>
+    <li>the page address on {site.name};</li>
+    <li>the work you own, and where we can see it;</li>
+    <li>your name and contact details;</li>
+    <li>a statement that you believe in good faith that the use is not authorised, and that the information in your notice is accurate;</li>
+    <li>your physical or electronic signature.</li>
+  </ul>
+  <p>Our designated agent under the US DMCA is [to be registered]. </p>
+  <h2>What happens next</h2>
+  <p>We remove the game or page within 24 hours of a valid notice while we check the facts, and we tell the developer. Developers who repeatedly submit infringing work are removed from the site.</p>
+  <h2>Developers</h2>
+  <p>If you are the developer of a game we host and want it taken down, email us and we will remove it within 48 hours, no questions asked.</p>
+</LegalPage>

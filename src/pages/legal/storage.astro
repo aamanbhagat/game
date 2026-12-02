@@ -1,0 +1,22 @@
+---
+import LegalPage from '../../layouts/LegalPage.astro';
+import { site } from '../../site.config';
+---
+<LegalPage title="What we store on your device" slug="storage" updated="2 December 2026"
+  description={`${site.name} sets no cookies. This page lists everything that is kept in your browser, why, and the one switch that turns history and measurement off.`}>
+  <p>We set <strong>no cookies</strong> and show no cookie banner. A few things are kept in your browser’s local storage. Nothing is stored until you do something.</p>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th scope="col">Item</th><th scope="col">What it does</th><th scope="col">When it is stored</th></tr></thead>
+    <tbody>
+      <tr><td><code>sl:theme</code></td><td>Remembers light or dark theme</td><td>When you press the theme button</td></tr>
+      <tr><td>Game saves</td><td>Each game keeps its own progress on its own address. We cannot read it and other games cannot either.</td><td>When you play</td></tr>
+      <tr><td><code>sl:hist</code></td><td>The “Recently played” row on the home page</td><td>When you start a game, if the switch is on</td></tr>
+      <tr><td><code>sl:last</code>, <code>sl:plays</code></td><td>The date of your last play and a count for this tab, so we can count “plays per visit” and “came back after a week” without any identifier</td><td>When you start a game, if the switch is on</td></tr>
+      <tr><td><code>sl:hm</code></td><td>Remembers your choice for the switch</td><td>When you use the switch</td></tr>
+    </tbody>
+  </table></div>
+  <h2>The History and measurement switch</h2>
+  <p>The switch in the footer of every page controls both the Recently played row and our anonymous measurements. Turning it off deletes the history and stops measurement at once. If your device is set to a European time zone, it starts off until you turn it on.</p>
+  <h2>Safari and saves</h2>
+  <p>Safari deletes site data after seven days of using Safari without visiting a site. If you play on an iPhone or iPad, adding {site.name} to your Home Screen keeps your saves.</p>
+</LegalPage>

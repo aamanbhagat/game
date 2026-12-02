@@ -1,0 +1,36 @@
+---
+import Base from '../../layouts/Base.astro';
+import Crumbs from '../../components/Crumbs.astro';
+import { allGames, liveHubs, hubUrl } from '../../lib/catalog';
+import { itemListLd, breadcrumbLd } from '../../lib/seo';
+import { media } from '../../lib/frame';
+import { site } from '../../site.config';
+const games = [...(await allGames())].sort((a, b) => a.data.title.localeCompare(b.data.title));
+const hubs = await liveHubs();
+const groups = new Map<string, typeof games>();
+for (const g of games) {
+  const k = /[a-z]/i.test(g.data.title[0]) ? g.data.title[0].toUpperCase() : '#';
+  groups.set(k, [...(groups.get(k) ?? []), g]);
+}
+const crumbs = [{ name: 'Home', href: '/' }, { name: 'All games', href: '/games/' }];
+---
+<Base title={`All Games A–Z - ${site.name}`} path="/games/" pageType="other" current="/games/"
+  description={`Every game on ${site.name} from A to Z: ${games.length} hand-picked browser games, each played and checked on a phone before it was added.`}
+  ld={[itemListLd(games.map((g) => `/games/${g.id}/`)), breadcrumbLd(crumbs)]}>
+  <div class="wrap">
+    <Crumbs items={crumbs} />
+    <h1>All games, A to Z</h1>
+    <p class="lede">{games.length} games. Each one was played by a person, checked on a phone and added for a reason. {hubs.length > 0 && <>Browse by genre: {hubs.map((h, i) => <>{i > 0 && ', '}<a href={hubUrl(h.genre)}>{h.label}</a></>)}.</>}</p>
+    <nav aria-label="Letters"><ul class="az-nav">{[...groups.keys()].map((k) => <li><a href={`#l-${k}`}>{k}</a></li>)}</ul></nav>
+    {[...groups].map(([k, list]) => (
+      <section aria-labelledby={`l-${k}`}>
+        <h2 id={`l-${k}`}>{k}</h2>
+        <ul class="list">
+          {list.map((g) => (
+            <li><a href={`/games/${g.id}/`}><img src={media.posterSmall(g.id)} width="96" height="60" alt="" loading="lazy" /><span><span class="t">{g.data.title}</span><span class="h">{g.data.hook}{g.data.devices === 'desktop-only' ? ' · Desktop only' : ''}</span></span></a></li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</Base>

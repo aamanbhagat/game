@@ -1,0 +1,17 @@
+---
+import { scoreOf, rubricTotal, type Game } from '../lib/catalog';
+interface Props { game: Game }
+const { game } = Astro.props;
+const s = game.data.review!.scores;
+const rows: [string, number][] = [
+  ['Fun in the first minute', s.fun], ['Originality', s.originality], ['Polish', s.polish],
+  ['Depth and replay', s.depth], ['Phone ergonomics', s.phone], ['Clear to a new player', s.clarity],
+];
+---
+<div class="score">
+  <p class="score-n" aria-label={`Score ${scoreOf(game)} out of 5`}>{scoreOf(game)?.toFixed(1)}<small>/5</small></p>
+  <dl class="subs">
+    {rows.map(([k, v]) => <div><dt>{k}</dt><dd>{v}/5</dd></div>)}
+  </dl>
+</div>
+<p class="small muted">Rubric total {rubricTotal(game)} of 30; a game needs 20 to get in. <a href="/about/curation/#rubric">How we score</a>.</p>

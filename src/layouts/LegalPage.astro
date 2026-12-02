@@ -1,0 +1,19 @@
+---
+import Base from './Base.astro';
+import Crumbs from '../components/Crumbs.astro';
+import Legal from '../components/Legal.astro';
+import { breadcrumbLd } from '../lib/seo';
+import { site } from '../site.config';
+interface Props { title: string; slug: string; description: string; updated: string }
+const { title, slug, description, updated } = Astro.props;
+const crumbs = [{ name: 'Home', href: '/' }, { name: title, href: `/legal/${slug}/` }];
+---
+<Base title={`${title} - ${site.name}`} path={`/legal/${slug}/`} pageType="other" description={description} ld={[breadcrumbLd(crumbs)]}>
+  <div class="wrap prose">
+    <Crumbs items={crumbs} />
+    <h1>{title}</h1>
+    <p class="byline">Last updated {updated}</p>
+    <Legal />
+    <slot />
+  </div>
+</Base>

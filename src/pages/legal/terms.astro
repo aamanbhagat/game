@@ -1,0 +1,23 @@
+---
+import LegalPage from '../../layouts/LegalPage.astro';
+import { site } from '../../site.config';
+---
+<LegalPage title="Terms of use" slug="terms" updated="2 December 2026"
+  description={`The terms for using ${site.name}: free to play, games belong to their developers, what you may not do, and the limits of what we can promise.`}>
+  <h2>Using the site</h2>
+  <p>{site.name} is free to use. You do not need an account. The site is meant for people aged 13 and over.</p>
+  <h2>The games</h2>
+  <p>Each game belongs to its developer, or is our own, and is hosted under a licence. You may play the games here for personal, non-commercial use. You may not copy, re-host, frame or scrape the games or this site.</p>
+  <h2>What you may not do</h2>
+  <ul>
+    <li>Try to break, overload or get around the security of the site or the games.</li>
+    <li>Use automated tools to download games or content.</li>
+    <li>Use the site in a way that breaks the law.</li>
+  </ul>
+  <h2>No warranty</h2>
+  <p>We test every game, but we provide the site and games “as is”. Saves are kept in your browser and can be lost if you clear your browser data.</p>
+  <h2>Limitation of liability</h2>
+  <p>To the extent the law allows, we are not liable for indirect losses arising from use of the site. Nothing here limits rights you have under consumer law.</p>
+  <h2>Changes and contact</h2>
+  <p>We may update these terms and will change the date above when we do. Questions: <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>. Operator: {site.organization.legalName}.</p>
+</LegalPage>

@@ -1,0 +1,41 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Crumbs from '../../components/Crumbs.astro';
+import Card from '../../components/Card.astro';
+import { liveHubs, hubUrl, liveCollections } from '../../lib/catalog';
+import { itemListLd, breadcrumbLd } from '../../lib/seo';
+import { site } from '../../site.config';
+
+export async function getStaticPaths() {
+  return (await liveHubs()).map((h) => ({ params: { genre: h.genre }, props: { h } }));
+}
+const { h } = Astro.props;
+if (!h.hub) throw new Error(`Hub ${h.genre} has ${h.games.length} games but no src/content/hubs/${h.genre}.md introduction.`);
+const { Content } = await render(h.hub);
+const reasons = new Map(h.hub.data.games.map((x) => [x.slug, x.reason]));
+const others = (await liveHubs()).filter((x) => x.genre !== h.genre);
+const cols = (await liveCollections()).filter((c) => c.data.games.some((x) => h.games.some((g) => g.id === x.slug)));
+const crumbs = [{ name: 'Home', href: '/' }, { name: `${h.label} games`, href: hubUrl(h.genre) }];
+const t = `${h.label} Games to Play Free in Your Browser - ${site.name}`;
+---
+<Base title={t} description={h.hub.data.description} path={hubUrl(h.genre)} pageType="hub" current={hubUrl(h.genre)}
+  ld={[itemListLd(h.games.map((g) => `/games/${g.id}/`)), breadcrumbLd(crumbs)]}>
+  <div class="wrap">
+    <Crumbs items={crumbs} />
+    <h1>{h.hub.data.h1}</h1>
+    <div class="prose"><Content /></div>
+    <ul class="grid g4">
+      {h.games.map((g, i) => <li><Card game={g} reason={reasons.get(g.id)} eager={i < 2} /></li>)}
+    </ul>
+    {(others.length > 0 || cols.length > 0) && (
+      <section class="sec" aria-labelledby="more-h">
+        <h2 id="more-h">More to explore</h2>
+        <ul>
+          {others.map((o) => <li><a href={hubUrl(o.genre)}>{o.label} games</a></li>)}
+          {cols.map((c) => <li><a href={`/collections/${c.id}/`}>{c.data.title}</a></li>)}
+        </ul>
+      </section>
+    )}
+  </div>
+</Base>

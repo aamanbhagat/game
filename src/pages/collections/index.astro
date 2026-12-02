@@ -1,0 +1,24 @@
+---
+import Base from '../../layouts/Base.astro';
+import Crumbs from '../../components/Crumbs.astro';
+import { liveCollections } from '../../lib/catalog';
+import { itemListLd, breadcrumbLd } from '../../lib/seo';
+import { media } from '../../lib/frame';
+import { site } from '../../site.config';
+const cols = await liveCollections();
+const crumbs = [{ name: 'Home', href: '/' }, { name: 'Collections', href: '/collections/' }];
+---
+<Base title={`Collections of Browser Games - ${site.name}`} path="/collections/" pageType="other"
+  description={`Short, hand-written lists of browser games for a purpose: a five-minute break, a word fix, a quiet puzzle. Each game comes with a reason it is there.`}
+  ld={[itemListLd(cols.map((c) => `/collections/${c.id}/`)), breadcrumbLd(crumbs)]}>
+  <div class="wrap">
+    <Crumbs items={crumbs} />
+    <h1>Collections</h1>
+    <p class="lede">Short lists with a reason next to every game.</p>
+    <ul class="list">
+      {cols.map((c) => (
+        <li><a href={`/collections/${c.id}/`}><img src={media.posterSmall(c.data.games[0].slug)} width="96" height="60" alt="" loading="lazy" /><span><span class="t">{c.data.title}</span><span class="h">{c.data.description}</span></span></a></li>
+      ))}
+    </ul>
+  </div>
+</Base>

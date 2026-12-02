@@ -1,0 +1,143 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Crumbs from '../../components/Crumbs.astro';
+import PlayFacade from '../../components/PlayFacade.astro';
+import Badges from '../../components/Badges.astro';
+import Card from '../../components/Card.astro';
+import Score from '../../components/Score.astro';
+import { allGames, gameMap, liveHubs, fmtDate, fmtSize, hubUrl, type Game } from '../../lib/catalog';
+import { gameLd, breadcrumbLd, plain } from '../../lib/seo';
+import { media } from '../../lib/frame';
+import { site, genres } from '../../site.config';
+
+export async function getStaticPaths() {
+  return (await allGames()).map((game) => ({ params: { slug: game.id }, props: { game } }));
+}
+interface Props { game: Game }
+const { game } = Astro.props;
+const d = game.data;
+const { Content } = await render(game);
+const map = await gameMap();
+const hubs = await liveHubs();
+const hub = hubs.find((h) => h.genre === d.genre);
+const crumbs = [
+  { name: 'Home', href: '/' },
+  hub ? { name: `${hub.label} games`, href: hubUrl(hub.genre) } : { name: 'All games', href: '/games/' },
+  { name: d.title, href: `/games/${game.id}/` },
+];
+const similar = d.similar.map((s) => ({ ...s, game: map.get(s.slug) })).filter((s) => s.game) as { slug: string; reason: string; game: Game }[];
+const editor = d.review?.editor ?? site.editor.name;
+const a = d.accessibility;
+const access = [
+  a.oneHanded && 'playable one-handed',
+  a.withoutSound && 'playable without sound',
+  a.withoutColour && 'no colour-only cues',
+  a.withoutTimePressure && 'no time pressure',
+].filter(Boolean) as string[];
+const licenceLine =
+  d.origin === 'original' ? `${d.title} is our own game.`
+  : d.origin === 'open-source' ? `We host ${d.title} under its open-source licence (${d.licence.name}).`
+  : `We host ${d.title} under a written licence from its developer${d.origin === 'licensed-paid' ? ', and we paid for that licence' : '; we did not pay for it'}.`;
+const title = `${d.title}: Play Free in Your Browser - ${site.name}`;
+---
+<Base title={title.length <= 60 ? title : `${d.title}: Play Free Online - ${site.name}`} description={d.description} path={`/games/${game.id}/`}
+  pageType="game" ogImage={media.og(game.id)} ld={[gameLd(game, plain(game.body)), breadcrumbLd(crumbs)]}>
+  <div class="wrap">
+    <Crumbs items={crumbs} />
+    <div class="game">
+      <div>
+        <h1>{d.title}</h1>
+        <p class="lede">{d.hook}</p>
+        {d.flashingWarning && <p class="warnbox">Warning: this game contains flashing images.</p>}
+        <PlayFacade game={game} />
+        <div class="player-meta"><Badges game={game} long /></div>
+        {similar.length > 0 && (
+          <section id="next" class="next" hidden aria-labelledby="next-h">
+            <h2 id="next-h">Play next</h2>
+            <ul class="list">
+              {similar.map((s) => (
+                <li><a href={`/games/${s.slug}/`}><img src={media.posterSmall(s.slug)} width="96" height="60" alt="" loading="lazy" /><span><span class="t">{s.game.data.title}</span><span class="h">{s.reason}</span></span></a></li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section class="take" aria-labelledby="take-h">
+          {d.review ? (
+            <>
+              <h2 id="take-h">Why it is on the list</h2>
+              <p class="byline">Played and reviewed by <a href={site.editor.url}>{editor}</a> on {fmtDate(d.review.date)}</p>
+              <Content />
+              <Score game={game} />
+            </>
+          ) : (
+            <>
+              <h2 id="take-h">About this game</h2>
+              <Content />
+            </>
+          )}
+        </section>
+
+        <h2>Controls</h2>
+        <ul class="controls">
+          {d.controls.touch && <li><b>Touch</b> {d.controls.touch}</li>}
+          {d.controls.mouse && <li><b>Mouse</b> {d.controls.mouse}</li>}
+          {d.controls.keyboard && <li><b>Keyboard</b> {d.controls.keyboard}</li>}
+          <li><b>Leave</b> Hold Esc for one second, or use the back arrow in the game bar.</li>
+        </ul>
+
+        {d.screenshots.length > 0 && (
+          <>
+            <h2>Screenshots</h2>
+            <ul class="shots">
+              {d.screenshots.map((s) => <li><img src={s.src} alt={s.alt} width="1280" height="800" loading="lazy" decoding="async" /></li>)}
+            </ul>
+          </>
+        )}
+
+        {d.faq.length > 0 && (
+          <>
+            <h2>Questions</h2>
+            {d.faq.map((f) => (<><h3>{f.q}</h3><p>{f.a}</p></>))}
+          </>
+        )}
+
+        {similar.length > 0 && (
+          <section class="sec" aria-labelledby="sim-h">
+            <h2 id="sim-h">If you like {d.title}</h2>
+            <ul class="grid">
+              {similar.map((s) => <li><Card game={s.game} reason={s.reason} /></li>)}
+            </ul>
+          </section>
+        )}
+      </div>
+
+      <aside class="game-side" aria-labelledby="facts-h">
+        <h2 id="facts-h">Facts</h2>
+        <table class="facts">
+          <tbody>
+            <tr><th scope="row">Developer</th><td>{d.developer.url ? <a href={d.developer.url} rel="noopener">{d.developer.name}</a> : d.developer.name}</td></tr>
+            <tr><th scope="row">Genre</th><td>{hub ? <a href={hubUrl(d.genre)}>{genres[d.genre].label}</a> : genres[d.genre].label}</td></tr>
+            <tr><th scope="row">Released</th><td>{fmtDate(d.released)}</td></tr>
+            <tr><th scope="row">Updated</th><td>{fmtDate(d.updated)}</td></tr>
+            <tr><th scope="row">Engine</th><td>{d.engine}</td></tr>
+            <tr><th scope="row">Download</th><td>{fmtSize(d.downloadKB)}</td></tr>
+            <tr><th scope="row">Typical session</th><td>{d.session}</td></tr>
+            <tr><th scope="row">Players</th><td>{d.players}</td></tr>
+            <tr><th scope="row">Devices</th><td>{d.devices === 'all' ? 'Phone, tablet and computer' : 'Computer only (needs a keyboard or mouse)'}</td></tr>
+            <tr><th scope="row">Saves</th><td>{d.saves}</td></tr>
+            <tr><th scope="row">Content</th><td>{d.contentNotes}</td></tr>
+            <tr><th scope="row">Accessibility</th><td>{access.length ? access.join(', ').replace(/^./, (c) => c.toUpperCase()) : 'No notes yet'}{a.notes ? `. ${a.notes}` : ''}</td></tr>
+          </tbody>
+        </table>
+        <p class="licence">
+          {licenceLine}
+          {d.licence.url && <> <a href={d.licence.url} rel="noopener">Licence</a>.</>}
+          {d.licence.sourceUrl && <> <a href={d.licence.sourceUrl} rel="noopener">Source code</a>.</>}
+          {' '}Added {fmtDate(d.published)}.
+        </p>
+      </aside>
+    </div>
+  </div>
+</Base>

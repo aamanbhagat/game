@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+import Crumbs from '../components/Crumbs.astro';
+import { breadcrumbLd } from '../lib/seo';
+import { site } from '../site.config';
+const crumbs = [{ name: 'Home', href: '/' }, { name: 'Submit a game', href: '/submit/' }];
+const body = encodeURIComponent('Game name:\nLink where we can play it:\nEngine:\nDownload size:\nWorks on phones (yes/no):\nAlready on other portals:\nYour name and website:\n');
+---
+<Base title={`Submit Your Browser Game - ${site.name}`} path="/submit/" pageType="other"
+  description={`Send us your HTML5 game. Non-exclusive, no SDK to add, credit and links on every page, removal within 48 hours, and a yes or no within 7 days.`}
+  ld={[breadcrumbLd(crumbs)]}>
+  <div class="wrap prose">
+    <Crumbs items={crumbs} />
+    <h1>Submit a game</h1>
+    <p class="lede">We are looking for small, polished browser games that play well on a phone. Here is what we offer.</p>
+    <h2>The founding developer terms</h2>
+    <ul>
+      <li><strong>Non-exclusive.</strong> Keep your game anywhere else you like.</li>
+      <li><strong>No SDK to add.</strong> We host the build you send. We add only our small wrapper script and the technical changes hosting needs, and we do not change gameplay.</li>
+      <li><strong>Credit and links.</strong> Your name on the page, with followed links to your site, Steam or itch.io page.</li>
+      <li><strong>Removal within 48 hours</strong> if you ask.</li>
+      <li><strong>A yes or no within 7 days.</strong></li>
+      <li><strong>If we ever run ads:</strong> 60% of the net ad revenue from pages and plays of your game, paid quarterly once $50 is owed. To be honest about it: in the first year that share is likely to be worth cents a month. The real value is the credit, the links and the players.</li>
+    </ul>
+    <h2>What we look for</h2>
+    <p>Your game needs to pass our <a href="/about/curation/">gates</a>: playable within about 5 seconds on a mid-range phone (about 4 MB before the first frame), single-threaded, no ads, trackers or third-party requests, suitable for ages 13 and up, and working in current Chrome, Safari, Firefox and Edge. Then we score it on a 30-point rubric.</p>
+    <h2>How to submit</h2>
+    <p>Send us a link where we can play the game. Please do not send build files until we have both signed a licence.</p>
+    <p><a class="btn btn-play" href={`mailto:${site.contactEmail}?subject=${encodeURIComponent('Game submission')}&body=${body}`}>Email your game</a></p>
+  </div>
+</Base>

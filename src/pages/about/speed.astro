@@ -1,0 +1,48 @@
+---
+import Base from '../../layouts/Base.astro';
+import Crumbs from '../../components/Crumbs.astro';
+import { breadcrumbLd } from '../../lib/seo';
+import { site } from '../../site.config';
+import speed from '../../data/speed.json';
+type M = { p75: number; n: number } | undefined;
+type Row = { LCP?: M; INP?: M; CLS?: M };
+const data = speed as unknown as { generated: string | null; windowDays: number; sessions: number; byPageType: Record<string, Row>; inGame: Row; playRate?: number };
+const names: Record<string, string> = { home: 'Home page', hub: 'Genre pages', game: 'Game pages (before Play)', collection: 'Collections', other: 'Other pages' };
+const fmt = (k: 'LCP' | 'INP' | 'CLS', m: M) => (!m ? '—' : k === 'CLS' ? (m.p75 / 1000).toFixed(2) : k === 'LCP' ? `${(m.p75 / 1000).toFixed(2)} s` : `${Math.round(m.p75)} ms`);
+const crumbs = [{ name: 'Home', href: '/' }, { name: 'About', href: '/about/' }, { name: 'Speed', href: '/about/speed/' }];
+const rows = Object.entries(data.byPageType);
+---
+<Base title={`How Fast Is ${site.name}? Our Own Measurements`} path="/about/speed/" pageType="other"
+  description={`Real-visitor speed figures for ${site.name}: loading, responsiveness and layout stability at the 75th percentile, measured by our own first-party counter.`}
+  ld={[breadcrumbLd(crumbs)]}>
+  <div class="wrap prose">
+    <Crumbs items={crumbs} />
+    <h1>Speed measurements</h1>
+    <p class="lede">Our promise is that pages are ready in under two seconds on a phone. These are our own figures from real visits, so you can check.</p>
+    <p class="note">These numbers come from our own counter, not from Google. They are first-party figures and we label them that way. Chrome’s public report covers a site only once it has enough Chrome traffic; when it covers us, we will show its figures here too.</p>
+    {data.generated && data.sessions >= 500 ? (
+      <>
+        <p>Last {data.windowDays} days, {data.sessions.toLocaleString('en')} visits, 75th percentile. Updated {data.generated.slice(0, 10)}.</p>
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th scope="col">Page type</th><th scope="col">Loading (LCP)</th><th scope="col">Response (INP)</th><th scope="col">Stability (CLS)</th></tr></thead>
+          <tbody>
+            {rows.map(([k, r]) => <tr><th scope="row">{names[k] ?? k}</th><td>{fmt('LCP', r.LCP)}</td><td>{fmt('INP', r.INP)}</td><td>{fmt('CLS', r.CLS)}</td></tr>)}
+            <tr><th scope="row">Inside games</th><td>—</td><td>{fmt('INP', data.inGame.INP)}</td><td>{fmt('CLS', data.inGame.CLS)}</td></tr>
+          </tbody>
+        </table></div>
+        {data.playRate !== undefined && <p>Visitors pressed Play on {Math.round(data.playRate * 100)}% of game-page views.</p>}
+      </>
+    ) : (
+      <p class="note">Not enough visits yet to publish figures. We publish them once we have at least 500 visits from Chromium browsers.</p>
+    )}
+    <h2>Our targets</h2>
+    <ul>
+      <li>Loading (Largest Contentful Paint) under 2.0 seconds on every page type, game pages included, because a game only loads when you press Play.</li>
+      <li>Responsiveness (Interaction to Next Paint) under 200 ms, and layout shift (CLS) under 0.05, on pages outside games.</li>
+      <li>Inside games: responsiveness of 200 ms or better. Games that miss it are removed.</li>
+    </ul>
+    <h2>How we measure</h2>
+    <p>If the History and measurement switch in the footer is on, each page sends the open-source <code>web-vitals</code> measurements to our own server. We send no identifier and set no cookies. LCP and INP come from Chrome, Edge, Firefox and Safari; CLS comes from Chromium browsers only. Games report from inside their own frame and we list those figures separately, because the developer, not us, controls that code.</p>
+    <p>In the lab, every release has to score at least 95 in Lighthouse’s mobile test on the home page, a genre page and a game page before it can go live.</p>
+  </div>
+</Base>

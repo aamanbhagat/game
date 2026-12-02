@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+import Card from '../components/Card.astro';
+import { allGames } from '../lib/catalog';
+import { site } from '../site.config';
+const some = (await allGames()).slice(0, 4);
+---
+<Base title={`Page not found - ${site.name}`} path="/404/" pageType="other" noindex description="This page does not exist. Try one of our hand-picked games instead, or browse the full A–Z list of every game on the site.">
+  <div class="wrap">
+    <h1>Page not found</h1>
+    <p class="lede">This page does not exist, or the game has been removed. <a href="/games/">See every game</a>.</p>
+    <ul class="grid g4">{some.map((g) => <li><Card game={g} /></li>)}</ul>
+  </div>
+</Base>

@@ -1,0 +1,20 @@
+---
+import LegalPage from '../../layouts/LegalPage.astro';
+import { site } from '../../site.config';
+---
+<LegalPage title="Accessibility statement" slug="accessibility" updated="2 December 2026"
+  description={`What ${site.name} guarantees for accessibility on its own pages (WCAG 2.2 AA), what it only labels for third-party games, and how to report a problem.`}>
+  <h2>Our pages</h2>
+  <p>We aim for WCAG 2.2 level AA on every page we build: full keyboard use with a visible focus ring, a skip link, text contrast of at least 4.5:1 in light and dark themes, targets at least 44 by 44 pixels, no horizontal scrolling at 320 pixels wide, respect for reduced-motion settings, and alt text on every image. We check with automated tests on every release and a keyboard walkthrough of each page type.</p>
+  <h2>Games</h2>
+  <p>Games are made by other people, so we cannot promise every game meets WCAG. We guarantee four things for every game, because they affect the whole page:</p>
+  <ul>
+    <li><strong>Sound:</strong> the game bar has a mute button that works for every game.</li>
+    <li><strong>No keyboard trap:</strong> hold Esc for one second to leave any game and return to the page.</li>
+    <li><strong>Pause:</strong> games pause when you switch tabs or apps.</li>
+    <li><strong>Flashing:</strong> games with flashing content carry a warning, or are refused.</li>
+  </ul>
+  <p>For everything else we label each game: whether it can be played one-handed, without sound, without colour cues, and without time pressure. You will find these notes in the facts table on every game page.</p>
+  <h2>Report a problem</h2>
+  <p>Email <a href={`mailto:${site.contactEmail}?subject=Accessibility`}>{site.contactEmail}</a>. We reply within 48 hours.</p>
+</LegalPage>
