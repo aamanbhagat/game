@@ -17,8 +17,9 @@
     "test:e2e": "node tools/e2e.mjs",
     "games:ingest": "node tools/ingest-all.mjs",
     "test:levels": "node tools/trick-floor-bot.cjs 200",
-    "games:build": "node tools/build-emberfox.mjs",
-    "test:runner": "node tools/emberfox-bot.cjs 2 300"
+    "games:build": "node tools/build-games.mjs",
+    "test:runner": "node tools/emberfox-bot.cjs 2 300",
+    "test:chess": "node tools/chess-test.cjs"
   },
   "engines": {
     "node": ">=22"
@@ -33,9 +34,11 @@
     "@fontsource-variable/archivo": "^5.3.0",
     "@lhci/cli": "^0.16.1",
     "axe-core": "^4.14.1",
+    "chess.js": "^1.4.0",
     "esbuild": "^0.28.2",
     "playwright": "^1.63.0",
     "sharp": "^0.35.6",
+    "stockfish": "^19.0.1",
     "three": "^0.187.0",
     "typescript": "^6.0.3",
     "wrangler": "^4.170.0"

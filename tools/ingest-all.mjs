@@ -7,7 +7,7 @@
  *
  *   node tools/ingest-all.mjs [--no-media] [--refresh-media] [--upload --bucket NAME] [slug…]
  */
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -40,8 +40,13 @@ const rows = [];
 for (const slug of todo) {
   console.log(`\n=== ${slug} ${'='.repeat(Math.max(0, 60 - slug.length))}`);
   try {
+    // Hosts an editor has reviewed for this game (e.g. URLs inside a bundled licence text),
+    // recorded next to the source so batch runs and CI apply the same decision.
+    const cfgFile = join(ROOT, 'game-dev', slug, 'intake.json');
+    const reviewed = existsSync(cfgFile) ? JSON.parse(readFileSync(cfgFile, 'utf8')) : {};
     const r = await intake(join(SRC, slug), {
       slug,
+      allowHost: reviewed.allowHosts || [],
       media: !values['no-media'],
       refreshMedia: values['refresh-media'],
       upload: values.upload,

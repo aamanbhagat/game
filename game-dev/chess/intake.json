@@ -1,0 +1,4 @@
+{
+  "allowHosts": ["fsf.org", "www.gnu.org", "github.com"],
+  "why": "These hosts appear only as text inside the bundled GPL licence (engine/COPYING.txt) and engine/README.txt. The game makes no requests to them."
+}

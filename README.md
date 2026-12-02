@@ -11,8 +11,8 @@ A small, hand-picked browser-games portal: fast static pages, no ads, no cookies
 | Portal | `src/` (Astro, static output) | Home, game, hub, collection, A–Z, new, about, curation, speed, submit and legal pages; JSON-LD; sitemaps; robots.txt; llms.txt; manifest |
 | Content | `src/content/` | One Markdown file per game, hub and collection, validated by `src/content.config.ts` |
 | Today's pick | `src/data/picks.json` | Hand-ordered list by date. CI rebuilds daily at 00:07 UTC |
-| Game builds | `games-src/{slug}/` | Our own 13 games: 11 rebuilt from the old site in `legacy/` (kept only for reference), Trick Floor (a trap platformer with endless generated levels) and Emberfox (a 3D endless runner) |
-| Emberfox source | `game-dev/emberfox/` | The 3D runner's source. `npm run games:build` bundles it with three.js into `games-src/emberfox/game.js` (committed, so the game folder is always complete) |
+| Game builds | `games-src/{slug}/` | Our own games: 11 rebuilt from the old site in `legacy/` (kept only for reference), Trick Floor (a trap platformer with endless generated levels), Emberfox (a 3D endless runner), Mesa Dash (a jump-and-duck runner) and Chess (with Stockfish) |
+| Emberfox source | `game-dev/emberfox/` | The 3D runner's source. `npm run games:build` bundles it with three.js into `games-src/emberfox/game.js`; the same command builds Chess from `game-dev/chess/` (committed, so the game folder is always complete) |
 | Shim | `shim/src/shim.js` | Inserted into every game: ready/exit/mute/pause/vitals over `postMessage` ([protocol](docs/protocol.md)) |
 | Game host | `workers/game-host/` | Worker serving `{slug}-play.{domain}` from R2 with the game CSP ([operator doc](docs/game-host.md)) |
 | Portal Worker | `workers/portal/`, `wrangler.jsonc` | Static assets plus `POST /api/b`, the first-party beacon (Workers Analytics Engine) |
@@ -65,6 +65,7 @@ A genre gets its hub page automatically once it has 8 published games (`hubMinGa
 | `npm run test:sandbox` | A hostile build cannot read portal storage, navigate the top window, open popups, reach third parties or set cookies |
 | `npm run test:levels` | A bot plays Trick Floor levels 1–200 with the real physics; every level must be beatable |
 | `npm run test:runner` | A bot plays Emberfox for two 5-minute runs with the real rules; the trail must always be passable |
+| `npm run test:chess` | Every chess level returns a legal move in time, and Impossible (full Stockfish) checkmates a random mover |
 | `npm run test:e2e [slug]` | Full play flow on phone and desktop against `wrangler dev` (real headers): Play, ready, mute, hold-Esc, exit, Play next, Recently played, no cookies, no third parties, no CSP violations. Build with `SL_LOCAL_GAMES=1` first |
 
 CI runs all of these on every push except `test:e2e`, which needs `wrangler dev` running. The `deploy` job (main only) needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.
