@@ -13,7 +13,7 @@
  */
 import { build } from 'esbuild';
 import { createServer } from 'node:http';
-import { existsSync, mkdirSync, openSync, readSync, closeSync, statSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, openSync, readSync, closeSync, statSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -30,16 +30,23 @@ export async function loadHandler() {
   if (handlerModule) return handlerModule;
   const outDir = join(ROOT, 'node_modules/.cache/shortlist');
   mkdirSync(outDir, { recursive: true });
-  const outfile = join(outDir, `game-host-handler-${process.pid}.mjs`);
-  await build({
+  const res = await build({
     entryPoints: [join(ROOT, 'workers/game-host/src/handler.ts')],
     bundle: true,
     format: 'esm',
     platform: 'neutral',
     target: 'node22',
-    outfile,
+    write: false,
     logLevel: 'warning',
   });
+  const code = res.outputFiles[0].text;
+  // Content-addressed, written atomically: safe with several tools running at once.
+  const outfile = join(outDir, `game-host-handler-${createHash('sha1').update(code).digest('hex').slice(0, 12)}.mjs`);
+  if (!existsSync(outfile)) {
+    const tmp = `${outfile}.${process.pid}.tmp`;
+    writeFileSync(tmp, code);
+    renameSync(tmp, outfile);
+  }
   handlerModule = await import(pathToFileURL(outfile).href);
   return handlerModule;
 }

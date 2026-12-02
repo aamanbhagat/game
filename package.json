@@ -13,7 +13,9 @@
     "intake": "node tools/intake.mjs",
     "budgets": "node tools/check-budgets.mjs",
     "test:smoke": "node tools/smoke.mjs",
-    "test:sandbox": "node tools/sandbox-test.mjs"
+    "test:sandbox": "node tools/sandbox-test.mjs",
+    "test:e2e": "node tools/e2e.mjs",
+    "games:ingest": "node tools/ingest-all.mjs"
   },
   "engines": {
     "node": ">=22"
@@ -29,6 +31,7 @@
     "@lhci/cli": "^0.16.1",
     "axe-core": "^4.14.1",
     "esbuild": "^0.28.2",
+    "playwright": "^1.63.0",
     "sharp": "^0.35.6",
     "typescript": "^6.0.3",
     "wrangler": "^4.170.0"

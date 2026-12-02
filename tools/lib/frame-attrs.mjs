@@ -4,7 +4,8 @@
  * exactly like the portal does.
  */
 import { transform } from 'esbuild';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync, mkdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -18,8 +19,11 @@ export async function frameAttrs() {
   const { code } = await transform(src, { loader: 'ts', format: 'esm', target: 'node22' });
   const dir = join(ROOT, 'node_modules/.cache/shortlist');
   mkdirSync(dir, { recursive: true });
-  const file = join(dir, `frame-${process.pid}.mjs`);
-  writeFileSync(file, code);
+  const file = join(dir, `frame-${createHash('sha1').update(code).digest('hex').slice(0, 12)}.mjs`);
+  if (!existsSync(file)) {
+    writeFileSync(`${file}.${process.pid}.tmp`, code);
+    renameSync(`${file}.${process.pid}.tmp`, file);
+  }
   const m = await import(pathToFileURL(file).href);
   cached = {
     sandbox: (extra = []) => m.sandboxFor(extra),

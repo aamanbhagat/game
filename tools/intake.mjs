@@ -12,7 +12,7 @@
  *   .games-out/{slug}/index.html    entry page with <base> and the shim inserted
  *   .games-out/{slug}/manifest.json
  *   public/media/{slug}/…           posters, og image, screenshots
- *   src/content/games/{slug}.md     scaffold (only if missing), draft: true
+ *   src/content/games/{slug}.md     scaffold (only if missing; never edited), draft: true
  */
 import { parseArgs } from 'node:util';
 import { createHash } from 'node:crypto';
@@ -401,7 +401,8 @@ export async function intake(buildDir, opts) {
   if (opts.media !== false && (!reused || !haveMedia || !manifest.firstFrame || opts.refreshMedia)) {
     const { captureGame } = await import('./lib/media.mjs');
     const byPath = new Map(manifestFiles.map((f) => [`/v${version}/${f.path}`, f.br ?? f.size]));
-    byPath.set('/', Buffer.byteLength(entryHtml));
+    // The entry page is compressed on the fly by the CDN; count it as brotli.
+    byPath.set('/', brotliCompressSync(entryHtml).length);
     log('\nLoading the game in headless Chromium for media and load measurement…');
     const cap = await captureGame({
       slug,
@@ -442,11 +443,9 @@ export async function intake(buildDir, opts) {
       log(`Scaffolded ${relative(ROOT, md)} (draft: true; fill in the TODOs)`);
     } else {
       const src = readFileSync(md, 'utf8');
+      // Never edit an existing page file (editors own it); just point out drift.
       const cur = /^buildVersion:\s*(\d+)/m.exec(src);
-      if (cur && Number(cur[1]) !== version) {
-        writeFileSync(md, src.replace(/^buildVersion:\s*\d+/m, `buildVersion: ${version}`));
-        log(`Updated buildVersion ${cur[1]} → ${version} in ${relative(ROOT, md)}`);
-      }
+      if (cur && Number(cur[1]) !== version) log(`Note: ${relative(ROOT, md)} has buildVersion: ${cur[1]}; this build is v${version}`);
       const dk = /^downloadKB:\s*(\d+)/m.exec(src);
       if (dk && Number(dk[1]) !== dl) log(`Note: ${relative(ROOT, md)} has downloadKB: ${dk[1]}; measured now: ${dl}`);
     }
@@ -465,13 +464,19 @@ export async function intake(buildDir, opts) {
     }
     keys.push({ key: `${slug}/manifest.json`, file: manifestPath, type: 'application/json' });
     keys.push({ key: `${slug}/index.html`, file: join(slugDir, 'index.html'), type: 'text/html; charset=utf-8' });
-    log(`\nUploading ${keys.length} objects to R2 bucket ${opts.bucket}…`);
+    log(`\nUploading ${keys.length} objects to ${opts.localR2 ? 'local (wrangler dev) ' : ''}R2 bucket ${opts.bucket}…`);
     for (const k of keys) {
-      const r = spawnSync('npx', ['wrangler', 'r2', 'object', 'put', `${opts.bucket}/${k.key}`, '--file', k.file, '--content-type', k.type, '--remote'], {
-        stdio: opts.quiet ? 'ignore' : ['ignore', 'ignore', 'inherit'],
-        cwd: ROOT,
+      const where = opts.localR2 ? '--local' : '--remote';
+      const r = spawnSync('npx', ['wrangler', 'r2', 'object', 'put', `${opts.bucket}/${k.key}`, '--file', k.file, '--content-type', k.type, where], {
+        stdio: ['ignore', 'ignore', 'pipe'],
+        encoding: 'utf8',
+        // --local writes the state `wrangler dev` of the game-host Worker reads.
+        cwd: join(ROOT, 'workers/game-host'),
       });
-      if (r.status !== 0) throw new IntakeError(`upload failed at ${k.key}; the entry page was not updated`);
+      if (r.status !== 0) {
+        if (r.stderr) console.error(r.stderr.trim());
+        throw new IntakeError(`upload failed at ${k.key}; the entry page was not updated`);
+      }
       log(`  ✓ ${k.key}`);
     }
   }
@@ -490,6 +495,7 @@ async function main() {
       'refresh-media': { type: 'boolean' },
       'no-scaffold': { type: 'boolean' },
       upload: { type: 'boolean' },
+      'local-r2': { type: 'boolean' },
       bucket: { type: 'string' },
       out: { type: 'string' },
       'media-dir': { type: 'string' },
@@ -508,7 +514,8 @@ async function main() {
   --no-media       skip the headless load (posters, screenshots, downloadKB)
   --allow-host     an editor has reviewed references to HOST (warning instead of error)
   --force          overwrite an existing version folder with different content (never-uploaded only)
-  --upload         upload the version, manifest and entry page (last) with wrangler`);
+  --upload         upload the version, manifest and entry page (last) with wrangler
+  --local-r2       with --upload: write to the local R2 state used by \`wrangler dev\` instead`);
     process.exit(values.help ? 0 : 2);
   }
   if (values['allow-blocked'] && values.upload) {
@@ -524,6 +531,7 @@ async function main() {
       refreshMedia: values['refresh-media'],
       scaffold: !values['no-scaffold'],
       upload: values.upload,
+      localR2: values['local-r2'],
       bucket: values.bucket,
       out: values.out,
       mediaDir: values['media-dir'],

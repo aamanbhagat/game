@@ -4,3 +4,5 @@ dist/
 .wrangler/
 .games-out/
 .lighthouseci/
+# Built by tools/build-shim.mjs (wrangler runs it before deploying the game host)
+shim/dist/

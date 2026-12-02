@@ -18,6 +18,8 @@ import { loadPlaywright } from './lib/media.mjs';
 
 const FAIL_MS = 5000;
 const WARN_MS = 3000;
+/** Console "errors" Chrome logs for interventions in cross-origin frames. */
+const BENIGN = [/^Blocked autofocusing on a .* in a cross-origin subframe/];
 
 export async function smoke({ root = DEFAULT_GAMES_DIR, slugs = [] } = {}) {
   const dir = resolve(root);
@@ -40,12 +42,15 @@ export async function smoke({ root = DEFAULT_GAMES_DIR, slugs = [] } = {}) {
       const gameOrigin = new URL(gameUrl).origin;
       const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
       const page = await context.newPage();
-      const r = { slug, readyMs: null, wallMs: null, errors: [], foreign: [], status: 'ok', notes: [] };
+      const r = { slug, readyMs: null, wallMs: null, errors: [], warnings: [], foreign: [], status: 'ok', notes: [] };
       page.on('console', (msg) => {
         if (msg.type() !== 'error') return;
         const loc = msg.location()?.url || '';
         if (loc.startsWith(HARNESS_ORIGIN)) return; // the harness page itself
-        r.errors.push(msg.text().slice(0, 200));
+        const text = msg.text().slice(0, 200);
+        // Browser interventions, not game errors: reported, but do not fail the run.
+        if (BENIGN.some((re) => re.test(text))) r.warnings.push(text);
+        else r.errors.push(text);
       });
       page.on('pageerror', (err) => r.errors.push(String(err.message || err).slice(0, 200)));
       page.on('request', (req) => {
@@ -76,6 +81,10 @@ export async function smoke({ root = DEFAULT_GAMES_DIR, slugs = [] } = {}) {
       } else if (r.readyMs > WARN_MS) {
         r.status = 'warn';
         r.notes.push(`ready after ${r.readyMs} ms (> ${WARN_MS})`);
+      }
+      if (r.warnings.length) {
+        if (r.status === 'ok') r.status = 'warn';
+        r.notes.push(...[...new Set(r.warnings)].map((w) => `browser: ${w}`));
       }
       if (r.errors.length) {
         r.status = 'FAIL';

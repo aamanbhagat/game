@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Portal: the static Astro build served by Workers static assets, plus the
+  // first-party beacon at POST /api/b (workers/portal/src/index.ts).
+  // The game host is a separate Worker: workers/game-host/wrangler.jsonc.
+  "name": "shortlist-portal",
+  "main": "workers/portal/src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash",
+    // Only the beacon runs code; every page and file is served straight from the asset layer.
+    "run_worker_first": ["/api/*"]
+  },
+  "analytics_engine_datasets": [{ "binding": "BEACON", "dataset": "shortlist_beacon" }],
+  // CHANGE THE DOMAIN: the portal's custom domain.
+  "routes": [{ "pattern": "shortlist.example", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true }
+}

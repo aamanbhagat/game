@@ -31,7 +31,7 @@ async function avifUnder(input, width, height, maxBytes) {
   let best = null;
   while (lo <= hi) {
     const q = Math.round((lo + hi) / 2);
-    const buf = await sharp(input).resize(width, height, { fit: 'cover' }).avif({ quality: q, effort: 6 }).toBuffer();
+    const buf = await sharp(input).resize(width, height, { fit: 'cover' }).avif({ quality: q, effort: 4 }).toBuffer();
     if (buf.length <= maxBytes) {
       best = { buf, q };
       lo = q + 1;
@@ -54,7 +54,7 @@ export async function captureGame(o) {
   const browser = await chromium.launch();
   const result = { readyMs: null, wallMs: null, downloadKB: null, transferKB: null, requested: [], consoleErrors: [], media: {} };
   try {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+    const context = await browser.newContext({ viewport: { width: 640, height: 400 }, deviceScaleFactor: 2 });
     const page = await context.newPage();
     const gameUrl = host.url(o.slug);
     const gameOrigin = new URL(gameUrl).origin;
@@ -100,7 +100,8 @@ export async function captureGame(o) {
       mkdirSync(o.mediaDir, { recursive: true });
       await page.waitForTimeout(1000);
       const shot1 = await page.screenshot({ type: 'png' });
-      await page.mouse.click(640, 400);
+      // Just off dead centre: grids often have a gap exactly in the middle.
+      await page.mouse.click(323, 203);
       await page.keyboard.press('Space');
       await page.waitForTimeout(3000);
       const shot2 = await page.screenshot({ type: 'png' });

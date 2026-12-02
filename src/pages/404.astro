@@ -9,6 +9,6 @@ const some = (await allGames()).slice(0, 4);
   <div class="wrap">
     <h1>Page not found</h1>
     <p class="lede">This page does not exist, or the game has been removed. <a href="/games/">See every game</a>.</p>
-    <ul class="grid g4">{some.map((g) => <li><Card game={g} /></li>)}</ul>
+    <ul class="grid g4">{some.map((g) => <li><Card game={g} level="h2" /></li>)}</ul>
   </div>
 </Base>

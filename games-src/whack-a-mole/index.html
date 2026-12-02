@@ -55,13 +55,15 @@ dialog p{margin:.4em 0}
 kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--surface)}
 @media (max-width:379px){.title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar{padding-left:10px}.stats{gap:10px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}}
+.bar:has(#pauseBtn) .title{flex:0 1 auto}
+@media (max-width:429px){.bar:has(#pauseBtn) .title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar:has(#pauseBtn){padding-left:10px}}
 
 /* ---- Whack-a-Mole ---- */
 .field{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:clamp(8px,2.5cqmin,22px);width:min(100cqw,100cqh,720px);aspect-ratio:1;touch-action:manipulation}
 .hole{position:relative;border:0;padding:0;border-radius:18px;background:var(--raised);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;min-width:0;min-height:0;-webkit-touch-callout:none}
 .hole .pit{position:absolute;left:12%;right:12%;bottom:10%;height:24%;border-radius:50%;background:var(--sunken);box-shadow:inset 0 6px 10px rgba(0,0,0,.25)}
 .hole .win{position:absolute;left:0;right:0;top:0;bottom:22%;overflow:hidden}
-.hole .mole{position:absolute;left:22%;width:56%;bottom:-2%;transform:translateY(105%);transition:transform .12s ease-out}
+.hole .mole{position:absolute;left:19%;width:62%;bottom:-2%;transform:translateY(105%);transition:transform .12s ease-out}
 .hole.up .mole{transform:translateY(0)}
 .hole.hit .mole{transform:translateY(18%) scaleY(.86);transition:transform .08s}
 .hole .mole svg{display:block;width:100%;height:auto}
@@ -69,15 +71,15 @@ kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);bo
 @media (hover:hover) and (pointer:fine){.hole .key{display:block}}
 .hole .pop{position:absolute;top:8%;left:0;right:0;text-align:center;font-weight:800;font-size:clamp(1rem,5cqmin,2rem);color:var(--accent);opacity:0;transform:translateY(0);transition:opacity .2s,transform .5s}
 .hole.scored .pop{opacity:1;transform:translateY(-6px)}
-.m-body{fill:var(--muted)}
+.m-body{fill:#857A70}
 .gold .m-body{fill:var(--accent)}
-.m-face{fill:var(--raised)}
-.m-eye{fill:var(--text)}
+.m-face{fill:#EDE6DE}
+.m-eye{fill:#15171C}
 .m-nose{fill:var(--accent)}
-.gold .m-nose{fill:var(--text)}
+.gold .m-nose{fill:#15171C}
 .m-star{fill:var(--accent);stroke:var(--raised);stroke-width:3;display:none}
 .gold .m-star{display:block}
-.m-shut{stroke:var(--text);stroke-width:4;fill:none;stroke-linecap:round;display:none}
+.m-shut{stroke:#15171C;stroke-width:4;fill:none;stroke-linecap:round;display:none}
 .hit .m-eye{display:none}.hit .m-shut{display:block}
 @media (prefers-reduced-motion:reduce){.hole .mole{transition:none}.hole .pop{transition:none;transform:none}}
 </style>
@@ -113,7 +115,7 @@ kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);bo
 </div>
 <p id="live" class="sr-only" aria-live="polite"></p>
 <dialog id="help" aria-labelledby="helpTitle">
-<h2 id="helpTitle">How to play Whack-a-Mole</h2>
+<h2 id="helpTitle" tabindex="-1">How to play Whack-a-Mole</h2>
 <p>Moles pop out of the nine holes. Bop each one before it ducks back down. A round lasts 30 seconds and gets busier as the clock runs down.</p>
 <ul>
 <li>A plain mole is worth 1 point. A mole wearing a <b>star</b> is worth 3.</li>
@@ -187,6 +189,7 @@ const G = (() => {
   function openHelp() {
     if (help.open) return;
     if (typeof help.showModal === 'function') help.showModal(); else help.setAttribute('open', '');
+    help.scrollTop = 0; $('#helpTitle').focus();
     pause('help');
   }
   helpBtn.addEventListener('click', openHelp);
@@ -194,7 +197,7 @@ const G = (() => {
   help.addEventListener('close', () => { resume('help'); helpBtn.focus(); });
 
   // Game clock: advances only while running, driven by requestAnimationFrame.
-  function clock() {
+  function clock(autoStop) {
     let t = 0, last = null, raf = 0, on = false;
     const jobs = [], tickers = new Set();
     function frame(ts) {
@@ -208,6 +211,7 @@ const G = (() => {
         for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].dead) jobs.splice(i, 1);
       }
       last = ts;
+      if (autoStop && !jobs.length && !tickers.size) { on = false; return; }
       if (on) raf = requestAnimationFrame(frame);
     }
     return {
@@ -273,7 +277,7 @@ const G = (() => {
 // ---- Whack-a-Mole ----
 (() => {
   const ROUND = 30000;
-  const MOLE = '<svg viewBox="0 0 100 110" aria-hidden="true"><path class="m-star" d="M50 2l7 14 15 2-11 11 3 15-14-7-14 7 3-15-11-11 15-2z"/><path class="m-body" d="M8 110V62a42 42 0 0 1 84 0v48z"/><ellipse class="m-face" cx="50" cy="74" rx="26" ry="22"/><circle class="m-eye" cx="36" cy="52" r="5"/><circle class="m-eye" cx="64" cy="52" r="5"/><path class="m-shut" d="M30 53q6-6 12 0M58 53q6-6 12 0"/><ellipse class="m-nose" cx="50" cy="66" rx="8" ry="6"/><path d="M42 82q8 6 16 0" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" opacity=".5"/></svg>';
+  const MOLE = '<svg viewBox="0 0 100 110" aria-hidden="true"><path class="m-star" d="M50 2l7 14 15 2-11 11 3 15-14-7-14 7 3-15-11-11 15-2z"/><path class="m-body" d="M8 110V62a42 42 0 0 1 84 0v48z"/><ellipse class="m-face" cx="50" cy="74" rx="26" ry="22"/><circle class="m-eye" cx="36" cy="52" r="5"/><circle class="m-eye" cx="64" cy="52" r="5"/><path class="m-shut" d="M30 53q6-6 12 0M58 53q6-6 12 0"/><ellipse class="m-nose" cx="50" cy="66" rx="8" ry="6"/><path d="M42 82q8 6 16 0" stroke="#15171C" stroke-width="3" fill="none" stroke-linecap="round" opacity=".5"/></svg>';
   const KEYS = ['Q', 'W', 'E', 'A', 'S', 'D', 'Z', 'X', 'C'];
   const NUMPAD = { Numpad7: 0, Numpad8: 1, Numpad9: 2, Numpad4: 3, Numpad5: 4, Numpad6: 5, Numpad1: 6, Numpad2: 7, Numpad3: 8 };
   const field = G.$('#field'), ov = G.$('#ov'), playBtn = G.$('#play'), pauseBtn = G.$('#pauseBtn');

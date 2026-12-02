@@ -24,7 +24,7 @@ const crumbs = [{ name: 'Home', href: '/' }, { name: 'Collections', href: '/coll
     <p class="byline">Updated {fmtDate(c.data.updated)}</p>
     <div class="prose"><Content /></div>
     <ul class="grid">
-      {items.map((x, i) => <li><Card game={x.game} reason={x.reason} eager={i < 2} /></li>)}
+      {items.map((x, i) => <li><Card game={x.game} reason={x.reason} eager={i < 2} level="h2" /></li>)}
     </ul>
   </div>
 </Base>

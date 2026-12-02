@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en" data-slug="next-number">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Next Number</title>
+<style>
+:root{--surface:#FAFAF7;--raised:#FFFFFF;--text:#15171C;--muted:#585F6B;--accent:#B93A12;--on-accent:#FFFFFF;--focus:#1D4ED8;--line:rgba(21,23,28,.14);--sunken:#EFEFEA;--soft:rgba(185,58,18,.12);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--surface:#101216;--raised:#191C22;--text:#ECEDEF;--muted:#A3A9B4;--accent:#FF9466;--on-accent:#1A0D06;--focus:#8AB4FF;--line:rgba(236,237,239,.16);--sunken:#0B0D10;--soft:rgba(255,148,102,.16)}}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--surface);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.bar{flex:none;display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 6px 6px 14px;background:var(--raised);border-bottom:1px solid var(--line)}
+.title{margin:0;font-size:1.05rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.stats{display:flex;gap:14px;margin-left:auto;font-variant-numeric:tabular-nums}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;min-width:2.2em}
+.stat b{font-size:1.1rem;font-weight:700}
+.stat span{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tools{display:flex;gap:2px}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.icon{width:44px;height:44px;border:0;border-radius:10px;background:transparent;display:grid;place-items:center;padding:0;font-weight:700;font-size:1.15rem}
+.icon:hover{background:var(--sunken)}
+.icon .x{display:none}.icon[aria-pressed=true] .x{display:inline}.icon[aria-pressed=true] .w{display:none}
+.btn{min-height:44px;min-width:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--raised);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.btn:disabled{opacity:.45;cursor:default}
+select.btn{padding:0 10px;appearance:auto}
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.stage{flex:1;min-height:0;min-width:0;position:relative;display:flex;flex-direction:column;gap:10px;padding:12px}
+.board-area{flex:1;min-height:0;min-width:0;container-type:size;display:grid;place-items:center}
+.toolbar{flex:none;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--raised)}
+.seg button{min-height:44px;min-width:44px;padding:0 14px;border:0;background:transparent;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.seg button:focus-visible{outline-offset:-3px}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:12px;background:color-mix(in srgb,var(--surface) 80%,transparent);z-index:5}
+.panel{background:var(--raised);border:1px solid var(--line);border-radius:16px;padding:20px 22px;max-width:min(100%,380px);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.14);display:flex;flex-direction:column;gap:12px;align-items:center}
+.panel h2{margin:0;font-size:1.35rem}
+.panel p{margin:0;color:var(--muted)}
+.panel .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.big{font-size:2rem;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--raised);color:var(--text);padding:18px 22px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{margin:0 0 8px;font-size:1.2rem}
+dialog ul{margin:.3em 0 .8em;padding-left:1.2em}
+dialog li{margin:.25em 0}
+dialog p{margin:.4em 0}
+kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--surface)}
+@media (max-width:379px){.title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar{padding-left:10px}.stats{gap:10px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}}
+.bar:has(#pauseBtn) .title{flex:0 1 auto}
+@media (max-width:429px){.bar:has(#pauseBtn) .title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar:has(#pauseBtn){padding-left:10px}}
+
+/* ---- Next Number ---- */
+.stage{align-items:center;justify-content:center;gap:clamp(10px,3vh,26px)}
+.lvl{margin:0;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:.8rem}
+.seq{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(6px,1.5vw,12px);max-width:860px}
+.seq span{min-width:2.2em;padding:.25em .4em;border-radius:12px;background:var(--raised);border:1px solid var(--line);font-size:clamp(1.3rem,min(6.5vw,6vh),2.6rem);font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.seq span.q{border:2px dashed var(--accent);color:var(--accent)}
+.seq span.q.good{background:var(--accent);color:var(--on-accent);border-style:solid}
+.why{margin:0;text-align:center;font-weight:600;min-height:2.8em;max-width:520px;display:flex;align-items:center;justify-content:center}
+.why.good{color:var(--accent)}
+.opts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;width:min(100%,440px)}
+.opts button{position:relative;min-height:56px;height:clamp(56px,10vh,80px);border:1px solid var(--line);border-radius:14px;background:var(--raised);font-size:clamp(1.3rem,4.5vh,2rem);font-weight:800;font-variant-numeric:tabular-nums}
+.opts button:hover:not(:disabled){border-color:var(--accent)}
+.opts button:disabled{cursor:default;opacity:1;color:var(--muted)}
+.opts button.right{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.opts button.right::after{content:"✓";position:absolute;right:10px;top:6px;font-size:1rem}
+.opts button.wrong{text-decoration:line-through;border-style:dashed;border-color:var(--muted)}
+.opts kbd{position:absolute;left:8px;top:6px;font-size:.7rem;display:none}
+@media (hover:hover) and (pointer:fine){.opts kbd{display:inline}}
+.nextrow{min-height:44px}
+@media (orientation:landscape) and (max-height:520px){.opts{grid-template-columns:repeat(4,1fr);width:min(100%,640px)}.opts button{height:52px;min-height:52px}.why{min-height:1.4em}.stage{gap:8px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="bar">
+<h1 class="title">Next Number</h1>
+<div class="stats">
+<div class="stat"><b id="score">0</b><span>Score</span></div>
+<div class="stat"><b id="lives" role="img" aria-label="3 lives">●●●</b><span>Lives</span></div>
+<div class="stat"><b id="best">0</b><span>Best</span></div>
+</div>
+<div class="tools">
+
+<button class="icon" id="helpBtn" type="button" aria-label="How to play" aria-haspopup="dialog">?</button>
+<button class="icon" id="muteBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+</div>
+</header>
+<main class="stage" id="stage">
+<p class="lvl" id="lvl" aria-hidden="true">Level 1</p>
+<div class="seq" id="seq" role="img" aria-label=""></div>
+<p class="why" id="why" aria-hidden="true">What comes next?</p>
+<div class="opts" id="opts" role="group" aria-label="Answers"></div>
+<div class="nextrow"><button type="button" class="btn primary" id="nextBtn" hidden>Next</button></div>
+<div class="overlay" id="ov" hidden>
+  <div class="panel">
+    <h2>Out of lives</h2>
+    <div class="big" id="ovS"></div>
+    <p id="ovP"></p>
+    <button type="button" class="btn primary" id="again">Play again</button>
+  </div>
+</div>
+</main>
+</div>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<dialog id="help" aria-labelledby="helpTitle">
+<h2 id="helpTitle" tabindex="-1">How to play Next Number</h2>
+<p>Each row of numbers follows a rule. Work out the rule and pick the number that comes next.</p>
+<ul>
+<li>The rules start simple, like adding the same amount each time, and get trickier as your score grows: multiplying, square numbers, growing gaps, two patterns woven together and more.</li>
+<li>After each answer the rule is explained.</li>
+<li>You have three lives. A wrong answer costs one.</li>
+<li><b>Keyboard:</b> <kbd>1</kbd>–<kbd>4</kbd> pick an answer, <kbd>Enter</kbd> goes to the next puzzle.</li>
+</ul>
+<p>There is no timer. Your best score is saved on this device.</p>
+<p style="text-align:right;margin-top:14px"><button class="btn primary" id="helpClose" type="button">Got it</button></p>
+</dialog>
+<script>
+'use strict';
+const G = (() => {
+  const SLUG = document.documentElement.dataset.slug;
+  const SL = window.SL;
+  const $ = (s, r) => (r || document).querySelector(s);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(SLUG + ':' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(SLUG + ':' + k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
+  };
+  const rmq = matchMedia('(prefers-reduced-motion: reduce)');
+  const live = $('#live'); let liveT = 0;
+  function say(msg) { clearTimeout(liveT); live.textContent = ''; liveT = setTimeout(() => { live.textContent = msg; }, 50); }
+
+  // Sound: Web Audio only, created after the first user gesture.
+  let ac = null, muted = !!store.get('muted', false);
+  const muteBtn = $('#muteBtn');
+  function unlock() {
+    if (ac) { if (ac.state === 'suspended' && !paused()) ac.resume().catch(() => {}); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try { ac = new AC(); } catch (e) { ac = null; }
+  }
+  addEventListener('pointerdown', unlock, true);
+  addEventListener('keydown', e => { if (e.key !== 'Escape') unlock(); }, true);
+  function tone(freq, dur, type, vol, delay, to) {
+    if (muted || !ac || paused()) return;
+    try {
+      const t = ac.currentTime + (delay || 0), d = dur || 0.12;
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t); o.stop(t + d + 0.03);
+    } catch (e) { /* ignore audio errors */ }
+  }
+  function renderMute() {
+    muteBtn.setAttribute('aria-pressed', String(muted));
+    muteBtn.setAttribute('aria-label', 'Mute sound');
+    muteBtn.title = muted ? 'Sound off' : 'Sound on';
+  }
+  muteBtn.addEventListener('click', () => { muted = !muted; store.set('muted', muted); renderMute(); say(muted ? 'Sound off' : 'Sound on'); });
+  renderMute();
+
+  // Pausing: portal shim, hidden tab, help dialog.
+  const reasons = new Set(), onP = [], onR = [];
+  function paused() { return reasons.size > 0; }
+  function pause(r) { const was = paused(); reasons.add(r); if (!was) onP.forEach(f => f(r)); }
+  function resume(r) { if (!reasons.delete(r) || paused()) return; onR.forEach(f => f()); }
+  if (SL) { try { SL.onPause(() => pause('portal')); SL.onResume(() => resume('portal')); } catch (e) { /* no shim */ } }
+  addEventListener('sl:pause', () => pause('portal'));
+  addEventListener('sl:resume', () => resume('portal'));
+  document.addEventListener('visibilitychange', () => { document.hidden ? pause('hidden') : resume('hidden'); });
+
+  // Help dialog
+  const help = $('#help'), helpBtn = $('#helpBtn');
+  function openHelp() {
+    if (help.open) return;
+    if (typeof help.showModal === 'function') help.showModal(); else help.setAttribute('open', '');
+    help.scrollTop = 0; $('#helpTitle').focus();
+    pause('help');
+  }
+  helpBtn.addEventListener('click', openHelp);
+  $('#helpClose').addEventListener('click', () => { help.close ? help.close() : help.removeAttribute('open'); });
+  help.addEventListener('close', () => { resume('help'); helpBtn.focus(); });
+
+  // Game clock: advances only while running, driven by requestAnimationFrame.
+  function clock(autoStop) {
+    let t = 0, last = null, raf = 0, on = false;
+    const jobs = [], tickers = new Set();
+    function frame(ts) {
+      raf = 0;
+      if (!on) return;
+      if (last != null) {
+        const dt = Math.min(Math.max(ts - last, 0), 100);
+        t += dt;
+        tickers.forEach(f => f(dt, t));
+        for (const j of jobs.slice()) if (!j.dead && j.at <= t) { j.dead = true; j.fn(); }
+        for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].dead) jobs.splice(i, 1);
+      }
+      last = ts;
+      if (autoStop && !jobs.length && !tickers.size) { on = false; return; }
+      if (on) raf = requestAnimationFrame(frame);
+    }
+    return {
+      get time() { return t; },
+      get running() { return on; },
+      after(ms, fn) { const j = { at: t + ms, fn }; jobs.push(j); return j; },
+      cancel(j) { if (j) j.dead = true; },
+      tick(f) { tickers.add(f); return () => tickers.delete(f); },
+      clear() { jobs.length = 0; tickers.clear(); },
+      start() { if (on) return; on = true; last = null; raf = requestAnimationFrame(frame); },
+      stop() { on = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
+    };
+  }
+
+  // Arrow-key navigation over a grid of buttons (roving tabindex).
+  function gridNav(box, sel, cols) {
+    const items = () => Array.from(box.querySelectorAll(sel));
+    function roam(i) { items().forEach((el, k) => { el.tabIndex = k === i ? 0 : -1; }); }
+    box.addEventListener('focusin', e => { const i = items().indexOf(e.target); if (i >= 0) roam(i); });
+    box.addEventListener('keydown', e => {
+      const list = items(), i = list.indexOf(document.activeElement);
+      if (i < 0) return;
+      const c = typeof cols === 'function' ? cols() : cols;
+      let j;
+      switch (e.key) {
+        case 'ArrowRight': j = i + 1; break;
+        case 'ArrowLeft': j = i - 1; break;
+        case 'ArrowDown': j = i + c; break;
+        case 'ArrowUp': j = i - c; break;
+        case 'Home': j = i - (i % c); break;
+        case 'End': j = Math.min(list.length - 1, i - (i % c) + c - 1); break;
+        default: return;
+      }
+      e.preventDefault();
+      if (j < 0 || j >= list.length) return;
+      roam(j); list[j].focus();
+    });
+    return { reset() { roam(0); } };
+  }
+
+  // Global key handler that steps aside for the help dialog and modifier shortcuts.
+  function onKey(fn) {
+    addEventListener('keydown', e => {
+      if (help.open || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      const onCtl = !!(t && t.closest && t.closest('button,select,input,a'));
+      if (onCtl && (e.key === ' ' || e.key === 'Enter')) return;
+      if (t && t.tagName === 'SELECT' && e.key.startsWith('Arrow')) return;
+      fn(e);
+    });
+  }
+
+  let readied = false;
+  function ready() { if (readied) return; readied = true; try { if (SL && SL.ready) SL.ready(); } catch (e) { /* ignore */ } }
+  const rand = n => Math.floor(Math.random() * n);
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  const pick = a => a[rand(a.length)];
+  return { $, store, say, tone, unlock, clock, gridNav, onKey, ready, rand, shuffle, pick, openHelp,
+    onPause: f => onP.push(f), onResume: f => onR.push(f), paused,
+    get reduced() { return rmq.matches; }, get muted() { return muted; } };
+})();
+
+// ---- Next Number ----
+(() => {
+  const seqEl = G.$('#seq'), why = G.$('#why'), opts = G.$('#opts'), nextBtn = G.$('#nextBtn'), ov = G.$('#ov');
+  const r = (a, b) => a + G.rand(b - a + 1);
+  const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71];
+  const nums = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+  const P = {
+    add(l) { const a = r(1, 12 + l * 6), d = r(2, 4 + l * 3); return { s: nums(6, i => a + i * d), why: 'Add ' + d + ' each time.' }; },
+    sub(l) { const d = r(2, 4 + l * 2), a = d * 6 + r(5, 25 + l * 10); return { s: nums(6, i => a - i * d), why: 'Take away ' + d + ' each time.' }; },
+    times(l) { const k = l < 3 ? 2 : r(2, 3), a = r(1, k === 2 ? 6 : 3); return { s: nums(6, i => a * k ** i), why: 'Multiply by ' + k + ' each time.' }; },
+    halve() { const a = 2 ** 5 * r(1, 3); return { s: nums(6, i => a / 2 ** i), why: 'Halve each time.' }; },
+    squares() { const a = r(1, 6); return { s: nums(6, i => (a + i) ** 2), why: 'Square numbers: ' + (a + 5) + ' × ' + (a + 5) + ' = ' + (a + 5) ** 2 + ', so next is ' + (a + 6) + ' × ' + (a + 6) + '.' }; },
+    grow() { const a = r(1, 10), s = r(1, 3); let v = a; return { s: nums(6, i => { const o = v; v += s + i; return o; }), why: 'The gap grows by 1 each time (+' + s + ', +' + (s + 1) + ', +' + (s + 2) + ' …).' }; },
+    alt(l) { const p = r(3, 6 + l), q = r(1, p - 1), a = r(5, 20); return { s: nums(6, i => a + Math.ceil(i / 2) * p - Math.floor(i / 2) * q), why: 'Add ' + p + ', then take away ' + q + ', and repeat.' }; },
+    fib() { let a = r(1, 4), b = r(a, a + 4); const s = [a, b]; while (s.length < 6) s.push(s[s.length - 1] + s[s.length - 2]); return { s, why: 'Each number is the sum of the two before it.' }; },
+    dbl1() { const a = r(1, 4), c = G.pick([1, -1]); let v = a; if (c < 0) v = a + 1; const s = []; for (let i = 0; i < 6; i++) { s.push(v); v = v * 2 + c; } return { s, why: 'Double, then ' + (c > 0 ? 'add 1.' : 'take away 1.') }; },
+    weave(l) { const a = r(1, 9), d1 = r(1, 4), b = r(10, 30), d2 = r(2, 5 + l); return { s: nums(7, i => i % 2 ? b + ((i - 1) / 2) * d2 : a + (i / 2) * d1), why: 'Two patterns take turns: one adds ' + d1 + ', the other adds ' + d2 + '.' }; },
+    primes() { const k = r(0, 8); return { s: PRIMES.slice(k, k + 6), why: 'Prime numbers: each divides exactly only by 1 and itself.' }; },
+    gapx2() { const a = r(1, 9), g = r(1, 2); let v = a, d = g; return { s: nums(6, () => { const o = v; v += d; d *= 2; return o; }), why: 'The gap doubles each time (+' + g + ', +' + g * 2 + ', +' + g * 4 + ' …).' }; }
+  };
+  const TIERS = [['add', 'add', 'sub'], ['add', 'sub', 'times', 'alt'], ['times', 'squares', 'grow', 'alt', 'sub'], ['fib', 'dbl1', 'weave', 'grow', 'squares', 'halve'], ['primes', 'gapx2', 'weave', 'fib', 'dbl1', 'squares', 'alt']];
+  let score, lives, best = G.store.get('best', 0), cur, answered, lastKind;
+  G.$('#best').textContent = best;
+  function tier() { return Math.min(TIERS.length - 1, Math.floor(score / 4)); }
+  function make() {
+    let kind;
+    do { kind = G.pick(TIERS[tier()]); } while (kind === lastKind && TIERS[tier()].length > 1);
+    lastKind = kind;
+    const p = P[kind](tier());
+    const show = p.s.slice(0, -1), ans = p.s[p.s.length - 1];
+    const last = show[show.length - 1], prev = show[show.length - 2], d = last - prev;
+    const cands = [last + d, ans + 1, ans - 1, ans + d, ans - d, ans + 2, ans * 2, ans - 2, last + 2 * d, ans + 10];
+    const wrong = [];
+    for (const c of cands) if (c !== ans && c > 0 && Number.isInteger(c) && !wrong.includes(c) && wrong.length < 3) wrong.push(c);
+    let k = 3; while (wrong.length < 3) { if (!wrong.includes(ans + k)) wrong.push(ans + k); k++; }
+    return { show, ans, why: p.why, choices: G.shuffle([ans, ...wrong]) };
+  }
+  function newGame() { score = 0; lives = 3; ov.hidden = true; lastKind = null; stats(); puzzle(); }
+  function stats() {
+    G.$('#score').textContent = score;
+    const lv = G.$('#lives'); lv.textContent = '●'.repeat(lives) + '○'.repeat(3 - lives); lv.setAttribute('aria-label', lives + (lives === 1 ? ' life' : ' lives'));
+    G.$('#lvl').textContent = 'Level ' + (tier() + 1);
+  }
+  function puzzle() {
+    cur = make(); answered = false;
+    seqEl.innerHTML = cur.show.map(n => '<span>' + n + '</span>').join('') + '<span class="q">?</span>';
+    seqEl.setAttribute('aria-label', cur.show.join(', ') + ', then what?');
+    why.textContent = 'What comes next?'; why.className = 'why';
+    opts.innerHTML = cur.choices.map((c, i) => '<button type="button" data-v="' + c + '"><kbd aria-hidden="true">' + (i + 1) + '</kbd>' + c + '</button>').join('');
+    nextBtn.hidden = true;
+    stats();
+    G.say('Level ' + (tier() + 1) + '. ' + cur.show.join(', ') + '. What comes next? Options: ' + cur.choices.join(', '));
+  }
+  function choose(v, btn) {
+    if (answered) return;
+    answered = true;
+    const ok = v === cur.ans;
+    opts.querySelectorAll('button').forEach(b => { b.disabled = true; if (+b.dataset.v === cur.ans) b.classList.add('right'); });
+    const q = seqEl.querySelector('.q'); q.textContent = cur.ans; q.classList.toggle('good', ok);
+    if (ok) { score++; why.className = 'why good'; why.textContent = 'Right! ' + cur.why; G.tone(660, .08, 'triangle', .08); G.tone(880, .12, 'triangle', .08, .08); }
+    else { lives--; btn.classList.add('wrong'); why.textContent = 'It was ' + cur.ans + '. ' + cur.why; G.tone(240, .2, 'sine', .07); }
+    stats();
+    G.say((ok ? 'Right! ' : 'Not this time. The answer was ' + cur.ans + '. ') + cur.why);
+    if (lives <= 0) return setTimeout(over, 1200);
+    nextBtn.hidden = false; nextBtn.focus();
+  }
+  function over() {
+    let msg = 'You solved ' + score + (score === 1 ? ' puzzle.' : ' puzzles.');
+    if (score > best) { best = score; G.store.set('best', best); G.$('#best').textContent = best; msg += ' New best!'; }
+    else msg += ' Best: ' + best + '.';
+    G.$('#ovS').textContent = score; G.$('#ovP').textContent = msg;
+    ov.hidden = false; G.$('#again').focus();
+    G.say('Out of lives. ' + msg);
+  }
+  opts.addEventListener('click', e => { const b = e.target.closest('button'); if (b) choose(+b.dataset.v, b); });
+  nextBtn.addEventListener('click', puzzle);
+  G.$('#again').addEventListener('click', newGame);
+  G.onKey(e => {
+    if (/^Digit[1-4]$|^Numpad[1-4]$/.test(e.code)) { e.preventDefault(); const b = opts.children[+e.code.slice(-1) - 1]; if (b) choose(+b.dataset.v, b); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (!ov.hidden) newGame(); else if (answered && lives > 0) puzzle(); }
+  });
+  newGame();
+  G.ready();
+})();
+</script>
+</body>
+</html>

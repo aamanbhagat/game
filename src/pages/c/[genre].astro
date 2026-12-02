@@ -26,7 +26,7 @@ const t = `${h.label} Games to Play Free in Your Browser - ${site.name}`;
     <h1>{h.hub.data.h1}</h1>
     <div class="prose"><Content /></div>
     <ul class="grid g4">
-      {h.games.map((g, i) => <li><Card game={g} reason={reasons.get(g.id)} eager={i < 2} /></li>)}
+      {h.games.map((g, i) => <li><Card game={g} reason={reasons.get(g.id)} eager={i < 2} level="h2" /></li>)}
     </ul>
     {(others.length > 0 || cols.length > 0) && (
       <section class="sec" aria-labelledby="more-h">

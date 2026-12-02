@@ -55,6 +55,8 @@ dialog p{margin:.4em 0}
 kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--surface)}
 @media (max-width:379px){.title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar{padding-left:10px}.stats{gap:10px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}}
+.bar:has(#pauseBtn) .title{flex:0 1 auto}
+@media (max-width:429px){.bar:has(#pauseBtn) .title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar:has(#pauseBtn){padding-left:10px}}
 
 /* ---- Minefield ---- */
 .mf{--cols:8;--rows:8;display:grid;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:repeat(var(--rows),1fr);gap:2px;width:min(100cqw,calc(100cqh * var(--cols) / var(--rows)));aspect-ratio:var(--cols)/var(--rows);container-type:inline-size;touch-action:manipulation}
@@ -99,9 +101,9 @@ kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);bo
   </div>
   <label class="sr-only" for="size">Board size</label>
   <select class="btn" id="size">
-    <option value="easy">Small · 10 mines</option>
-    <option value="medium">Medium · 22 mines</option>
-    <option value="hard">Large · 40 mines</option>
+    <option value="easy">Small</option>
+    <option value="medium">Medium</option>
+    <option value="hard">Large</option>
   </select>
   <button type="button" class="btn" id="newBtn">New</button>
 </div>
@@ -116,7 +118,7 @@ kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);bo
 </div>
 <p id="live" class="sr-only" aria-live="polite"></p>
 <dialog id="help" aria-labelledby="helpTitle">
-<h2 id="helpTitle">How to play Minefield</h2>
+<h2 id="helpTitle" tabindex="-1">How to play Minefield</h2>
 <p>Open every square that does not hide a mine. A number tells you how many of the eight squares around it hold mines. Your first square is always safe.</p>
 <ul>
 <li><b>Mouse:</b> click to open, right-click to place or remove a flag.</li>
@@ -124,7 +126,7 @@ kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);bo
 <li><b>Keyboard:</b> arrow keys move, <kbd>Enter</kbd> or <kbd>Space</kbd> opens, <kbd>F</kbd> flags, <kbd>N</kbd> starts a new game.</li>
 <li>Open a number that already has the right count of flags around it to open all its other neighbours at once.</li>
 </ul>
-<p>Best times for each size are saved on this device.</p>
+<p>Small has 10 mines, Medium 22 and Large 40. Best times for each size are saved on this device.</p>
 <p style="text-align:right;margin-top:14px"><button class="btn primary" id="helpClose" type="button">Got it</button></p>
 </dialog>
 <script>
@@ -190,6 +192,7 @@ const G = (() => {
   function openHelp() {
     if (help.open) return;
     if (typeof help.showModal === 'function') help.showModal(); else help.setAttribute('open', '');
+    help.scrollTop = 0; $('#helpTitle').focus();
     pause('help');
   }
   helpBtn.addEventListener('click', openHelp);
@@ -197,7 +200,7 @@ const G = (() => {
   help.addEventListener('close', () => { resume('help'); helpBtn.focus(); });
 
   // Game clock: advances only while running, driven by requestAnimationFrame.
-  function clock() {
+  function clock(autoStop) {
     let t = 0, last = null, raf = 0, on = false;
     const jobs = [], tickers = new Set();
     function frame(ts) {
@@ -211,6 +214,7 @@ const G = (() => {
         for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].dead) jobs.splice(i, 1);
       }
       last = ts;
+      if (autoStop && !jobs.length && !tickers.size) { on = false; return; }
       if (on) raf = requestAnimationFrame(frame);
     }
     return {

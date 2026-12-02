@@ -23,10 +23,10 @@ const games = defineCollection({
       licence: z.object({
         /** e.g. "MIT", "Written licence from the developer", "Our own game" */
         name: z.string(),
-        url: z.string().url().optional(),
-        sourceUrl: z.string().url().optional(),
+        url: z.url().optional(),
+        sourceUrl: z.url().optional(),
       }),
-      developer: z.object({ name: z.string(), url: z.string().url().optional() }),
+      developer: z.object({ name: z.string(), url: z.url().optional() }),
       released: z.coerce.date(),
       updated: z.coerce.date(),
       /** Date the game went live on the portal. */

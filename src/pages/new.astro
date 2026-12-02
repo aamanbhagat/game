@@ -15,6 +15,6 @@ const crumbs = [{ name: 'Home', href: '/' }, { name: 'New games', href: '/new/' 
     <Crumbs items={crumbs} />
     <h1>New games</h1>
     <p class="lede">Most recent first. {games[0] && <>Last added on {fmtDate(games[0].data.published)}.</>}</p>
-    <ul class="grid g4">{games.map((g, i) => <li><Card game={g} eager={i < 2} /></li>)}</ul>
+    <ul class="grid g4">{games.map((g, i) => <li><Card game={g} eager={i < 2} level="h2" /></li>)}</ul>
   </div>
 </Base>

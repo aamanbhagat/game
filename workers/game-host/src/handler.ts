@@ -288,8 +288,9 @@ async function serveObject(
     typeKey = key.slice(0, -ext.length - 1);
   }
   // Our own precompressed sibling.
-  const tryBr = !builtEncoding && isCompressible(key) && acceptsBr(request) && !rangeReq;
-  const varies = !builtEncoding && isCompressible(key);
+  // Only versioned assets have .br siblings; the entry page is compressed by the CDN.
+  const tryBr = kind === 'asset' && !builtEncoding && isCompressible(key) && acceptsBr(request) && !rangeReq;
+  const varies = kind === 'asset' && !builtEncoding && isCompressible(key);
 
   const cacheable = kind === 'asset' && !!cache && !rangeReq;
   const cacheKey = cacheable
@@ -307,7 +308,11 @@ async function serveObject(
         hit.body?.cancel().catch(() => {});
         return makeResponse(null, 304, h, false);
       }
-      return makeResponse(head ? null : hit.body, 200, h, !!enc);
+      // The Cache API hands back the body decoded; with the Content-Encoding
+      // header still set, the runtime encodes it again on the way out
+      // (encodeBody 'automatic'), so the length is no longer known here.
+      if (enc) h.delete('Content-Length');
+      return makeResponse(head ? null : hit.body, 200, h, false);
     }
   }
 

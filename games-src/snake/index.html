@@ -55,6 +55,8 @@ dialog p{margin:.4em 0}
 kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--surface)}
 @media (max-width:379px){.title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar{padding-left:10px}.stats{gap:10px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}}
+.bar:has(#pauseBtn) .title{flex:0 1 auto}
+@media (max-width:429px){.bar:has(#pauseBtn) .title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar:has(#pauseBtn){padding-left:10px}}
 
 /* ---- Snake ---- */
 .board{position:relative;width:min(100cqw,100cqh);aspect-ratio:1;border-radius:12px;overflow:hidden;border:1px solid var(--line);touch-action:none}
@@ -113,7 +115,7 @@ kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);bo
 </div>
 <p id="live" class="sr-only" aria-live="polite"></p>
 <dialog id="help" aria-labelledby="helpTitle">
-<h2 id="helpTitle">How to play Snake</h2>
+<h2 id="helpTitle" tabindex="-1">How to play Snake</h2>
 <p>Steer the snake to the food. Each bite makes you longer and a little faster. Hitting a wall or your own tail ends the run.</p>
 <ul>
 <li><b>Keyboard:</b> arrow keys or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>. <kbd>Space</kbd> or <kbd>P</kbd> pauses.</li>
@@ -186,6 +188,7 @@ const G = (() => {
   function openHelp() {
     if (help.open) return;
     if (typeof help.showModal === 'function') help.showModal(); else help.setAttribute('open', '');
+    help.scrollTop = 0; $('#helpTitle').focus();
     pause('help');
   }
   helpBtn.addEventListener('click', openHelp);
@@ -193,7 +196,7 @@ const G = (() => {
   help.addEventListener('close', () => { resume('help'); helpBtn.focus(); });
 
   // Game clock: advances only while running, driven by requestAnimationFrame.
-  function clock() {
+  function clock(autoStop) {
     let t = 0, last = null, raf = 0, on = false;
     const jobs = [], tickers = new Set();
     function frame(ts) {
@@ -207,6 +210,7 @@ const G = (() => {
         for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].dead) jobs.splice(i, 1);
       }
       last = ts;
+      if (autoStop && !jobs.length && !tickers.size) { on = false; return; }
       if (on) raf = requestAnimationFrame(frame);
     }
     return {
@@ -402,8 +406,9 @@ const G = (() => {
     G.say('Paused');
   }
   function resumeGame() { if (state === 'paused') { state = 'run'; ov.hidden = true; clk.start(); setPauseBtn(); G.say('Resumed'); } }
+  let overAt = 0;
   function end(title) {
-    state = 'over'; clk.stop(); pauseBtn.disabled = true; setPauseBtn();
+    state = 'over'; overAt = performance.now(); clk.stop(); pauseBtn.disabled = true; setPauseBtn();
     let msg = 'Best ' + Math.max(best, score);
     if (score > best) { best = score; G.store.set('best', best); bestEl.textContent = best; msg = 'New best!'; }
     showOv(title, msg, score, 'Play again');
@@ -415,6 +420,7 @@ const G = (() => {
   function setPauseBtn() { pauseBtn.setAttribute('aria-pressed', String(state === 'paused')); pauseBtn.setAttribute('aria-label', state === 'paused' ? 'Resume' : 'Pause'); }
 
   function turn(d) {
+    if (state === 'over' && performance.now() - overAt < 700) return;
     if (state === 'ready' || state === 'over') { start(d); return; }
     if (state === 'paused') { resumeGame(); }
     if (state !== 'run') return;

@@ -11,7 +11,7 @@ A small, hand-picked browser-games portal: fast static pages, no ads, no cookies
 | Portal | `src/` (Astro, static output) | Home, game, hub, collection, A–Z, new, about, curation, speed, submit and legal pages; JSON-LD; sitemaps; robots.txt; llms.txt; manifest |
 | Content | `src/content/` | One Markdown file per game, hub and collection, validated by `src/content.config.ts` |
 | Today's pick | `src/data/picks.json` | Hand-ordered list by date. CI rebuilds daily at 00:07 UTC |
-| Game builds | `games-src/{slug}/` | Source of our own games (any licensed build is ingested from wherever you keep it) |
+| Game builds | `games-src/{slug}/` | Our own 11 games (rebuilt from the old site in `legacy/`, which is kept only for reference) |
 | Shim | `shim/src/shim.js` | Inserted into every game: ready/exit/mute/pause/vitals over `postMessage` ([protocol](docs/protocol.md)) |
 | Game host | `workers/game-host/` | Worker serving `{slug}-play.{domain}` from R2 with the game CSP ([operator doc](docs/game-host.md)) |
 | Portal Worker | `workers/portal/`, `wrangler.jsonc` | Static assets plus `POST /api/b`, the first-party beacon (Workers Analytics Engine) |
@@ -28,7 +28,7 @@ npm run shim:build
 ```
 
 ```bash
-node tools/ingest-all.mjs
+npm run games:ingest
 ```
 
 ```bash
@@ -41,7 +41,7 @@ Then, in a second terminal:
 npm run dev
 ```
 
-The portal is at http://localhost:4321. In dev, each game is served from `http://{slug}-play.localhost:8787`, so every game still gets its own origin.
+The portal is at http://localhost:4321. To serve the built site with its real headers and the beacon instead, run `SL_LOCAL_GAMES=1 npm run build` and then `npx wrangler dev --port 4321`. In dev, each game is served from `http://{slug}-play.localhost:8787`, so every game still gets its own origin.
 
 ## Adding a game
 
@@ -62,8 +62,9 @@ A genre gets its hub page automatically once it has 8 published games (`hubMinGa
 | `npx lhci autorun` | Lighthouse mobile, median of 5: performance, accessibility and SEO ≥ 95, CLS < 0.05, TBT ≤ 200 ms |
 | `npm run test:smoke` | Every game loads in the sandboxed frame with no errors and is ready within 5 s |
 | `npm run test:sandbox` | A hostile build cannot read portal storage, navigate the top window, open popups, reach third parties or set cookies |
+| `npm run test:e2e [slug]` | Full play flow on phone and desktop against `wrangler dev` (real headers): Play, ready, mute, hold-Esc, exit, Play next, Recently played, no cookies, no third parties, no CSP violations. Build with `SL_LOCAL_GAMES=1` first |
 
-CI runs all of these on every push. The `deploy` job (main only) needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.
+CI runs all of these on every push except `test:e2e`, which needs `wrangler dev` running. The `deploy` job (main only) needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.
 
 ## Still to do by a person
 
