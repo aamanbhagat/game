@@ -25,6 +25,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Build the shim
         run: npm run shim:build
+      - name: Build Emberfox (bundles three.js into the game)
+        run: npm run games:build
       - name: Ingest games locally (no media; posters are committed)
         run: node tools/ingest-all.mjs --no-media
       - name: Type and content checks
@@ -41,6 +43,8 @@ jobs:
         run: npm run test:smoke
       - name: Trick Floor levels are all beatable (bot, 200 levels)
         run: npm run test:levels
+      - name: Emberfox trail is always passable (bot, 2 runs of 5 minutes)
+        run: npm run test:runner
       - name: Sandbox test (hostile build)
         run: npm run test:sandbox
       - uses: actions/upload-artifact@v4

@@ -4,6 +4,8 @@ h1: Arcade games you can play in your browser
 description: Hand-picked arcade games built for quick, replayable runs. Each one loads fast, works with touch, and comes with a note on why it is on the list.
 updated: 2026-12-02
 games:
+  - slug: emberfox
+    reason: A full 3D runner through four worlds that keeps getting faster.
   - slug: trick-floor
     reason: A floor that cheats, and new levels that never run out.
   - slug: snake

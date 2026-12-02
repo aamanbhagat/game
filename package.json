@@ -16,7 +16,9 @@
     "test:sandbox": "node tools/sandbox-test.mjs",
     "test:e2e": "node tools/e2e.mjs",
     "games:ingest": "node tools/ingest-all.mjs",
-    "test:levels": "node tools/trick-floor-bot.cjs 200"
+    "test:levels": "node tools/trick-floor-bot.cjs 200",
+    "games:build": "node tools/build-emberfox.mjs",
+    "test:runner": "node tools/emberfox-bot.cjs 2 300"
   },
   "engines": {
     "node": ">=22"
@@ -34,6 +36,7 @@
     "esbuild": "^0.28.2",
     "playwright": "^1.63.0",
     "sharp": "^0.35.6",
+    "three": "^0.187.0",
     "typescript": "^6.0.3",
     "wrangler": "^4.170.0"
   }
