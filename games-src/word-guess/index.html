@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en" data-slug="word-guess">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Word Guess</title>
+<style>
+:root{--surface:#FAFAF7;--raised:#FFFFFF;--text:#15171C;--muted:#585F6B;--accent:#B93A12;--on-accent:#FFFFFF;--focus:#1D4ED8;--line:rgba(21,23,28,.14);--sunken:#EFEFEA;--soft:rgba(185,58,18,.12);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--surface:#101216;--raised:#191C22;--text:#ECEDEF;--muted:#A3A9B4;--accent:#FF9466;--on-accent:#1A0D06;--focus:#8AB4FF;--line:rgba(236,237,239,.16);--sunken:#0B0D10;--soft:rgba(255,148,102,.16)}}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--surface);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.bar{flex:none;display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 6px 6px 14px;background:var(--raised);border-bottom:1px solid var(--line)}
+.title{margin:0;font-size:1.05rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.stats{display:flex;gap:14px;margin-left:auto;font-variant-numeric:tabular-nums}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;min-width:2.2em}
+.stat b{font-size:1.1rem;font-weight:700}
+.stat span{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tools{display:flex;gap:2px}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.icon{width:44px;height:44px;border:0;border-radius:10px;background:transparent;display:grid;place-items:center;padding:0;font-weight:700;font-size:1.15rem}
+.icon:hover{background:var(--sunken)}
+.icon .x{display:none}.icon[aria-pressed=true] .x{display:inline}.icon[aria-pressed=true] .w{display:none}
+.btn{min-height:44px;min-width:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--raised);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.btn:disabled{opacity:.45;cursor:default}
+select.btn{padding:0 10px;appearance:auto}
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.stage{flex:1;min-height:0;min-width:0;position:relative;display:flex;flex-direction:column;gap:10px;padding:12px}
+.board-area{flex:1;min-height:0;min-width:0;container-type:size;display:grid;place-items:center}
+.toolbar{flex:none;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--raised)}
+.seg button{min-height:44px;min-width:44px;padding:0 14px;border:0;background:transparent;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.seg button:focus-visible{outline-offset:-3px}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:12px;background:color-mix(in srgb,var(--surface) 80%,transparent);z-index:5}
+.panel{background:var(--raised);border:1px solid var(--line);border-radius:16px;padding:20px 22px;max-width:min(100%,380px);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.14);display:flex;flex-direction:column;gap:12px;align-items:center}
+.panel h2{margin:0;font-size:1.35rem}
+.panel p{margin:0;color:var(--muted)}
+.panel .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.big{font-size:2rem;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--raised);color:var(--text);padding:18px 22px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{margin:0 0 8px;font-size:1.2rem}
+dialog ul{margin:.3em 0 .8em;padding-left:1.2em}
+dialog li{margin:.25em 0}
+dialog p{margin:.4em 0}
+kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--surface)}
+@media (max-width:379px){.title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar{padding-left:10px}.stats{gap:10px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}}
+
+/* ---- Word Guess ---- */
+.stage{justify-content:space-evenly;align-items:center;gap:8px}
+.top{display:flex;flex-direction:column;align-items:center;gap:2px}
+.lanterns{display:flex;gap:clamp(4px,1.5vw,14px);height:clamp(46px,11vh,110px)}
+.lanterns svg{height:100%;width:auto;overflow:visible}
+.lanterns .glow{fill:var(--accent);opacity:.22;transition:opacity .5s}
+.lanterns .flame{fill:var(--accent);transition:opacity .5s,transform .5s;transform-origin:20px 40px}
+.lanterns .core{fill:var(--surface);opacity:.75}
+.lanterns .body{fill:var(--soft);stroke:var(--text);stroke-width:2;transition:fill .5s}
+.lanterns .cap{fill:var(--text)}
+.lanterns .hook{stroke:var(--text);stroke-width:2;fill:none}
+.lanterns .wisp{stroke:var(--muted);stroke-width:1.6;fill:none;opacity:0;stroke-linecap:round;transition:opacity .5s}
+.lanterns .out .glow,.lanterns .out .flame{opacity:0}
+.lanterns .out .flame{transform:scale(.3)}
+.lanterns .out .body{fill:var(--sunken)}
+.lanterns .out .wisp{opacity:1}
+.left{margin:0;color:var(--muted);font-size:.85rem}
+.cat{margin:0;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;font-size:.85rem}
+.word{display:flex;gap:clamp(4px,1vw,10px);justify-content:center;width:100%;max-width:720px}
+.word span{flex:0 1 clamp(26px,9vw,58px);aspect-ratio:.8;max-height:clamp(36px,9vh,72px);border-bottom:3px solid var(--text);display:grid;place-items:center;font-size:clamp(1.3rem,min(6vw,6vh),2.6rem);font-weight:800;text-transform:uppercase}
+.word span.miss{color:var(--accent);border-bottom-style:dashed}
+.kb{--kc:7;display:grid;grid-template-columns:repeat(var(--kc),1fr);gap:5px;width:100%;max-width:760px}
+.kb button{min-height:44px;height:clamp(44px,6.5vh,58px);min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--raised);font-weight:700;font-size:1.1rem;text-transform:uppercase;padding:0;position:relative}
+.kb button:hover:not(:disabled){border-color:var(--muted)}
+.kb button.hit{background:var(--accent);color:var(--on-accent);border-color:transparent;opacity:1}
+.kb button.hit::after{content:"✓";position:absolute;top:1px;right:4px;font-size:.65rem}
+.kb button.no{background:var(--sunken);color:var(--muted);text-decoration:line-through;text-decoration-thickness:2px;opacity:1}
+.kb button:disabled{cursor:default}
+@media (min-width:520px){.kb{--kc:9}}
+@media (min-width:900px) and (min-height:500px){.kb{--kc:13}}
+@media (max-height:520px) and (min-width:600px){.kb{--kc:13}.lanterns{height:42px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="bar">
+<h1 class="title">Word Guess</h1>
+<div class="stats">
+<div class="stat"><b id="streak">0</b><span>Streak</span></div>
+<div class="stat"><b id="bestS">0</b><span>Best</span></div>
+<div class="stat"><b id="wins">0</b><span>Solved</span></div>
+</div>
+<div class="tools">
+
+<button class="icon" id="helpBtn" type="button" aria-label="How to play" aria-haspopup="dialog">?</button>
+<button class="icon" id="muteBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+</div>
+</header>
+<main class="stage" id="stage">
+<div class="top">
+  <div class="lanterns" id="lan" aria-hidden="true"></div>
+  <p class="left" id="leftTxt">6 lanterns lit</p>
+</div>
+<p class="cat"><span class="sr-only">Category: </span><span id="cat"></span></p>
+<div class="word" id="word" role="img"></div>
+<div class="kb" id="kb" role="group" aria-label="Letters"></div>
+<div class="overlay" id="ov" hidden>
+  <div class="panel">
+    <h2 id="ovT"></h2>
+    <div class="big" id="ovW"></div>
+    <p id="ovP"></p>
+    <button type="button" class="btn primary" id="next">Next word</button>
+  </div>
+</div>
+</main>
+</div>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<dialog id="help" aria-labelledby="helpTitle">
+<h2 id="helpTitle">How to play Word Guess</h2>
+<p>Find the hidden word one letter at a time. The category gives you a clue. Six lanterns are lit; each letter that is not in the word puts one out. Solve the word before the last lantern goes out.</p>
+<ul>
+<li><b>Touch or mouse:</b> tap the letters.</li>
+<li><b>Keyboard:</b> type letters. <kbd>Enter</kbd> moves on to the next word when one is finished.</li>
+<li>Letters you have tried are marked: a tick for letters in the word, a strike-through for letters that are not.</li>
+</ul>
+<p>Your solved count and longest streak are saved on this device.</p>
+<p style="text-align:right;margin-top:14px"><button class="btn primary" id="helpClose" type="button">Got it</button></p>
+</dialog>
+<script>
+'use strict';
+const G = (() => {
+  const SLUG = document.documentElement.dataset.slug;
+  const SL = window.SL;
+  const $ = (s, r) => (r || document).querySelector(s);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(SLUG + ':' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(SLUG + ':' + k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
+  };
+  const rmq = matchMedia('(prefers-reduced-motion: reduce)');
+  const live = $('#live'); let liveT = 0;
+  function say(msg) { clearTimeout(liveT); live.textContent = ''; liveT = setTimeout(() => { live.textContent = msg; }, 50); }
+
+  // Sound: Web Audio only, created after the first user gesture.
+  let ac = null, muted = !!store.get('muted', false);
+  const muteBtn = $('#muteBtn');
+  function unlock() {
+    if (ac) { if (ac.state === 'suspended' && !paused()) ac.resume().catch(() => {}); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try { ac = new AC(); } catch (e) { ac = null; }
+  }
+  addEventListener('pointerdown', unlock, true);
+  addEventListener('keydown', e => { if (e.key !== 'Escape') unlock(); }, true);
+  function tone(freq, dur, type, vol, delay, to) {
+    if (muted || !ac || paused()) return;
+    try {
+      const t = ac.currentTime + (delay || 0), d = dur || 0.12;
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t); o.stop(t + d + 0.03);
+    } catch (e) { /* ignore audio errors */ }
+  }
+  function renderMute() {
+    muteBtn.setAttribute('aria-pressed', String(muted));
+    muteBtn.setAttribute('aria-label', 'Mute sound');
+    muteBtn.title = muted ? 'Sound off' : 'Sound on';
+  }
+  muteBtn.addEventListener('click', () => { muted = !muted; store.set('muted', muted); renderMute(); say(muted ? 'Sound off' : 'Sound on'); });
+  renderMute();
+
+  // Pausing: portal shim, hidden tab, help dialog.
+  const reasons = new Set(), onP = [], onR = [];
+  function paused() { return reasons.size > 0; }
+  function pause(r) { const was = paused(); reasons.add(r); if (!was) onP.forEach(f => f(r)); }
+  function resume(r) { if (!reasons.delete(r) || paused()) return; onR.forEach(f => f()); }
+  if (SL) { try { SL.onPause(() => pause('portal')); SL.onResume(() => resume('portal')); } catch (e) { /* no shim */ } }
+  addEventListener('sl:pause', () => pause('portal'));
+  addEventListener('sl:resume', () => resume('portal'));
+  document.addEventListener('visibilitychange', () => { document.hidden ? pause('hidden') : resume('hidden'); });
+
+  // Help dialog
+  const help = $('#help'), helpBtn = $('#helpBtn');
+  function openHelp() {
+    if (help.open) return;
+    if (typeof help.showModal === 'function') help.showModal(); else help.setAttribute('open', '');
+    pause('help');
+  }
+  helpBtn.addEventListener('click', openHelp);
+  $('#helpClose').addEventListener('click', () => { help.close ? help.close() : help.removeAttribute('open'); });
+  help.addEventListener('close', () => { resume('help'); helpBtn.focus(); });
+
+  // Game clock: advances only while running, driven by requestAnimationFrame.
+  function clock() {
+    let t = 0, last = null, raf = 0, on = false;
+    const jobs = [], tickers = new Set();
+    function frame(ts) {
+      raf = 0;
+      if (!on) return;
+      if (last != null) {
+        const dt = Math.min(Math.max(ts - last, 0), 100);
+        t += dt;
+        tickers.forEach(f => f(dt, t));
+        for (const j of jobs.slice()) if (!j.dead && j.at <= t) { j.dead = true; j.fn(); }
+        for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].dead) jobs.splice(i, 1);
+      }
+      last = ts;
+      if (on) raf = requestAnimationFrame(frame);
+    }
+    return {
+      get time() { return t; },
+      get running() { return on; },
+      after(ms, fn) { const j = { at: t + ms, fn }; jobs.push(j); return j; },
+      cancel(j) { if (j) j.dead = true; },
+      tick(f) { tickers.add(f); return () => tickers.delete(f); },
+      clear() { jobs.length = 0; tickers.clear(); },
+      start() { if (on) return; on = true; last = null; raf = requestAnimationFrame(frame); },
+      stop() { on = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
+    };
+  }
+
+  // Arrow-key navigation over a grid of buttons (roving tabindex).
+  function gridNav(box, sel, cols) {
+    const items = () => Array.from(box.querySelectorAll(sel));
+    function roam(i) { items().forEach((el, k) => { el.tabIndex = k === i ? 0 : -1; }); }
+    box.addEventListener('focusin', e => { const i = items().indexOf(e.target); if (i >= 0) roam(i); });
+    box.addEventListener('keydown', e => {
+      const list = items(), i = list.indexOf(document.activeElement);
+      if (i < 0) return;
+      const c = typeof cols === 'function' ? cols() : cols;
+      let j;
+      switch (e.key) {
+        case 'ArrowRight': j = i + 1; break;
+        case 'ArrowLeft': j = i - 1; break;
+        case 'ArrowDown': j = i + c; break;
+        case 'ArrowUp': j = i - c; break;
+        case 'Home': j = i - (i % c); break;
+        case 'End': j = Math.min(list.length - 1, i - (i % c) + c - 1); break;
+        default: return;
+      }
+      e.preventDefault();
+      if (j < 0 || j >= list.length) return;
+      roam(j); list[j].focus();
+    });
+    return { reset() { roam(0); } };
+  }
+
+  // Global key handler that steps aside for the help dialog and modifier shortcuts.
+  function onKey(fn) {
+    addEventListener('keydown', e => {
+      if (help.open || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      const onCtl = !!(t && t.closest && t.closest('button,select,input,a'));
+      if (onCtl && (e.key === ' ' || e.key === 'Enter')) return;
+      if (t && t.tagName === 'SELECT' && e.key.startsWith('Arrow')) return;
+      fn(e);
+    });
+  }
+
+  let readied = false;
+  function ready() { if (readied) return; readied = true; try { if (SL && SL.ready) SL.ready(); } catch (e) { /* ignore */ } }
+  const rand = n => Math.floor(Math.random() * n);
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  const pick = a => a[rand(a.length)];
+  return { $, store, say, tone, unlock, clock, gridNav, onKey, ready, rand, shuffle, pick, openHelp,
+    onPause: f => onP.push(f), onResume: f => onR.push(f), paused,
+    get reduced() { return rmq.matches; }, get muted() { return muted; } };
+})();
+
+// ---- Word Guess ----
+const WORDS = {
+  'Animal': 'rabbit turtle monkey giraffe zebra tiger horse sheep goat mouse eagle parrot penguin dolphin whale shark octopus camel donkey kitten puppy beaver otter panda koala lizard frog snail spider beetle squirrel hamster lobster pigeon falcon badger walrus moose llama salmon jaguar gecko toucan chicken hedgehog lion bear duck goose swan crab',
+  'Food': 'apple banana cherry grape lemon orange peach pear melon mango carrot potato tomato onion pepper bread butter cheese pasta pizza salad soup honey cookie muffin pancake waffle yogurt noodle rice bagel cereal garlic pickle sandwich popcorn pretzel biscuit almond peanut walnut coconut pumpkin cabbage celery lettuce raisin toast',
+  'Around the house': 'table chair sofa pillow blanket window door kitchen mirror lamp carpet curtain shelf drawer cupboard teapot kettle spoon fork plate bowl candle clock basket bucket ladder garage stairs bathtub towel sponge broom hammer bottle pencil notebook envelope puzzle bookcase oven fridge',
+  'Nature': 'river forest mountain valley island ocean desert meadow flower garden leaf branch pebble cloud rainbow thunder breeze sunset sunrise planet comet galaxy volcano glacier canyon waterfall lagoon puddle acorn blossom cactus daisy tulip maple willow seaweed crystal snowflake iceberg moon star',
+  'Sport and play': 'tennis hockey cricket rugby golf bowling skating skiing cycling rowing sailing archery chess domino marble kite juggling racket trophy medal stadium referee whistle helmet jigsaw swimming hiking dance ballet skipping goal score team',
+  'Getting around': 'bicycle train airplane rocket tractor scooter truck wagon canoe kayak ferry yacht subway taxi engine wheel sailboat glider balloon sled tram ambulance helicopter caravan carriage trolley submarine bridge tunnel ticket station',
+  'Clothing': 'jacket sweater scarf mittens glove boots sandal slipper hoodie shirt skirt dress jeans shorts socks apron belt button pocket zipper collar sleeve ribbon bonnet raincoat uniform necklace bracelet cardigan overalls',
+  'Music': 'guitar piano violin trumpet drum flute cello harp banjo tuba melody rhythm chorus concert singer ukulele tambourine orchestra lullaby harmony song choir trombone saxophone',
+  'Job': 'teacher doctor nurse farmer baker pilot painter chef dentist plumber author artist sailor tailor gardener builder cashier judge mayor dancer scientist librarian waiter barber engineer florist ranger vet'
+};
+(() => {
+  const LIVES = 6;
+  const lan = G.$('#lan'), wordEl = G.$('#word'), kb = G.$('#kb'), ov = G.$('#ov');
+  const SVG = '<svg viewBox="0 0 40 62"><circle class="glow" cx="20" cy="34" r="19"/><path class="hook" d="M20 1v7"/><rect class="cap" x="11" y="8" width="18" height="5" rx="2"/><path class="body" d="M10 14h20l-1.5 34h-17z"/><g class="flame"><path d="M21 20c1 5 6.5 8 6.5 14.5a7.5 7.5 0 0 1-15 0c0-4 2.5-6.5 4-9 .3 2.5 1.4 3.8 2.8 4.2C19 26 19.5 23 21 20z"/><path class="core" d="M20 31c2 2.5 3 4 3 5.5a3 3 0 0 1-6 0c0-1.5 1-3 3-5.5z"/></g><path class="wisp" d="M20 34c-2-3 2-5 0-8s2-5 0-7"/><rect class="cap" x="11" y="48" width="18" height="5" rx="2"/></svg>';
+  lan.innerHTML = Array(LIVES).fill('<span>' + SVG + '</span>').join('');
+  const lanterns = Array.from(lan.children);
+  const keys = {};
+  'abcdefghijklmnopqrstuvwxyz'.split('').forEach(ch => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = ch; b.dataset.k = ch; b.setAttribute('aria-label', ch.toUpperCase());
+    kb.appendChild(b); keys[ch] = b;
+  });
+  const POOL = [];
+  for (const cat in WORDS) for (const w of WORDS[cat].split(' ')) POOL.push([w, cat]);
+  let bag = [], word, cat, tried, misses, done;
+  let st = G.store.get('stats', { played: 0, wins: 0, streak: 0, best: 0 });
+  function showStats() { G.$('#streak').textContent = st.streak; G.$('#bestS').textContent = st.best; G.$('#wins').textContent = st.wins; }
+  function nextWord() {
+    if (!bag.length) bag = G.shuffle(POOL.slice());
+    [word, cat] = bag.pop();
+    tried = new Set(); misses = 0; done = false;
+    G.$('#cat').textContent = cat;
+    wordEl.innerHTML = word.split('').map(() => '<span></span>').join('');
+    for (const k in keys) { keys[k].disabled = false; keys[k].className = ''; keys[k].setAttribute('aria-label', k.toUpperCase()); }
+    ov.hidden = true;
+    render();
+    G.say('New word: ' + word.length + ' letters. Category ' + cat + '.');
+  }
+  function render(reveal) {
+    const spans = wordEl.children;
+    word.split('').forEach((ch, i) => {
+      const show = tried.has(ch) || reveal;
+      spans[i].textContent = show ? ch : '';
+      spans[i].classList.toggle('miss', !!reveal && !tried.has(ch));
+    });
+    wordEl.setAttribute('aria-label', 'Word: ' + word.split('').map(ch => tried.has(ch) || reveal ? ch.toUpperCase() : 'blank').join(', '));
+    const lit = LIVES - misses;
+    lanterns.forEach((l, i) => l.classList.toggle('out', i >= lit));
+    G.$('#leftTxt').textContent = lit === 1 ? '1 lantern lit' : lit + ' lanterns lit';
+  }
+  function guess(ch) {
+    if (done || tried.has(ch)) return;
+    tried.add(ch);
+    const k = keys[ch], hit = word.includes(ch);
+    k.disabled = true; k.className = hit ? 'hit' : 'no';
+    k.setAttribute('aria-label', ch.toUpperCase() + (hit ? ', in the word' : ', not in the word'));
+    if (hit) {
+      G.tone(620, .08, 'triangle', .08);
+      const n = word.split('').filter(c => c === ch).length;
+      render();
+      if (word.split('').every(c => tried.has(c))) return finish(true);
+      G.say(ch.toUpperCase() + ' is in the word' + (n > 1 ? ' ' + n + ' times' : '') + '.');
+    } else {
+      misses++;
+      G.tone(260, .18, 'sine', .07, 0, 180);
+      render();
+      if (misses >= LIVES) return finish(false);
+      const lit = LIVES - misses;
+      G.say('No ' + ch.toUpperCase() + '. ' + lit + (lit === 1 ? ' lantern' : ' lanterns') + ' left.');
+    }
+  }
+  function finish(won) {
+    done = true;
+    st.played++;
+    if (won) { st.wins++; st.streak++; st.best = Math.max(st.best, st.streak); }
+    else st.streak = 0;
+    G.store.set('stats', st); showStats();
+    render(!won);
+    for (const k in keys) keys[k].disabled = true;
+    G.$('#ovT').textContent = won ? 'Solved!' : 'The lanterns are out';
+    G.$('#ovW').textContent = word.toUpperCase();
+    G.$('#ovP').textContent = won ? (misses === 0 ? 'Not a single miss. ' : '') + 'Streak: ' + st.streak : 'Streak reset. Best streak: ' + st.best;
+    if (won) { G.tone(523, .1, 'triangle', .1); G.tone(659, .1, 'triangle', .1, .1); G.tone(784, .2, 'triangle', .1, .2); }
+    setTimeout(() => { if (!done) return; ov.hidden = false; G.$('#next').focus(); }, G.reduced ? 0 : 700);
+    G.say((won ? 'Solved! ' : 'The lanterns are out. ') + 'The word was ' + word + '.');
+  }
+  kb.addEventListener('click', e => { const b = e.target.closest('button'); if (b) guess(b.dataset.k); });
+  G.$('#next').addEventListener('click', nextWord);
+  G.onKey(e => {
+    if (/^Key[A-Z]$/.test(e.code)) { e.preventDefault(); if (!done) guess(e.code.slice(3).toLowerCase()); }
+    else if (e.key === 'Enter' && done) { e.preventDefault(); nextWord(); }
+  });
+  showStats();
+  nextWord();
+  G.ready();
+})();
+</script>
+</body>
+</html>

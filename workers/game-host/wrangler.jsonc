@@ -1,0 +1,24 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // Game host: serves every game from its own origin https://{slug}-play.{domain}/
+  // backed by the GAMES R2 bucket. See docs/game-host.md.
+  "name": "shortlist-game-host",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  // Only reachable through the route below, never on *.workers.dev.
+  "workers_dev": false,
+  "preview_urls": false,
+  // CHANGE THE DOMAIN: one route per game domain. DNS needs one proxied
+  // wildcard record (*.shortlist.example) for this route to receive traffic.
+  "routes": [{ "pattern": "*-play.shortlist.example/*", "zone_name": "shortlist.example" }],
+  "r2_buckets": [{ "binding": "GAMES", "bucket_name": "shortlist-games" }],
+  "vars": {
+    // Comma-separated; every origin allowed to frame games (frame-ancestors + shim allow-list).
+    "PORTAL_ORIGINS": "https://shortlist.example",
+    "PORTAL_URL": "https://shortlist.example",
+    "GAME_DOMAIN": "shortlist.example"
+  },
+  // Bundle the shim before every deploy; the Worker imports shim/dist/shim.txt as text.
+  "build": { "command": "node tools/build-shim.mjs", "cwd": "../.." },
+  "observability": { "enabled": true }
+}

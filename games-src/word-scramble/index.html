@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en" data-slug="word-scramble">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Word Scramble</title>
+<style>
+:root{--surface:#FAFAF7;--raised:#FFFFFF;--text:#15171C;--muted:#585F6B;--accent:#B93A12;--on-accent:#FFFFFF;--focus:#1D4ED8;--line:rgba(21,23,28,.14);--sunken:#EFEFEA;--soft:rgba(185,58,18,.12);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--surface:#101216;--raised:#191C22;--text:#ECEDEF;--muted:#A3A9B4;--accent:#FF9466;--on-accent:#1A0D06;--focus:#8AB4FF;--line:rgba(236,237,239,.16);--sunken:#0B0D10;--soft:rgba(255,148,102,.16)}}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--surface);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.bar{flex:none;display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 6px 6px 14px;background:var(--raised);border-bottom:1px solid var(--line)}
+.title{margin:0;font-size:1.05rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.stats{display:flex;gap:14px;margin-left:auto;font-variant-numeric:tabular-nums}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;min-width:2.2em}
+.stat b{font-size:1.1rem;font-weight:700}
+.stat span{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tools{display:flex;gap:2px}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.icon{width:44px;height:44px;border:0;border-radius:10px;background:transparent;display:grid;place-items:center;padding:0;font-weight:700;font-size:1.15rem}
+.icon:hover{background:var(--sunken)}
+.icon .x{display:none}.icon[aria-pressed=true] .x{display:inline}.icon[aria-pressed=true] .w{display:none}
+.btn{min-height:44px;min-width:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--raised);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.btn:disabled{opacity:.45;cursor:default}
+select.btn{padding:0 10px;appearance:auto}
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.stage{flex:1;min-height:0;min-width:0;position:relative;display:flex;flex-direction:column;gap:10px;padding:12px}
+.board-area{flex:1;min-height:0;min-width:0;container-type:size;display:grid;place-items:center}
+.toolbar{flex:none;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--raised)}
+.seg button{min-height:44px;min-width:44px;padding:0 14px;border:0;background:transparent;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.seg button:focus-visible{outline-offset:-3px}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:12px;background:color-mix(in srgb,var(--surface) 80%,transparent);z-index:5}
+.panel{background:var(--raised);border:1px solid var(--line);border-radius:16px;padding:20px 22px;max-width:min(100%,380px);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.14);display:flex;flex-direction:column;gap:12px;align-items:center}
+.panel h2{margin:0;font-size:1.35rem}
+.panel p{margin:0;color:var(--muted)}
+.panel .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.big{font-size:2rem;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--raised);color:var(--text);padding:18px 22px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{margin:0 0 8px;font-size:1.2rem}
+dialog ul{margin:.3em 0 .8em;padding-left:1.2em}
+dialog li{margin:.25em 0}
+dialog p{margin:.4em 0}
+kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--surface)}
+@media (max-width:379px){.title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar{padding-left:10px}.stats{gap:10px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}}
+
+/* ---- Word Scramble ---- */
+.stage{justify-content:center;align-items:center;gap:clamp(14px,4vh,40px)}
+.cat{margin:0;font-weight:700;color:var(--muted);min-height:1.5em;text-align:center}
+.cat.good{color:var(--accent)}
+.slots,.tiles{--n:5;display:grid;grid-template-columns:repeat(var(--n),1fr);gap:clamp(5px,1.4vw,10px);width:min(100%,calc(var(--n) * clamp(48px,min(12vw,12vh),100px)))}
+.slots button,.tiles button{aspect-ratio:1;min-height:44px;max-height:100px;min-width:0;border-radius:12px;font-weight:800;font-size:clamp(1.2rem,min(6vw,6vh),2.9rem);text-transform:uppercase;padding:0;display:grid;place-items:center}
+.slots button{border:2px dashed var(--line);background:transparent}
+.slots button.f{border:2px solid var(--text);background:var(--raised)}
+.slots button.lock{border-color:var(--muted);background:var(--sunken);cursor:default}
+.slots.good button{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+.slots.bad{animation:shake .35s}
+.tiles button{border:1px solid var(--line);background:var(--raised);box-shadow:0 3px 0 var(--line)}
+.tiles button:hover:not(:disabled){border-color:var(--muted)}
+.tiles button:disabled{background:var(--sunken);color:transparent;box-shadow:none;border-style:dashed;cursor:default}
+.acts .btn{min-width:64px;padding:0 14px}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media (max-width:379px){.acts .btn{min-width:44px;padding:0 10px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="bar">
+<h1 class="title">Word Scramble</h1>
+<div class="stats">
+<div class="stat"><b id="num">1/10</b><span>Word</span></div>
+<div class="stat"><b id="score">0</b><span>Score</span></div>
+<div class="stat"><b id="best">0</b><span>Best</span></div>
+</div>
+<div class="tools">
+
+<button class="icon" id="helpBtn" type="button" aria-label="How to play" aria-haspopup="dialog">?</button>
+<button class="icon" id="muteBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+</div>
+</header>
+<main class="stage" id="stage">
+<p class="cat" id="info">Unscramble the word</p>
+<div class="slots" id="slots" role="group" aria-label="Your answer"></div>
+<div class="tiles" id="tiles" role="group" aria-label="Letters"></div>
+<div class="toolbar acts">
+  <button type="button" class="btn" id="shuf">Shuffle</button>
+  <button type="button" class="btn" id="hint">Hint</button>
+  <button type="button" class="btn" id="back" aria-label="Remove last letter">⌫</button>
+  <button type="button" class="btn" id="skip">Skip</button>
+</div>
+<div class="overlay" id="ov" hidden>
+  <div class="panel">
+    <h2>Round complete</h2>
+    <div class="big" id="ovS"></div>
+    <p id="ovP"></p>
+    <button type="button" class="btn primary" id="again">Play again</button>
+  </div>
+</div>
+</main>
+</div>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<dialog id="help" aria-labelledby="helpTitle">
+<h2 id="helpTitle">How to play Word Scramble</h2>
+<p>Each round has ten scrambled words, getting longer as you go. Put the letters back in order to spell a real word.</p>
+<ul>
+<li><b>Touch or mouse:</b> tap letters to place them. Tap a placed letter to send it back.</li>
+<li><b>Keyboard:</b> type the word. <kbd>Backspace</kbd> removes the last letter, <kbd>Space</kbd> shuffles.</li>
+<li>Each word is worth 10 points per letter. A <b>hint</b> fixes the next letter in place and costs 10 points. <b>Skip</b> moves on with no points.</li>
+<li>If the letters make more than one word, any of them counts.</li>
+</ul>
+<p>There is no timer. Your best round score is saved on this device.</p>
+<p style="text-align:right;margin-top:14px"><button class="btn primary" id="helpClose" type="button">Got it</button></p>
+</dialog>
+<script>
+'use strict';
+const G = (() => {
+  const SLUG = document.documentElement.dataset.slug;
+  const SL = window.SL;
+  const $ = (s, r) => (r || document).querySelector(s);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(SLUG + ':' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(SLUG + ':' + k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
+  };
+  const rmq = matchMedia('(prefers-reduced-motion: reduce)');
+  const live = $('#live'); let liveT = 0;
+  function say(msg) { clearTimeout(liveT); live.textContent = ''; liveT = setTimeout(() => { live.textContent = msg; }, 50); }
+
+  // Sound: Web Audio only, created after the first user gesture.
+  let ac = null, muted = !!store.get('muted', false);
+  const muteBtn = $('#muteBtn');
+  function unlock() {
+    if (ac) { if (ac.state === 'suspended' && !paused()) ac.resume().catch(() => {}); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try { ac = new AC(); } catch (e) { ac = null; }
+  }
+  addEventListener('pointerdown', unlock, true);
+  addEventListener('keydown', e => { if (e.key !== 'Escape') unlock(); }, true);
+  function tone(freq, dur, type, vol, delay, to) {
+    if (muted || !ac || paused()) return;
+    try {
+      const t = ac.currentTime + (delay || 0), d = dur || 0.12;
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t); o.stop(t + d + 0.03);
+    } catch (e) { /* ignore audio errors */ }
+  }
+  function renderMute() {
+    muteBtn.setAttribute('aria-pressed', String(muted));
+    muteBtn.setAttribute('aria-label', 'Mute sound');
+    muteBtn.title = muted ? 'Sound off' : 'Sound on';
+  }
+  muteBtn.addEventListener('click', () => { muted = !muted; store.set('muted', muted); renderMute(); say(muted ? 'Sound off' : 'Sound on'); });
+  renderMute();
+
+  // Pausing: portal shim, hidden tab, help dialog.
+  const reasons = new Set(), onP = [], onR = [];
+  function paused() { return reasons.size > 0; }
+  function pause(r) { const was = paused(); reasons.add(r); if (!was) onP.forEach(f => f(r)); }
+  function resume(r) { if (!reasons.delete(r) || paused()) return; onR.forEach(f => f()); }
+  if (SL) { try { SL.onPause(() => pause('portal')); SL.onResume(() => resume('portal')); } catch (e) { /* no shim */ } }
+  addEventListener('sl:pause', () => pause('portal'));
+  addEventListener('sl:resume', () => resume('portal'));
+  document.addEventListener('visibilitychange', () => { document.hidden ? pause('hidden') : resume('hidden'); });
+
+  // Help dialog
+  const help = $('#help'), helpBtn = $('#helpBtn');
+  function openHelp() {
+    if (help.open) return;
+    if (typeof help.showModal === 'function') help.showModal(); else help.setAttribute('open', '');
+    pause('help');
+  }
+  helpBtn.addEventListener('click', openHelp);
+  $('#helpClose').addEventListener('click', () => { help.close ? help.close() : help.removeAttribute('open'); });
+  help.addEventListener('close', () => { resume('help'); helpBtn.focus(); });
+
+  // Game clock: advances only while running, driven by requestAnimationFrame.
+  function clock() {
+    let t = 0, last = null, raf = 0, on = false;
+    const jobs = [], tickers = new Set();
+    function frame(ts) {
+      raf = 0;
+      if (!on) return;
+      if (last != null) {
+        const dt = Math.min(Math.max(ts - last, 0), 100);
+        t += dt;
+        tickers.forEach(f => f(dt, t));
+        for (const j of jobs.slice()) if (!j.dead && j.at <= t) { j.dead = true; j.fn(); }
+        for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].dead) jobs.splice(i, 1);
+      }
+      last = ts;
+      if (on) raf = requestAnimationFrame(frame);
+    }
+    return {
+      get time() { return t; },
+      get running() { return on; },
+      after(ms, fn) { const j = { at: t + ms, fn }; jobs.push(j); return j; },
+      cancel(j) { if (j) j.dead = true; },
+      tick(f) { tickers.add(f); return () => tickers.delete(f); },
+      clear() { jobs.length = 0; tickers.clear(); },
+      start() { if (on) return; on = true; last = null; raf = requestAnimationFrame(frame); },
+      stop() { on = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
+    };
+  }
+
+  // Arrow-key navigation over a grid of buttons (roving tabindex).
+  function gridNav(box, sel, cols) {
+    const items = () => Array.from(box.querySelectorAll(sel));
+    function roam(i) { items().forEach((el, k) => { el.tabIndex = k === i ? 0 : -1; }); }
+    box.addEventListener('focusin', e => { const i = items().indexOf(e.target); if (i >= 0) roam(i); });
+    box.addEventListener('keydown', e => {
+      const list = items(), i = list.indexOf(document.activeElement);
+      if (i < 0) return;
+      const c = typeof cols === 'function' ? cols() : cols;
+      let j;
+      switch (e.key) {
+        case 'ArrowRight': j = i + 1; break;
+        case 'ArrowLeft': j = i - 1; break;
+        case 'ArrowDown': j = i + c; break;
+        case 'ArrowUp': j = i - c; break;
+        case 'Home': j = i - (i % c); break;
+        case 'End': j = Math.min(list.length - 1, i - (i % c) + c - 1); break;
+        default: return;
+      }
+      e.preventDefault();
+      if (j < 0 || j >= list.length) return;
+      roam(j); list[j].focus();
+    });
+    return { reset() { roam(0); } };
+  }
+
+  // Global key handler that steps aside for the help dialog and modifier shortcuts.
+  function onKey(fn) {
+    addEventListener('keydown', e => {
+      if (help.open || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      const onCtl = !!(t && t.closest && t.closest('button,select,input,a'));
+      if (onCtl && (e.key === ' ' || e.key === 'Enter')) return;
+      if (t && t.tagName === 'SELECT' && e.key.startsWith('Arrow')) return;
+      fn(e);
+    });
+  }
+
+  let readied = false;
+  function ready() { if (readied) return; readied = true; try { if (SL && SL.ready) SL.ready(); } catch (e) { /* ignore */ } }
+  const rand = n => Math.floor(Math.random() * n);
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  const pick = a => a[rand(a.length)];
+  return { $, store, say, tone, unlock, clock, gridNav, onKey, ready, rand, shuffle, pick, openHelp,
+    onPause: f => onP.push(f), onResume: f => onR.push(f), paused,
+    get reduced() { return rmq.matches; }, get muted() { return muted; } };
+})();
+
+// ---- Word Scramble ----
+const WORDS = {
+  'Animal': 'rabbit turtle monkey giraffe zebra tiger horse sheep goat mouse eagle parrot penguin dolphin whale shark octopus camel donkey kitten puppy beaver otter panda koala lizard frog snail spider beetle squirrel hamster lobster pigeon falcon badger walrus moose llama salmon jaguar gecko toucan chicken hedgehog lion bear duck goose swan crab',
+  'Food': 'apple banana cherry grape lemon orange peach pear melon mango carrot potato tomato onion pepper bread butter cheese pasta pizza salad soup honey cookie muffin pancake waffle yogurt noodle rice bagel cereal garlic pickle sandwich popcorn pretzel biscuit almond peanut walnut coconut pumpkin cabbage celery lettuce raisin toast',
+  'Around the house': 'table chair sofa pillow blanket window door kitchen mirror lamp carpet curtain shelf drawer cupboard teapot kettle spoon fork plate bowl candle clock basket bucket ladder garage stairs bathtub towel sponge broom hammer bottle pencil notebook envelope puzzle bookcase oven fridge',
+  'Nature': 'river forest mountain valley island ocean desert meadow flower garden leaf branch pebble cloud rainbow thunder breeze sunset sunrise planet comet galaxy volcano glacier canyon waterfall lagoon puddle acorn blossom cactus daisy tulip maple willow seaweed crystal snowflake iceberg moon star',
+  'Sport and play': 'tennis hockey cricket rugby golf bowling skating skiing cycling rowing sailing archery chess domino marble kite juggling racket trophy medal stadium referee whistle helmet jigsaw swimming hiking dance ballet skipping goal score team',
+  'Getting around': 'bicycle train airplane rocket tractor scooter truck wagon canoe kayak ferry yacht subway taxi engine wheel sailboat glider balloon sled tram ambulance helicopter caravan carriage trolley submarine bridge tunnel ticket station',
+  'Clothing': 'jacket sweater scarf mittens glove boots sandal slipper hoodie shirt skirt dress jeans shorts socks apron belt button pocket zipper collar sleeve ribbon bonnet raincoat uniform necklace bracelet cardigan overalls',
+  'Music': 'guitar piano violin trumpet drum flute cello harp banjo tuba melody rhythm chorus concert singer ukulele tambourine orchestra lullaby harmony song choir trombone saxophone',
+  'Job': 'teacher doctor nurse farmer baker pilot painter chef dentist plumber author artist sailor tailor gardener builder cashier judge mayor dancer scientist librarian waiter barber engineer florist ranger vet'
+};
+const EXTRA = 'reap pare pleat petal shore prides reward redraw flesh flea palm snoop mart toga sawn carb bare loin nails slain flog meat mate tame cores rats arts mono boost runes moray brake break garner strait traits caned could ample reflow blow odor oafs sitars lanced cheap among beard bared tapas opus stoat pager braze torte barged harks wheal raptor tasking ramble ripples abut reigns resign framer repaint pertain rebuild craned platen rested foster softer girdle';
+(() => {
+  const LENS = [4, 4, 4, 5, 5, 5, 6, 6, 7, 7];
+  const ALL = []; for (const c in WORDS) ALL.push(...WORDS[c].split(' '));
+  const DICT = new Set([...ALL, ...EXTRA.split(' ')]);
+  const byLen = {}; ALL.forEach(w => { (byLen[w.length] = byLen[w.length] || []).push(w); });
+  const sorted = w => w.split('').sort().join('');
+  const slotsEl = G.$('#slots'), tilesEl = G.$('#tiles'), info = G.$('#info'), ov = G.$('#ov');
+  let best = G.store.get('best', 0);
+  G.$('#best').textContent = best;
+  let idx, score, word, tiles, slots, hints, busy, solved, used = new Set();
+  function newRound() { idx = 0; score = 0; solved = 0; ov.hidden = true; G.$('#score').textContent = 0; load(); }
+  function load() {
+    const list = byLen[LENS[idx]].filter(w => !used.has(w));
+    word = G.pick(list.length ? list : byLen[LENS[idx]]);
+    used.add(word);
+    let mix;
+    const ana = ALL.concat(EXTRA.split(' ')).filter(w => w.length === word.length && sorted(w) === sorted(word));
+    for (let k = 0; k < 30; k++) { mix = G.shuffle(word.split('')).join(''); if (!ana.includes(mix)) break; }
+    tiles = mix.split('').map(ch => ({ ch, used: false }));
+    slots = word.split('').map(() => ({ t: null, lock: false }));
+    hints = 0; busy = false;
+    slotsEl.className = 'slots'; info.className = 'cat';
+    info.textContent = 'Unscramble the word · ' + (word.length * 10) + ' points';
+    G.$('#num').textContent = (idx + 1) + '/' + LENS.length;
+    build();
+    G.say('Word ' + (idx + 1) + ' of ' + LENS.length + '. Letters: ' + mix.toUpperCase().split('').join(' '));
+  }
+  function build() {
+    slotsEl.style.setProperty('--n', word.length); tilesEl.style.setProperty('--n', word.length);
+    slotsEl.textContent = ''; tilesEl.textContent = '';
+    slots.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.i = i; slotsEl.appendChild(b); });
+    tiles.forEach((t, i) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.i = i; tilesEl.appendChild(b); });
+    render();
+  }
+  function render() {
+    slots.forEach((s, i) => {
+      const b = slotsEl.children[i], ch = s.t == null ? '' : tiles[s.t].ch;
+      b.textContent = ch; b.className = (s.t != null ? 'f' : '') + (s.lock ? ' lock' : '');
+      b.setAttribute('aria-label', 'Position ' + (i + 1) + ': ' + (ch ? ch.toUpperCase() + (s.lock ? ', fixed by hint' : ', tap to remove') : 'empty'));
+    });
+    tiles.forEach((t, i) => {
+      const b = tilesEl.children[i];
+      b.textContent = t.ch; b.disabled = t.used;
+      b.setAttribute('aria-label', t.ch.toUpperCase() + (t.used ? ', placed' : ''));
+    });
+    G.$('#hint').disabled = busy || slots.filter(s => s.lock).length >= word.length - 1;
+  }
+  function place(ti) {
+    if (busy || tiles[ti].used) return;
+    const s = slots.find(x => x.t == null);
+    if (!s) return;
+    s.t = ti; tiles[ti].used = true;
+    G.tone(500 + slots.filter(x => x.t != null).length * 40, .05, 'triangle', .07);
+    render();
+    if (slots.every(x => x.t != null)) check();
+  }
+  function unplace(si) {
+    const s = slots[si];
+    if (busy || s.t == null || s.lock) return;
+    tiles[s.t].used = false; s.t = null; render();
+  }
+  function backspace() { for (let i = slots.length - 1; i >= 0; i--) if (slots[i].t != null && !slots[i].lock) { unplace(i); return; } }
+  function clearFree() { slots.forEach(s => { if (!s.lock && s.t != null) { tiles[s.t].used = false; s.t = null; } }); }
+  function check() {
+    const guess = slots.map(s => tiles[s.t].ch).join('');
+    if (DICT.has(guess)) {
+      busy = true;
+      const pts = Math.max(0, word.length * 10 - hints * 10);
+      score += pts; solved++;
+      G.$('#score').textContent = score;
+      slotsEl.classList.add('good'); info.className = 'cat good';
+      info.textContent = (guess === word ? 'Yes! ' : 'Yes, ' + guess.toUpperCase() + ' works! ') + '+' + pts;
+      G.tone(587, .1, 'triangle', .1); G.tone(880, .16, 'triangle', .1, .09);
+      G.say('Correct, ' + guess + '. Plus ' + pts + ' points.');
+      render();
+      setTimeout(advance, 1000);
+    } else {
+      busy = true;
+      slotsEl.classList.remove('bad'); void slotsEl.offsetWidth; slotsEl.classList.add('bad');
+      info.textContent = 'Not quite. Try again.';
+      G.tone(240, .15, 'sine', .07);
+      G.say(guess + ' is not it. Try again.');
+      setTimeout(() => { busy = false; slotsEl.classList.remove('bad'); clearFree(); render(); }, 650);
+    }
+  }
+  function advance() {
+    idx++;
+    if (idx >= LENS.length) return finish();
+    load();
+  }
+  function finish() {
+    busy = true;
+    let msg = solved + ' of ' + LENS.length + ' words solved.';
+    if (score > best) { best = score; G.store.set('best', best); G.$('#best').textContent = best; msg += ' New best!'; }
+    else msg += ' Best: ' + best + '.';
+    G.$('#ovS').textContent = score + ' points';
+    G.$('#ovP').textContent = msg;
+    ov.hidden = false; G.$('#again').focus();
+    G.say('Round complete. ' + score + ' points. ' + msg);
+  }
+  function hint() {
+    if (busy) return;
+    clearFree();
+    const i = slots.findIndex(s => !s.lock);
+    if (i < 0 || i >= word.length - 1) { render(); return; }
+    const ti = tiles.findIndex(t => !t.used && t.ch === word[i]);
+    slots[i].t = ti; slots[i].lock = true; tiles[ti].used = true; hints++;
+    info.textContent = 'Hint used · ' + Math.max(0, word.length * 10 - hints * 10) + ' points left';
+    G.say('Letter ' + (i + 1) + ' is ' + word[i].toUpperCase());
+    render();
+  }
+  function shuffle() {
+    if (busy) return;
+    const order = G.shuffle(tiles.map((_, i) => i));
+    const map = {}; order.forEach((o, n) => { map[o] = n; });
+    tiles = order.map(o => tiles[o]);
+    slots.forEach(s => { if (s.t != null) s.t = map[s.t]; });
+    render();
+    G.say('Letters: ' + tiles.filter(t => !t.used).map(t => t.ch.toUpperCase()).join(' '));
+  }
+  function skip() {
+    if (busy) return;
+    busy = true;
+    info.textContent = 'It was ' + word.toUpperCase();
+    G.say('Skipped. The word was ' + word + '.');
+    clearFree();
+    slots.forEach((s, i) => { const ti = tiles.findIndex(t => !t.used && t.ch === word[i]); if (s.t == null) { s.t = ti; tiles[ti].used = true; } s.lock = true; });
+    render();
+    setTimeout(advance, 1200);
+  }
+  tilesEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) place(+b.dataset.i); });
+  slotsEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) unplace(+b.dataset.i); });
+  G.$('#shuf').addEventListener('click', shuffle);
+  G.$('#hint').addEventListener('click', hint);
+  G.$('#back').addEventListener('click', backspace);
+  G.$('#skip').addEventListener('click', skip);
+  G.$('#again').addEventListener('click', newRound);
+  G.onKey(e => {
+    if (!ov.hidden) return;
+    if (/^Key[A-Z]$/.test(e.code)) {
+      e.preventDefault();
+      const ch = e.code.slice(3).toLowerCase();
+      const ti = tiles.findIndex(t => !t.used && t.ch === ch);
+      if (ti >= 0) place(ti);
+    } else if (e.key === 'Backspace') { e.preventDefault(); backspace(); }
+    else if (e.key === ' ') { e.preventDefault(); shuffle(); }
+  });
+  newRound();
+  G.ready();
+})();
+</script>
+</body>
+</html>
