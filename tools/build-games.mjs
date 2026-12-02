@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Builds the games that have a source folder in game-dev/ into games-src/:
 //   emberfox: bundles game-dev/emberfox with three.js into one game.js
+//   pinchquake: bundles game-dev/pinchquake with three.js into one game.js
 //   chess:    bundles game-dev/chess with chess.js, copies the Stockfish
 //             engine (GPL-3.0) and its licence next to it, and fills the page
 // Every game folder ends up self-contained: no outside requests.
@@ -24,6 +25,10 @@ async function bundle(name) {
 if (want('emberfox')) {
   await bundle('emberfox');
   await copyFile(root('node_modules/three/LICENSE'), root('games-src/emberfox/THREE-LICENSE.txt'));
+}
+if (want('pinchquake')) {
+  await bundle('pinchquake');
+  await copyFile(root('node_modules/three/LICENSE'), root('games-src/pinchquake/THREE-LICENSE.txt'));
 }
 if (want('chess')) {
   await bundle('chess');

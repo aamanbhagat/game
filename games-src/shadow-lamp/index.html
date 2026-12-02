@@ -1,0 +1,1081 @@
+<!doctype html>
+<html lang="en" data-slug="shadow-lamp">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Shadow Lamp</title>
+<style>
+:root{--surface:#FAFAF7;--raised:#FFFFFF;--text:#15171C;--muted:#585F6B;--accent:#B93A12;--on-accent:#FFFFFF;--focus:#1D4ED8;--line:rgba(21,23,28,.14);--sunken:#EFEFEA;--soft:rgba(185,58,18,.12);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--surface:#101216;--raised:#191C22;--text:#ECEDEF;--muted:#A3A9B4;--accent:#FF9466;--on-accent:#1A0D06;--focus:#8AB4FF;--line:rgba(236,237,239,.16);--sunken:#0B0D10;--soft:rgba(255,148,102,.16)}}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--surface);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.bar{flex:none;display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 6px 6px 14px;background:var(--raised);border-bottom:1px solid var(--line)}
+.title{margin:0;font-size:1.05rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.stats{display:flex;gap:14px;margin-left:auto;font-variant-numeric:tabular-nums}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;min-width:2.2em}
+.stat b{font-size:1.1rem;font-weight:700}
+.stat span{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tools{display:flex;gap:2px}
+button{font:inherit;color:inherit;cursor:pointer}
+.icon{width:44px;height:44px;border:0;border-radius:10px;background:transparent;display:grid;place-items:center;padding:0;font-weight:700;font-size:1.15rem}
+.icon:hover{background:var(--sunken)}
+.icon .x{display:none}.icon[aria-pressed=true] .x{display:inline}.icon[aria-pressed=true] .w{display:none}
+.btn{min-height:44px;min-width:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--raised);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.btn:disabled{opacity:.45;cursor:default}
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:12px;background:color-mix(in srgb,var(--surface) 55%,transparent);z-index:5;overflow:auto}
+.panel{background:var(--raised);border:1px solid var(--line);border-radius:16px;padding:18px 20px;max-width:min(100%,440px);width:100%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:12px;align-items:center}
+.panel h2{margin:0;font-size:1.35rem}
+.panel p{margin:0;color:var(--muted)}
+.panel .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.big{font-size:2rem;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;line-height:1.1}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--raised);color:var(--text);padding:18px 22px;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{margin:0 0 8px;font-size:1.2rem}
+dialog ul{margin:.3em 0 .8em;padding-left:1.2em}
+dialog li{margin:.25em 0}
+dialog p{margin:.4em 0}
+kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--surface)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}}
+@media (max-width:429px){.title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar{padding-left:10px}.stats{gap:12px}}
+
+/* ---- Shadow Lamp ---- */
+.stage{flex:1;min-height:0;min-width:0;position:relative;display:flex;gap:16px;padding:12px}
+.boardwrap{flex:1;min-width:0;min-height:0;container-type:size;display:grid;place-items:center}
+.boardbox{position:relative;width:min(100cqw,100cqh);aspect-ratio:1;border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.25);background:#2E2024}
+#cv{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
+#cv:focus-visible{outline:none}
+.boardbox:has(#cv:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.side{width:300px;flex:none;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
+.card{background:var(--raised);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.headrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;padding:4px 9px;border-radius:999px;background:var(--sunken);color:var(--muted);white-space:nowrap}
+.tag.daily{background:var(--accent);color:var(--on-accent)}
+#status{font-weight:650;margin:8px 0 0;min-height:2.8em}
+.meter{height:8px;border-radius:99px;background:var(--sunken);overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#E9A23B,#F3C969);border-radius:99px;transition:width .25s}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:.8rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend svg{width:18px;height:18px;flex:none;border-radius:3px}
+.pieces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pc{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--raised);display:flex;align-items:center;gap:8px;padding:4px 10px;font-weight:650;text-align:left;min-width:0}
+.pc svg{width:30px;height:30px;flex:none}
+.pc span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pc small{display:block;font-weight:500;color:var(--muted);font-size:.72rem}
+.pc:hover{border-color:var(--muted)}
+.pc[aria-pressed=true]{border-color:var(--accent);background:var(--soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.btns .btn{padding:0 8px}
+.note{font-size:.82rem;color:var(--muted);margin:0}
+.kbdnote{line-height:1.7}
+/* start + result */
+.daybtn{width:100%;min-height:64px;flex-direction:column;gap:0;line-height:1.2;font-size:1.05rem}
+.daybtn small{font-weight:500;opacity:.9;font-size:.8rem}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.mode{min-height:56px;border-radius:12px;border:1px solid var(--line);background:var(--raised);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 8px;line-height:1.15}
+.mode b{font-size:1rem}
+.mode span{font-size:.74rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.mode:hover{border-color:var(--muted)}
+.mode.last{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.sub{font-size:.78rem;font-weight:750;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);align-self:flex-start}
+.hist{display:grid;grid-template-columns:repeat(15,1fr);gap:4px;width:100%}
+.hist i{aspect-ratio:1;border-radius:4px;border:1.5px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:.6rem;line-height:1}
+.hist i.ok{background:#E9A23B;border-color:#E9A23B}
+.hist i.pf{background:#F3C969;border-color:#B7791F}
+.hist i.pf::after{content:"\2605";color:#6B3E00}
+.hist i.today{outline:2px solid var(--text);outline-offset:1px}
+.streaks{display:flex;gap:18px;justify-content:center;font-variant-numeric:tabular-nums}
+.streaks div{display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.streaks b{font-size:1.35rem}
+.streaks span{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.stars{font-size:2.1rem;letter-spacing:.12em;color:#E0A21C;line-height:1}
+.stars .off{color:var(--line)}
+#shareTxt{width:100%;font:inherit;font-size:.88rem;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);resize:none;-webkit-user-select:text;user-select:text}
+.count{font-variant-numeric:tabular-nums;font-weight:700;color:var(--text)}
+@media (max-aspect-ratio:1/1),(max-width:700px) and (orientation:portrait){
+  .stage{flex-direction:column;gap:8px;padding:8px;justify-content:center}
+  .boardwrap{flex:none;container-type:inline-size;display:flex;justify-content:center}
+  .boardbox{width:min(100%,calc(100dvh - 300px));min-width:220px}
+  .side{width:auto;flex:none;overflow:visible}
+  .card{padding:8px 12px}
+  #status{min-height:0;margin-top:4px;font-size:.95rem}
+  .legend,.kbdnote{display:none}
+  .pieces{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .pc{padding:4px 6px;gap:4px;justify-content:center;flex-direction:column;min-height:52px;font-size:.78rem;line-height:1.1;text-align:center}
+  .pc svg{width:24px;height:24px}
+  .pc small{display:none}
+}
+@media (orientation:landscape) and (max-height:560px){.stage{padding:8px;gap:10px}.side{width:250px;gap:8px}.legend,.kbdnote,#subTag{display:none}.card{padding:8px 12px}#status{min-height:0;margin-top:6px;font-size:.95rem}.pc{min-height:44px}}
+@media (max-height:620px){.panel{padding:12px 14px;gap:8px}.panel .lead{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="bar">
+<h1 class="title">Shadow Lamp</h1>
+<div class="stats">
+<div class="stat"><b id="moves">0</b><span>Moves</span></div>
+<div class="stat"><b id="par">0</b><span>Par</span></div>
+</div>
+<div class="tools">
+<button class="icon" id="helpBtn" type="button" aria-label="How to play" aria-haspopup="dialog">?</button>
+<button class="icon" id="muteBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+</div>
+</header>
+<main class="stage" id="stage">
+  <div class="boardwrap"><div class="boardbox"><canvas id="cv" tabindex="0" role="application" aria-roledescription="puzzle board" aria-label="Shadow Lamp board" aria-describedby="kbdHelp"></canvas></div></div>
+  <aside class="side">
+    <div class="card">
+      <div class="headrow"><span class="tag" id="modeTag">Daily</span><span class="note" id="subTag"></span></div>
+      <p id="status">Pick a puzzle to start.</p>
+      <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+      <div class="legend" aria-hidden="true">
+        <span><svg viewBox="0 0 18 18"><rect width="18" height="18" fill="#D9B07A"/><path d="M-2 6l8-8M-2 14l16-16M4 20L20 4M12 20l8-8" stroke="#2B1E5C" stroke-width="1.6" opacity=".55"/><rect x="1" y="1" width="16" height="16" fill="none" stroke="#2B1E5C" stroke-width="2" stroke-dasharray="3 3"/></svg>Needs shadow</span>
+        <span><svg viewBox="0 0 18 18"><rect width="18" height="18" fill="#4B3550"/><path d="M5 5l8 8M13 5l-8 8" stroke="#FF9A80" stroke-width="2.4" stroke-linecap="round"/></svg>Stray shadow</span>
+      </div>
+    </div>
+    <div class="pieces" id="pieces" role="group" aria-label="Pieces you can move"></div>
+    <div class="btns">
+      <button class="btn" id="undoBtn" type="button" aria-keyshortcuts="U">Undo</button>
+      <button class="btn" id="resetBtn" type="button" aria-keyshortcuts="R">Reset</button>
+      <button class="btn" id="menuBtn" type="button">Menu</button>
+    </div>
+    <p class="note kbdnote" id="kbdHelp">Arrow keys move the chosen piece. <kbd>Space</kbd> or <kbd>1</kbd>–<kbd>4</kbd> picks a piece, <kbd>U</kbd> undoes, <kbd>R</kbd> resets.</p>
+  </aside>
+  <div class="overlay" id="ov">
+    <div class="panel" id="pStart">
+      <h2>Shadow Lamp</h2>
+      <p class="lead">Slide the lamp and the loose blocks around the room until their shadows fill the dashed outline exactly.</p>
+      <button class="btn primary daybtn" id="dailyBtn" type="button"><span id="dailyLabel">Play Daily</span><small id="dailySub"></small></button>
+      <span class="sub">Practice</span>
+      <div class="modes" id="modes" role="group" aria-label="Practice puzzles">
+        <button type="button" class="mode" data-diff="easy"><b>Easy</b><span>0 solved</span></button>
+        <button type="button" class="mode" data-diff="normal"><b>Normal</b><span>0 solved</span></button>
+        <button type="button" class="mode" data-diff="hard"><b>Hard</b><span>0 solved</span></button>
+      </div>
+      <div class="streaks" id="startStreaks"></div>
+      <p class="note">Next Daily in <span class="count" data-count>--:--:--</span></p>
+    </div>
+    <div class="panel" id="pDone" hidden>
+      <h2 id="doneTitle">Lit to perfection</h2>
+      <div class="stars" id="doneStars" role="img" aria-label="3 of 3 stars"></div>
+      <p id="doneLine"></p>
+      <label class="sub" for="shareTxt">Your result (select and copy)</label>
+      <textarea id="shareTxt" rows="3" readonly></textarea>
+      <div id="dailyBits" class="panel-sub" style="display:flex;flex-direction:column;gap:10px;width:100%;align-items:center">
+        <div class="streaks" id="doneStreaks"></div>
+        <div class="hist" id="hist" role="img"></div>
+        <p class="note">Next Daily in <span class="count" data-count>--:--:--</span></p>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="nextBtn" type="button">Next puzzle</button>
+        <button class="btn" id="viewBtn" type="button">See the room</button>
+        <button class="btn" id="doneMenuBtn" type="button">Menu</button>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<dialog id="help" aria-labelledby="helpTitle">
+<h2 id="helpTitle" tabindex="-1">How to play Shadow Lamp</h2>
+<p>A lamp stands in a small room with a few blocks. Each block throws a shadow across the floor, away from the lamp. Move the lamp and the loose blocks until the shaded floor matches the dashed outline exactly: every cell inside shaded, every cell outside lit.</p>
+<ul>
+<li><b>Stool</b> (low, round, one dot) throws a short shadow. <b>Crate</b> (square, two dots) throws a longer one. <b>Pillar</b> (tall, three dots) reaches as high as the lamp, so its shadow runs all the way to the wall.</li>
+<li>Shadows grow longer the further a block is from the lamp, and spread out at an angle.</li>
+<li>Pieces with four bolts in the corners are <b>bolted down</b> and cannot move. Sometimes the lamp is bolted too.</li>
+<li>Every step of one cell counts as a move. <b>Par</b> is the fewest moves that can solve the puzzle. Match it for three stars.</li>
+<li>Striped cells still need shadow; cells with a cross are shaded but should be lit.</li>
+</ul>
+<p><b>Mouse and touch:</b> drag a piece, or tap a piece and then tap where it should go. <b>Keyboard:</b> <kbd>1</kbd>–<kbd>4</kbd> or <kbd>Space</kbd> choose a piece, arrow keys or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move it, <kbd>U</kbd> or <kbd>Z</kbd> undoes, <kbd>R</kbd> resets.</p>
+<p>The <b>Daily</b> puzzle is the same for everyone on the same date and changes at midnight. Solve it on consecutive days to build a streak. <b>Practice</b> gives you endless new puzzles at three levels. Your progress is saved on this device.</p>
+<p style="text-align:right;margin-top:14px"><button class="btn primary" id="helpClose" type="button">Got it</button></p>
+</dialog>
+<script>
+'use strict';
+const G = (() => {
+  const SLUG = document.documentElement.dataset.slug;
+  const SL = window.SL;
+  const $ = (s) => document.querySelector(s);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(SLUG + ':' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(SLUG + ':' + k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
+  };
+  const rmq = matchMedia('(prefers-reduced-motion: reduce)');
+  const live = $('#live'); let liveT = 0;
+  function say(msg) { clearTimeout(liveT); live.textContent = ''; liveT = setTimeout(() => { live.textContent = msg; }, 50); }
+
+  // Sound: Web Audio only, created after the first user gesture.
+  let ac = null, muted = !!store.get('muted', false);
+  const muteBtn = $('#muteBtn');
+  function unlock() {
+    if (ac) { if (ac.state === 'suspended' && !paused()) ac.resume().catch(() => {}); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try { ac = new AC(); } catch (e) { ac = null; }
+  }
+  addEventListener('pointerdown', unlock, true);
+  addEventListener('keydown', e => { if (e.key !== 'Escape') unlock(); }, true);
+  function tone(freq, dur, type, vol, delay, to) {
+    if (muted || !ac || paused()) return;
+    try {
+      const t = ac.currentTime + (delay || 0), d = dur || 0.12;
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t); o.stop(t + d + 0.03);
+    } catch (e) { /* ignore audio errors */ }
+  }
+  function renderMute() {
+    muteBtn.setAttribute('aria-pressed', String(muted));
+    muteBtn.setAttribute('aria-label', 'Mute sound');
+    muteBtn.title = muted ? 'Sound off' : 'Sound on';
+  }
+  muteBtn.addEventListener('click', () => { muted = !muted; store.set('muted', muted); renderMute(); say(muted ? 'Sound off' : 'Sound on'); });
+  renderMute();
+
+  // Pausing: portal shim, hidden tab, help dialog.
+  const reasons = new Set(), onP = [], onR = [];
+  function paused() { return reasons.size > 0; }
+  function pause(r) { const was = paused(); reasons.add(r); if (!was) onP.forEach(f => f(r)); }
+  function resume(r) { const was = paused(); reasons.delete(r); if (was && !paused()) onR.forEach(f => f(r)); }
+  if (SL) { try { SL.onPause(() => pause('portal')); SL.onResume(() => resume('portal')); } catch (e) { /* no shim */ } }
+  addEventListener('sl:pause', () => pause('portal'));
+  addEventListener('sl:resume', () => resume('portal'));
+  document.addEventListener('visibilitychange', () => { document.hidden ? pause('hidden') : resume('hidden'); });
+
+  const help = $('#help'), helpBtn = $('#helpBtn');
+  function openHelp() {
+    if (help.open) return;
+    if (typeof help.showModal === 'function') help.showModal(); else help.setAttribute('open', '');
+    help.scrollTop = 0; $('#helpTitle').focus();
+    pause('help');
+  }
+  helpBtn.addEventListener('click', openHelp);
+  $('#helpClose').addEventListener('click', () => { help.close ? help.close() : help.removeAttribute('open'); });
+  help.addEventListener('close', () => { resume('help'); helpBtn.focus(); });
+
+  function onKey(fn, up) {
+    addEventListener('keydown', e => {
+      if (help.open || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      const onCtl = !!(t && t.closest && t.closest('button,select,input,a'));
+      if (onCtl && (e.key === ' ' || e.key === 'Enter')) return;
+      fn(e);
+    });
+    addEventListener('keyup', up);
+  }
+  let readied = false;
+  function ready() { if (readied) return; readied = true; try { if (SL && SL.ready) SL.ready(); } catch (e) { /* ignore */ } }
+  return { $, store, say, tone, onKey, ready, onPause: f => onP.push(f), onResume: f => onR.push(f), paused, get reduced() { return rmq.matches; } };
+})();
+const SLE = (() => {
+  const LH = 3, HB = 0.45, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  const DIFF = {
+    easy: { N: 7, mov: 1, lampFixed: 0, fixed: [2, 3], par: [3, 6], tgt: [4, 16] },
+    normal: { N: 7, mov: 2, lampFixed: 0.25, fixed: [2, 3], par: [6, 11], tgt: [5, 20] },
+    hard: { N: 8, mov: 3, lampFixed: 0.2, fixed: [3, 4], par: [9, 15], tgt: [6, 26] }
+  };
+  function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function hashStr(s) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995) >>> 0; return (h ^ (h >>> 15)) >>> 0; }
+  // Does the ray from the lamp (cell lx,ly, height LH) to the floor at cell (cx,cy) pass through block (bx,by) of height h?
+  function rayHits(lx, ly, bx, by, cx, cy, h) {
+    const dx = cx - lx, dy = cy - ly; let t0 = 0, t1 = 1;
+    if (dx === 0) { if (Math.abs(lx - bx) >= HB) return false; }
+    else { let a = (bx - HB - lx) / dx, b = (bx + HB - lx) / dx; if (a > b) { const q = a; a = b; b = q; } if (a > t0) t0 = a; if (b < t1) t1 = b; }
+    if (dy === 0) { if (Math.abs(ly - by) >= HB) return false; }
+    else { let a = (by - HB - ly) / dy, b = (by + HB - ly) / dy; if (a > b) { const q = a; a = b; b = q; } if (a > t0) t0 = a; if (b < t1) t1 = b; }
+    if (t1 - t0 <= 1e-9) return false;
+    return LH * (1 - t1) < h - 1e-9;
+  }
+  const TABLES = {};
+  // SH[((h-1)*NN + l)*NN + b] -> mask (lo,hi) of floor cells shaded by a block of height h at b, lamp at l.
+  function table(N) {
+    if (TABLES[N]) return TABLES[N];
+    const NN = N * N, lo = new Int32Array(3 * NN * NN), hi = new Int32Array(3 * NN * NN);
+    for (let h = 1; h <= 3; h++) for (let l = 0; l < NN; l++) for (let b = 0; b < NN; b++) {
+      if (b === l) continue;
+      const i = ((h - 1) * NN + l) * NN + b; let L = 0, H = 0;
+      for (let c = 0; c < NN; c++) {
+        if (c === l || c === b) continue;
+        if (rayHits(l % N, (l / N) | 0, b % N, (b / N) | 0, c % N, (c / N) | 0, h)) { if (c < 32) L |= 1 << c; else H |= 1 << (c - 32); }
+      }
+      lo[i] = L; hi[i] = H;
+    }
+    return (TABLES[N] = { lo, hi, NN });
+  }
+  const bit = c => c < 32 ? [1 << c, 0] : [0, 1 << (c - 32)];
+  // pieces: [{k:'lamp'|'block', h, fixed}], index 0 is the lamp. pos: cell per piece.
+  function shadow(N, pieces, pos) {
+    const T = table(N), NN = T.NN, l = pos[0]; let L = 0, H = 0, oL = 0, oH = 0;
+    for (let i = 0; i < pieces.length; i++) {
+      const b = bit(pos[i]); oL |= b[0]; oH |= b[1];
+      if (i) { const j = ((pieces[i].h - 1) * NN + l) * NN + pos[i]; L |= T.lo[j]; H |= T.hi[j]; }
+    }
+    return { lo: (L & ~oL) | 0, hi: (H & ~oH) | 0 };
+  }
+  const pop = x => { x -= (x >>> 1) & 0x55555555; x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return (((x + (x >>> 4)) & 0x0F0F0F0F) * 0x01010101) >>> 24; };
+  const count = m => pop(m.lo) + pop(m.hi);
+  const has = (m, c) => c < 32 ? (m.lo >>> c) & 1 : (m.hi >>> (c - 32)) & 1;
+  const same = (a, b) => a.lo === b.lo && a.hi === b.hi;
+  function canStep(N, pos, i, d) {
+    const c = pos[i], x = c % N + DIRS[d][0], y = ((c / N) | 0) + DIRS[d][1];
+    if (x < 0 || y < 0 || x >= N || y >= N) return -1;
+    const n = y * N + x;
+    for (let j = 0; j < pos.length; j++) if (pos[j] === n) return -1;
+    return n;
+  }
+
+  // ---- BFS for the fewest single-cell moves to any arrangement whose shadow equals the target ----
+  const HBITS = 21, HSIZE = 1 << HBITS, HMASK = HSIZE - 1, QCAP = 1300000;
+  let hk = null, qk, qp, qm, depth;
+  function solve(pz, from, maxDepth) {
+    const N = pz.N, NN = N * N, T = table(N), pcs = pz.pieces, n = pcs.length;
+    const mov = []; for (let i = 0; i < n; i++) if (!pcs[i].fixed) mov.push(i);
+    const k = mov.length, tg = pz.target, tlo = tg.lo, thi = tg.hi;
+    if (!hk) { hk = new Int32Array(HSIZE); qk = new Int32Array(QCAP); qp = new Int32Array(QCAP); qm = new Int32Array(QCAP); depth = new Uint8Array(QCAP); }
+    hk.fill(0);
+    const pos = from.slice();
+    const start = shadow(N, pcs, pos);
+    if (start.lo === tlo && start.hi === thi) return { par: 0, path: [] };
+    // fixed occupancy and per-lamp fixed shadow
+    let fL = 0, fH = 0; const fixB = [];
+    for (let i = 0; i < n; i++) if (pcs[i].fixed) { const b = bit(pos[i]); fL |= b[0]; fH |= b[1]; if (i) fixB.push(i); }
+    const fsL = new Int32Array(NN), fsH = new Int32Array(NN);
+    for (let l = 0; l < NN; l++) { let L = 0, H = 0; for (const i of fixB) { if (pos[i] === l) continue; const j = ((pcs[i].h - 1) * NN + l) * NN + pos[i]; L |= T.lo[j]; H |= T.hi[j]; } fsL[l] = L; fsH[l] = H; }
+    const hoff = mov.map(i => i ? (pcs[i].h - 1) * NN : -1);
+    const lampMov = mov[0] === 0;
+    const encode = p => { let key = 0, m = 1; for (let a = 0; a < k; a++) { key += p[mov[a]] * m; m *= NN; } return key; };
+    const ins = key => { let h = Math.imul(key + 1, 0x9E3779B1) >>> (32 - HBITS); for (;;) { const v = hk[h]; if (v === 0) { hk[h] = key + 1; return true; } if (v === key + 1) return false; h = (h + 1) & HMASK; } };
+    const cur = new Int32Array(k), mult = []; { let m = 1; for (let a = 0; a < k; a++) { mult.push(m); m *= NN; } }
+    const fixedLamp = lampMov ? -1 : pos[0];
+    let head = 0, tail = 0;
+    const k0 = encode(pos); ins(k0); qk[tail] = k0; qp[tail] = -1; qm[tail] = 0; tail++;
+    depth[0] = 0;
+    while (head < tail) {
+      const key = qk[head], dep = depth[head];
+      if (dep >= maxDepth) { head++; continue; }
+      let r = key, oL = fL, oH = fH;
+      for (let a = 0; a < k; a++) { cur[a] = r % NN; r = (r - cur[a]) / NN; const c = cur[a]; if (c < 32) oL |= 1 << c; else oH |= 1 << (c - 32); }
+      for (let a = 0; a < k; a++) {
+        const c = cur[a], x = c % N, y = (c - x) / N;
+        for (let d = 0; d < 4; d++) {
+          const nx = x + DIRS[d][0], ny = y + DIRS[d][1];
+          if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+          const nc = ny * N + nx;
+          if (nc < 32 ? (oL >>> nc) & 1 : (oH >>> (nc - 32)) & 1) continue;
+          const nkey = key + (nc - c) * mult[a];
+          if (!ins(nkey)) continue;
+          if (tail >= QCAP) return null;
+          qk[tail] = nkey; qp[tail] = head; qm[tail] = a * 256 + nc; depth[tail] = dep + 1; tail++;
+          // shadow of the new arrangement
+          const l = lampMov ? (a === 0 ? nc : cur[0]) : fixedLamp;
+          let L = fsL[l], H = fsH[l];
+          for (let b = lampMov ? 1 : 0; b < k; b++) { const p = b === a ? nc : cur[b]; const j = (hoff[b] + l) * NN + p; L |= T.lo[j]; H |= T.hi[j]; }
+          let nL = oL, nH = oH; if (c < 32) nL &= ~(1 << c); else nH &= ~(1 << (c - 32)); if (nc < 32) nL |= 1 << nc; else nH |= 1 << (nc - 32);
+          if ((L & ~nL) === tlo && (H & ~nH) === thi) {
+            const path = []; let q = tail - 1;
+            while (qp[q] >= 0) { path.push([mov[qm[q] >> 8], qm[q] & 255]); q = qp[q]; }
+            path.reverse();
+            return { par: dep + 1, path, visited: tail };
+          }
+        }
+      }
+      head++;
+    }
+    return { par: -1, path: null, visited: tail };
+  }
+
+  function generate(diff, seed) {
+    const P = DIFF[diff], R = rng(seed), N = P.N, NN = N * N;
+    const ri = (a, b) => a + Math.floor(R() * (b - a + 1));
+    for (let attempt = 0; attempt < 400; attempt++) {
+      const lampFixed = R() < P.lampFixed;
+      const nMov = P.mov + (lampFixed ? 1 : 0), nFix = ri(P.fixed[0], P.fixed[1]);
+      const pieces = [{ k: 'lamp', h: 0, fixed: lampFixed }];
+      const hPick = () => { const r = R(); return r < 0.3 ? 1 : r < 0.78 ? 2 : 3; };
+      for (let i = 0; i < nMov; i++) pieces.push({ k: 'block', h: hPick(), fixed: false });
+      for (let i = 0; i < nFix; i++) pieces.push({ k: 'block', h: hPick(), fixed: true });
+      // solved arrangement: lamp away from the walls, blocks anywhere free
+      const used = new Set(), sol = [];
+      sol.push(ri(1, N - 2) + ri(1, N - 2) * N); used.add(sol[0]);
+      for (let i = 1; i < pieces.length; i++) { let c; do c = ri(0, NN - 1); while (used.has(c)); used.add(c); sol.push(c); }
+      const target = shadow(N, pieces, sol), tc = count(target);
+      if (tc < P.tgt[0] || tc > P.tgt[1]) continue;
+      // every movable block must shade at least one cell no other piece shades
+      let ok = true;
+      for (let i = 1; i < pieces.length && ok; i++) {
+        if (pieces[i].fixed) continue;
+        const rest = pieces.filter((_, j) => j !== i), rp = sol.filter((_, j) => j !== i);
+        const s2 = shadow(N, rest, rp);
+        const b = bit(sol[i]);
+        // compare ignoring the block's own cell
+        if ((s2.lo & ~b[0]) === target.lo && (s2.hi & ~b[1]) === target.hi) ok = false;
+      }
+      if (!ok) continue;
+      // scramble by a random walk of movable pieces
+      const walk = ri(P.par[0] + 2, P.par[1] + 3), pos = sol.slice(), mov = [];
+      for (let i = 0; i < pieces.length; i++) if (!pieces[i].fixed) mov.push(i);
+      let last = -1, steps = 0, tries = 0;
+      while (steps < walk && tries < 500) {
+        tries++;
+        const i = mov[Math.floor(R() * mov.length)], d = Math.floor(R() * 4);
+        if (last === i * 4 + ((d + 2) % 4)) continue;
+        const n = canStep(N, pos, i, d); if (n < 0) continue;
+        pos[i] = n; last = i * 4 + d; steps++;
+      }
+      const sh0 = shadow(N, pieces, pos);
+      if (same(sh0, target) || count({ lo: sh0.lo ^ target.lo, hi: sh0.hi ^ target.hi }) < 3) continue;
+      const pz = { N, diff, seed, pieces, start: pos, sol, target };
+      const r = solve(pz, pos, P.par[1]);
+      if (!r || r.par < P.par[0]) continue;
+      pz.par = r.par; pz.path = r.path; pz.attempts = attempt + 1;
+      return pz;
+    }
+    return null;
+  }
+  return { LH, DIFF, DIRS, rng, hashStr, rayHits, table, shadow, solve, generate, canStep, count, has, same, pop };
+})();
+
+// ---- Shadow Lamp ----
+(() => {
+  const DEBUG = /[?&]debug\b/.test(location.search);
+  const E = SLE, DIRS = E.DIRS;
+  const cv = G.$('#cv'), cx = cv.getContext('2d'), box = cv.parentElement;
+  const ov = G.$('#ov'), pStart = G.$('#pStart'), pDone = G.$('#pDone');
+  const NAMES = { 1: 'Stool', 2: 'Crate', 3: 'Pillar' }, COLS = 'ABCDEFGH', DIFFN = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+
+  // ---------- Dates and the daily puzzle ----------
+  let todayOverride = null;
+  const pad = n => String(n).padStart(2, '0');
+  const today = () => { if (todayOverride) return todayOverride; const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const parts = s => s.split('-').map(Number);
+  const dayNum = s => { const [y, m, d] = parts(s); return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(2026, 11, 1)) / 864e5) + 1; };
+  const addDays = (s, k) => { const [y, m, d] = parts(s); const t = new Date(Date.UTC(y, m - 1, d + k)); return t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate()); };
+  const dailyName = s => { const n = dayNum(s); return n >= 1 ? 'Daily #' + n : 'Daily ' + s; };
+  const dailySeed = s => E.hashStr('shadow-lamp:' + s);
+  const dailyPuzzle = s => E.generate('normal', dailySeed(s));
+  const prettyDate = s => { const [y, m, d] = parts(s); try { return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return s; } };
+  function untilMidnight() { const n = new Date(), t = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); const s = Math.max(0, Math.floor((t - n) / 1000)); return pad(Math.floor(s / 3600)) + ':' + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60); }
+
+  // ---------- Saved data ----------
+  const results = () => G.store.get('results', {}) || {};
+  function streakNow() {
+    const r = results(); let d = today(); if (!r[d]) d = addDays(d, -1);
+    let n = 0; while (r[d]) { n++; d = addDays(d, -1); }
+    return n;
+  }
+  const starsFor = (m, p) => m <= p ? 3 : m <= p + Math.max(2, Math.ceil(p / 3)) ? 2 : 1;
+  const pstats = () => G.store.get('pstats', {}) || {};
+
+  // ---------- Game state ----------
+  let pz = null, mode = null, pdate = null, pos = [], acts = [], undoReset = null, sel = 0, solved = false, mov = [];
+  let shNow = { lo: 0, hi: 0 }, N = 7, tPath = null, tCount = 0, disp = [], sa = new Float32Array(64), pulse = new Float64Array(64), winT = 0, wob = { i: -1, t: 0 };
+  const moves = () => acts.reduce((a, g) => a + g.length, 0);
+  const pieceName = i => {
+    const p = pz.pieces[i]; if (p.k === 'lamp') return 'Lamp';
+    const same = mov.filter(j => j && pz.pieces[j].h === p.h);
+    return NAMES[p.h] + (same.length > 1 && !p.fixed ? ' ' + (same.indexOf(i) + 1) : '');
+  };
+  const cellName = c => COLS[c % N] + (Math.floor(c / N) + 1);
+
+  function load(p, md, date, saved) {
+    pz = p; mode = md; pdate = date; N = p.N; pos = p.start.slice(); acts = []; undoReset = null; solved = false; winT = 0;
+    mov = []; for (let i = 0; i < p.pieces.length; i++) if (!p.pieces[i].fixed) mov.push(i);
+    if (saved && saved.length && !replay(saved)) { pos = p.start.slice(); acts = []; }
+    sel = mov[0];
+    disp = pos.map(c => ({ x: c % N, y: Math.floor(c / N), q: [], shown: c }));
+    // outline of the target region
+    tPath = new Path2D(); tCount = E.count(p.target);
+    const inT = (x, y) => x >= 0 && y >= 0 && x < N && y < N && E.has(p.target, y * N + x);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      if (!inT(x, y)) continue;
+      if (!inT(x, y - 1)) { tPath.moveTo(x, y); tPath.lineTo(x + 1, y); }
+      if (!inT(x + 1, y)) { tPath.moveTo(x + 1, y); tPath.lineTo(x + 1, y + 1); }
+      if (!inT(x, y + 1)) { tPath.moveTo(x + 1, y + 1); tPath.lineTo(x, y + 1); }
+      if (!inT(x - 1, y)) { tPath.moveTo(x, y + 1); tPath.lineTo(x, y); }
+    }
+    shNow = E.shadow(N, p.pieces, pos);
+    for (let c = 0; c < 64; c++) { sa[c] = E.has(shNow, c) ? 1 : 0; pulse[c] = 0; }
+    solved = E.same(shNow, p.target);
+    if (solved) winT = -1;
+    layout(); buildStatic(); renderPieces(); hud(); kick();
+  }
+  function replay(list) {
+    for (const g of list) {
+      if (!Array.isArray(g) || !g.length) return false;
+      for (const s of g) {
+        const [i, from, to] = s;
+        if (!pz.pieces[i] || pz.pieces[i].fixed || pos[i] !== from) return false;
+        let d = -1; for (let k = 0; k < 4; k++) if (E.canStep(N, pos, i, k) === to) d = k;
+        if (d < 0) return false;
+        pos[i] = to;
+      }
+      acts.push(g.map(s => s.slice()));
+    }
+    return true;
+  }
+  function save() {
+    if (!pz) return;
+    if (mode === 'daily') G.store.set('dprog', { date: pdate, acts });
+    else G.store.set('practice', { diff: pz.diff, seed: pz.seed, acts });
+  }
+
+  // ---------- Moving pieces ----------
+  let group = null; // the action being built (a drag or a walk)
+  function step(i, d) {
+    if (solved || !pz || pz.pieces[i].fixed) return false;
+    const from = pos[i], to = E.canStep(N, pos, i, d);
+    if (to < 0) return false;
+    pos[i] = to;
+    if (!group) { group = []; acts.push(group); undoReset = null; }
+    group.push([i, from, to]);
+    disp[i].q.push(to);
+    if (G.reduced) snap(i);
+    const before = shNow; shNow = E.shadow(N, pz.pieces, pos);
+    let gained = 0;
+    for (let c = 0; c < N * N; c++) if (E.has(pz.target, c) && E.has(shNow, c) && !E.has(before, c)) { pulse[c] = performance.now() + (G.reduced ? 0 : 60 * disp[i].q.length); gained++; }
+    G.tone(gained ? 620 + 40 * Math.min(gained, 6) : 330, gained ? 0.12 : 0.05, gained ? 'sine' : 'triangle', gained ? 0.05 : 0.045);
+    if (E.same(shNow, pz.target)) win();
+    kick();
+    return true;
+  }
+  function endGroup() {
+    if (!group) return;
+    const g = group; group = null; save(); hud();
+    if (!solved) G.say(pieceName(g[0][0]) + ' to ' + cellName(pos[g[0][0]]) + '. ' + progressText());
+  }
+  function snap(i) { const d = disp[i]; while (d.q.length) d.shown = d.q.shift(); d.x = d.shown % N; d.y = Math.floor(d.shown / N); }
+  function stepToward(i, target) {
+    // Step one cell toward target, preferring the longer axis; false when stuck.
+    const c = pos[i], dx = target % N - c % N, dy = Math.floor(target / N) - Math.floor(c / N);
+    if (!dx && !dy) return false;
+    const hx = dx > 0 ? 1 : 3, vy = dy > 0 ? 2 : 0, order = Math.abs(dx) >= Math.abs(dy) ? [hx, vy] : [vy, hx];
+    for (const d of order) { if ((d === 1 || d === 3) && !dx) continue; if ((d === 0 || d === 2) && !dy) continue; if (step(i, d)) return true; }
+    return false;
+  }
+  function pathTo(i, target) {
+    // shortest path for piece i through free cells (other pieces stay put)
+    const prev = new Int16Array(N * N).fill(-1), q = [pos[i]]; prev[pos[i]] = pos[i];
+    const occ = new Set(pos.filter((_, j) => j !== i));
+    while (q.length) {
+      const c = q.shift(); if (c === target) break;
+      for (let d = 0; d < 4; d++) {
+        const x = c % N + DIRS[d][0], y = Math.floor(c / N) + DIRS[d][1], n = y * N + x;
+        if (x < 0 || y < 0 || x >= N || y >= N || occ.has(n) || prev[n] >= 0) continue;
+        prev[n] = c; q.push(n);
+      }
+    }
+    if (prev[target] < 0) return null;
+    const path = []; for (let c = target; c !== pos[i]; c = prev[c]) path.push(c);
+    return path.reverse();
+  }
+  function walk(i, target) {
+    const path = pathTo(i, target);
+    if (!path) { blocked(); G.say('No way through for the ' + pieceName(i).toLowerCase() + '.'); return; }
+    for (const c of path) {
+      let d = -1; for (let k = 0; k < 4; k++) if (E.canStep(N, pos, i, k) === c) d = k;
+      if (d < 0 || !step(i, d) || solved) break;
+    }
+    endGroup();
+  }
+  function keyStep(d) {
+    if (solved) { showDone(); return; }
+    if (!step(sel, d)) { blocked(); G.say(pieceName(sel) + ' cannot move that way.'); return; }
+    endGroup();
+  }
+  function blocked() { G.tone(130, 0.09, 'sine', 0.06); wob = { i: sel, t: performance.now() }; kick(); }
+  function select(i, quiet) {
+    if (!pz || pz.pieces[i].fixed || solved) return;
+    if (sel !== i) G.tone(880, 0.035, 'sine', 0.03);
+    sel = i; renderPieces(); kick();
+    if (!quiet) G.say(pieceName(i) + ' at ' + cellName(pos[i]) + ' selected.');
+  }
+  function cycle(back) { const k = mov.indexOf(sel); select(mov[(k + (back ? mov.length - 1 : 1)) % mov.length]); }
+  function undo() {
+    if (!pz || solved) return;
+    if (undoReset) { const r = undoReset; undoReset = null; pos = pz.start.slice(); acts = []; replay(r); for (let i = 0; i < pos.length; i++) { disp[i].q = [pos[i]]; snap(i); } afterJump('Reset undone.'); return; }
+    const g = acts.pop(); if (!g) { G.say('Nothing to undo.'); return; }
+    for (let k = g.length - 1; k >= 0; k--) { const [i, from] = g[k]; pos[i] = from; disp[i].q.push(from); if (G.reduced) snap(i); }
+    G.tone(440, 0.06, 'triangle', 0.04, 0, 300);
+    afterJump('Undone. ' + progressText());
+  }
+  function reset() {
+    if (!pz || solved || !acts.length) return;
+    undoReset = acts; acts = []; pos = pz.start.slice();
+    for (let i = 0; i < pos.length; i++) { disp[i].q = [pos[i]]; snap(i); }
+    G.tone(300, 0.12, 'triangle', 0.05, 0, 180);
+    afterJump('Back to the start. Undo brings your moves back.');
+  }
+  function afterJump(msg) { shNow = E.shadow(N, pz.pieces, pos); save(); hud(); renderPieces(); kick(); G.say(msg); }
+  function progressText() {
+    let inn = 0, stray = 0;
+    for (let c = 0; c < N * N; c++) { const s = E.has(shNow, c), t = E.has(pz.target, c); if (s && t) inn++; else if (s) stray++; }
+    return inn + ' of ' + tCount + ' outline cells shaded' + (stray ? ', ' + stray + ' stray' : '') + '.';
+  }
+
+  // ---------- Winning ----------
+  let doneTimer = 0;
+  function win() {
+    solved = true; winT = performance.now();
+    const m = moves(), p = pz.par, st = starsFor(m, p);
+    [523, 659, 784, 1047].forEach((f, k) => G.tone(f, 0.35, 'sine', 0.06, 0.08 + k * 0.09));
+    if (mode === 'daily') {
+      const r = results();
+      if (!r[pdate]) {
+        r[pdate] = [m, p];
+        const keys = Object.keys(r).sort(); while (keys.length > 120) delete r[keys.shift()];
+        G.store.set('results', r);
+        const s = streakNow(); if (s > (+G.store.get('bestStreak', 0) || 0)) G.store.set('bestStreak', s);
+      }
+    } else {
+      const s = pstats(), a = s[pz.diff] || [0, 0]; a[0]++; if (st === 3) a[1]++; s[pz.diff] = a; G.store.set('pstats', s);
+    }
+    save();
+    G.say('Solved in ' + m + ' moves, par ' + p + '. ' + st + ' of 3 stars.');
+    clearTimeout(doneTimer); doneTimer = setTimeout(showDone, G.reduced ? 400 : 1300);
+    renderPieces(); hud();
+  }
+
+  // ---------- Panels ----------
+  function showPanel(p) { for (const q of [pStart, pDone]) q.hidden = q !== p; ov.hidden = !p; tick(); }
+  function renderStart() {
+    const t = today(), r = results(), dp = G.store.get('dprog', null), name = dailyName(t);
+    const lab = G.$('#dailyLabel'), sub = G.$('#dailySub');
+    if (r[t]) { const st = starsFor(r[t][0], r[t][1]); lab.textContent = name + ' solved'; sub.textContent = r[t][0] + ' moves, par ' + r[t][1] + ' · ' + '★'.repeat(st) + '☆'.repeat(3 - st) + ' · see result'; }
+    else if (dp && dp.date === t && dp.acts && dp.acts.length) { lab.textContent = 'Continue ' + name; sub.textContent = dp.acts.reduce((a, g) => a + g.length, 0) + ' moves so far'; }
+    else { lab.textContent = 'Play ' + name; sub.textContent = prettyDate(t); }
+    const ps = pstats(), last = G.store.get('diff', 'normal');
+    for (const b of G.$('#modes').children) {
+      const k = b.dataset.diff, a = ps[k] || [0, 0];
+      b.lastElementChild.textContent = a[0] + ' solved';
+      b.classList.toggle('last', k === last);
+      b.setAttribute('aria-label', 'Practice ' + DIFFN[k] + ', ' + a[0] + ' solved' + (k === last ? ', last played' : ''));
+    }
+    streaksInto(G.$('#startStreaks'));
+  }
+  function streaksInto(el) {
+    const r = results(), cur = streakNow(), best = Math.max(cur, +G.store.get('bestStreak', 0) || 0);
+    el.innerHTML = '';
+    for (const [v, l] of [[cur, 'Streak'], [best, 'Best streak'], [Object.keys(r).length, 'Dailies solved']]) {
+      const d = document.createElement('div'); d.innerHTML = '<b></b><span></span>'; d.firstChild.textContent = v; d.lastChild.textContent = l; el.appendChild(d);
+    }
+  }
+  function showDone() {
+    if (!solved) return;
+    clearTimeout(doneTimer);
+    const m = moves(), p = pz.par, daily = mode === 'daily';
+    const rec = daily ? (results()[pdate] || [m, p]) : [m, p], st = starsFor(rec[0], rec[1]);
+    G.$('#doneTitle').textContent = st === 3 ? 'Lit to perfection' : st === 2 ? 'Nicely shaded' : 'Solved';
+    const stars = G.$('#doneStars'); stars.innerHTML = '★'.repeat(st) + '<span class="off">' + '★'.repeat(3 - st) + '</span>';
+    stars.setAttribute('aria-label', st + ' of 3 stars');
+    const where = daily ? dailyName(pdate) : 'Practice, ' + DIFFN[pz.diff];
+    G.$('#doneLine').textContent = where + ': ' + rec[0] + ' moves, par ' + rec[1] + '.';
+    const lines = ['Shadow Lamp · ' + (daily ? dailyName(pdate) + ' (' + pdate + ')' : 'Practice (' + DIFFN[pz.diff] + ')'),
+      'Solved in ' + rec[0] + ' moves · par ' + rec[1] + ' · ' + '★'.repeat(st) + '☆'.repeat(3 - st)];
+    if (daily) lines.push('Streak ' + streakNow());
+    const ta = G.$('#shareTxt'); ta.value = lines.join('\n'); ta.rows = lines.length;
+    G.$('#dailyBits').hidden = !daily;
+    if (daily) { streaksInto(G.$('#doneStreaks')); renderHist(); }
+    G.$('#nextBtn').textContent = daily ? 'Practice ' + (DIFFN[G.store.get('diff', 'normal')] || 'Normal') : 'Next puzzle';
+    showPanel(pDone);
+    G.$('#nextBtn').focus();
+  }
+  function renderHist() {
+    const h = G.$('#hist'), r = results(), t = today(); h.innerHTML = '';
+    let ok = 0, pf = 0;
+    for (let k = 29; k >= 0; k--) {
+      const d = addDays(t, -k), i = document.createElement('i'), x = r[d];
+      if (x) { ok++; const p3 = starsFor(x[0], x[1]) === 3; if (p3) pf++; i.className = p3 ? 'pf' : 'ok'; }
+      if (!k) i.classList.add('today');
+      i.title = d + (x ? ': ' + x[0] + ' moves, par ' + x[1] : ': not solved');
+      h.appendChild(i);
+    }
+    h.setAttribute('aria-label', 'Last 30 days: ' + ok + ' solved, ' + pf + ' at par');
+  }
+  function tick() {
+    if (ov.hidden) return;
+    const s = untilMidnight(); for (const el of document.querySelectorAll('[data-count]')) el.textContent = s;
+    if (!pStart.hidden && renderedDay !== today()) { renderedDay = today(); renderStart(); }
+  }
+  let renderedDay = '';
+  setInterval(tick, 1000);
+
+  function startDaily() {
+    const t = today(), dp = G.store.get('dprog', null);
+    load(dailyPuzzle(t), 'daily', t, dp && dp.date === t ? dp.acts : null);
+    if (solved) { showDone(); return; }
+    showPanel(null); cv.focus();
+    G.say(dailyName(t) + '. Par ' + pz.par + '. ' + progressText());
+  }
+  function startPractice(diff, seed, saved) {
+    if (!E.DIFF[diff]) diff = 'normal';
+    G.store.set('diff', diff);
+    if (seed == null) seed = (Math.random() * 4294967296) >>> 0;
+    const p = E.generate(diff, seed); if (!p) return;
+    load(p, 'practice', null, saved);
+    if (!saved) save();
+    showPanel(null); cv.focus();
+    G.say('Practice, ' + DIFFN[diff] + '. Par ' + p.par + '. ' + progressText());
+  }
+  function menu() { renderStart(); renderedDay = today(); showPanel(pStart); G.$('#dailyBtn').focus(); }
+
+  // ---------- HUD and piece buttons ----------
+  const ICON = {
+    lamp: '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#F6C760" opacity=".35"/><circle cx="15" cy="15" r="10" fill="#C08A2E"/><circle cx="15" cy="15" r="5.5" fill="#FFF3C9"/></svg>',
+    1: '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="10" fill="#B87A43" stroke="#6B3F1C" stroke-width="2"/><circle cx="15" cy="15" r="2.2" fill="#FFF1D0"/></svg>',
+    2: '<svg viewBox="0 0 30 30" aria-hidden="true"><rect x="4" y="4" width="22" height="22" rx="3" fill="#C98E50" stroke="#6B3F1C" stroke-width="2"/><circle cx="11.5" cy="15" r="2.2" fill="#FFF1D0"/><circle cx="18.5" cy="15" r="2.2" fill="#FFF1D0"/></svg>',
+    3: '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="#B9B1C6" stroke="#5E566B" stroke-width="2"/><circle cx="9.5" cy="15" r="2.2" fill="#3B3346"/><circle cx="15" cy="15" r="2.2" fill="#3B3346"/><circle cx="20.5" cy="15" r="2.2" fill="#3B3346"/></svg>'
+  };
+  function renderPieces() {
+    const el = G.$('#pieces'); el.innerHTML = '';
+    if (!pz) return;
+    mov.forEach((i, k) => {
+      const p = pz.pieces[i], b = document.createElement('button');
+      b.type = 'button'; b.className = 'pc'; b.dataset.i = i;
+      b.innerHTML = (p.k === 'lamp' ? ICON.lamp : ICON[p.h]) + '<span></span>';
+      const s = b.lastChild; s.textContent = pieceName(i); const sm = document.createElement('small'); sm.textContent = 'Key ' + (k + 1) + ' · ' + cellName(pos[i]); s.appendChild(sm);
+      b.setAttribute('aria-pressed', String(i === sel && !solved));
+      b.setAttribute('aria-label', pieceName(i) + ' at ' + cellName(pos[i]));
+      b.disabled = solved;
+      el.appendChild(b);
+    });
+    el.style.gridTemplateColumns = '';
+  }
+  function hud() {
+    if (!pz) return;
+    G.$('#moves').textContent = moves(); G.$('#par').textContent = pz.par;
+    const tag = G.$('#modeTag');
+    tag.textContent = mode === 'daily' ? dailyName(pdate) : 'Practice · ' + DIFFN[pz.diff];
+    tag.classList.toggle('daily', mode === 'daily');
+    G.$('#subTag').textContent = mode === 'daily' ? prettyDate(pdate) : '';
+    let inn = 0, stray = 0;
+    for (let c = 0; c < N * N; c++) { const s = E.has(shNow, c), t = E.has(pz.target, c); if (s && t) inn++; else if (s) stray++; }
+    G.$('#status').textContent = solved ? 'Solved in ' + moves() + ' moves (par ' + pz.par + ').' : progressText() + (acts.length ? '' : ' Move the pieces to match the dashed outline.');
+    G.$('#meter').style.width = Math.max(0, Math.min(100, (inn - stray) / tCount * 100)) + '%';
+    G.$('#undoBtn').disabled = solved || (!acts.length && !undoReset);
+    G.$('#resetBtn').textContent = solved ? 'Result' : 'Reset';
+    G.$('#resetBtn').disabled = !solved && !acts.length;
+    const desc = pz.pieces.map((p, i) => pieceName(i) + (p.fixed ? ' (bolted)' : '') + ' at ' + cellName(pos[i])).join(', ');
+    const tc = []; for (let c = 0; c < N * N; c++) if (E.has(pz.target, c)) tc.push(cellName(c));
+    cv.setAttribute('aria-label', 'Room of ' + N + ' by ' + N + ' cells, columns A to ' + COLS[N - 1] + ', rows 1 to ' + N + ' from the top. ' + desc + '. Outline: ' + tc.join(' ') + '. ' + (solved ? 'Solved.' : progressText()));
+    const sp = G.$('#pieces').children; for (const b of sp) { const i = +b.dataset.i; const sm = b.querySelector('small'); if (sm) sm.textContent = 'Key ' + (mov.indexOf(i) + 1) + ' · ' + cellName(pos[i]); b.setAttribute('aria-label', pieceName(i) + ' at ' + cellName(pos[i])); }
+  }
+
+  // ---------- Layout and drawing ----------
+  let S = 1, dpr = 1, W = 8, cs = 10, stc = null, raf = 0;
+  const mk = document.createElement('canvas'), mx = mk.getContext('2d'), MKS = 4;
+  function layout() { W = Math.max(8, Math.round(S * 0.045)); cs = (S - 2 * W) / N; mk.width = mk.height = N * MKS; }
+  function resize() {
+    const r = box.getBoundingClientRect(); S = Math.max(1, r.width); dpr = Math.min(window.devicePixelRatio || 1, 3);
+    cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr);
+    layout(); buildStatic(); draw(performance.now());
+  }
+  new ResizeObserver(resize).observe(box);
+  function buildStatic() {
+    if (!stc) stc = document.createElement('canvas');
+    stc.width = cv.width; stc.height = cv.height;
+    const g = stc.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const F = S - 2 * W, R = E.rng(N * 977 + 13);
+    let gr = g.createLinearGradient(0, 0, S, S); gr.addColorStop(0, '#5E434A'); gr.addColorStop(1, '#3A272E');
+    g.fillStyle = gr; g.fillRect(0, 0, S, S);
+    g.fillStyle = 'rgba(255,225,200,.08)'; for (let k = 0; k < S; k += 6) g.fillRect(0, k, S, 1);
+    g.save(); g.beginPath(); g.rect(W, W, F, F); g.clip();
+    g.fillStyle = '#D3A66D'; g.fillRect(W, W, F, F);
+    const ph = cs / 2;
+    for (let y = 0; y < N * 2; y++) {
+      let x = -R() * cs * 2;
+      while (x < F) {
+        const len = cs * (1.6 + R() * 2.4), k = R();
+        g.fillStyle = 'hsl(' + (29 + k * 7).toFixed(1) + ' ' + (46 + k * 12).toFixed(1) + '% ' + (58 + k * 9).toFixed(1) + '%)';
+        g.fillRect(W + x, W + y * ph, len, ph);
+        g.fillStyle = 'rgba(110,70,35,.16)';
+        for (let j = 0; j < 3; j++) g.fillRect(W + x + R() * len * 0.2, W + y * ph + ph * (0.2 + R() * 0.6), len * (0.4 + R() * 0.5), 1);
+        g.fillStyle = 'rgba(70,40,18,.45)'; g.fillRect(W + x + len - 1, W + y * ph, 1.4, ph);
+        x += len;
+      }
+      g.fillStyle = 'rgba(70,40,18,.3)'; g.fillRect(W, W + y * ph, F, 1);
+    }
+    g.strokeStyle = 'rgba(60,32,14,.28)'; g.lineWidth = 1; g.beginPath();
+    for (let k = 1; k < N; k++) { g.moveTo(W + k * cs, W); g.lineTo(W + k * cs, W + F); g.moveTo(W, W + k * cs); g.lineTo(W + F, W + k * cs); }
+    g.stroke();
+    const edge = (x0, y0, x1, y1, rx, ry, rw, rh) => { const e = g.createLinearGradient(x0, y0, x1, y1); e.addColorStop(0, 'rgba(30,12,8,.45)'); e.addColorStop(1, 'rgba(30,12,8,0)'); g.fillStyle = e; g.fillRect(rx, ry, rw, rh); };
+    const a = cs * 0.35;
+    edge(0, W, 0, W + a, W, W, F, a); edge(W, 0, W + a, 0, W, W, a, F); edge(0, S - W, 0, S - W - a, W, S - W - a, F, a); edge(S - W, 0, S - W - a, 0, S - W - a, W, a, F);
+    g.restore();
+    g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; g.strokeRect(W - 1, W - 1, F + 2, F + 2);
+    // column and row letters on the wall
+    g.fillStyle = 'rgba(255,232,205,.55)'; g.font = '600 ' + Math.max(8, Math.round(W * 0.55)) + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (W >= 12) for (let k = 0; k < N; k++) { g.fillText(COLS[k], W + (k + 0.5) * cs, W / 2); g.fillText(String(k + 1), W / 2, W + (k + 0.5) * cs); }
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+  let lastTs = 0;
+  function frame(ts) {
+    raf = 0;
+    const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016; lastTs = ts;
+    let busy = false;
+    if (pz) {
+      let moved = false;
+      for (const d of disp) {
+        if (!d.q.length) continue;
+        busy = true;
+        const t = d.q[0], tx = t % N, ty = Math.floor(t / N), dx = tx - d.x, dy = ty - d.y, dist = Math.hypot(dx, dy), sp = 15 * dt;
+        if (dist <= sp || G.reduced) { d.x = tx; d.y = ty; d.shown = d.q.shift(); moved = true; }
+        else { d.x += dx / dist * sp; d.y += dy / dist * sp; }
+      }
+      const shownSh = moved || busy ? E.shadow(N, pz.pieces, disp.map(d => d.shown)) : shNow;
+      const k = G.reduced ? 1 : Math.min(1, dt * 11);
+      for (let c = 0; c < N * N; c++) {
+        const t = E.has(shownSh, c) ? 1 : 0;
+        if (Math.abs(sa[c] - t) > 0.004) { sa[c] += (t - sa[c]) * k; busy = true; } else sa[c] = t;
+      }
+      const now = performance.now();
+      for (let c = 0; c < N * N; c++) if (pulse[c] && now - pulse[c] < 520) busy = true;
+      if (winT > 0 && now - winT < 2400) busy = true;
+      if (wob.i >= 0 && now - wob.t < 300) busy = true;
+    }
+    draw(performance.now());
+    if (busy) kick(); else lastTs = 0;
+  }
+  function draw(now) {
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (stc) cx.drawImage(stc, 0, 0, S, S);
+    if (!pz) return;
+    const F = S - 2 * W, L = disp[0], lx = W + (L.x + 0.5) * cs, ly = W + (L.y + 0.5) * cs;
+    const px = c => W + (c % N + 0.5) * cs, py = c => W + (Math.floor(c / N) + 0.5) * cs;
+    cx.save(); cx.beginPath(); cx.rect(W, W, F, F); cx.clip();
+    // warm pool of lamplight, then the shadows, then the dim corners
+    let g = cx.createRadialGradient(lx, ly, cs * 0.2, lx, ly, cs * 3.6);
+    g.addColorStop(0, 'rgba(255,226,150,.55)'); g.addColorStop(0.5, 'rgba(255,190,110,.18)'); g.addColorStop(1, 'rgba(255,170,90,0)');
+    cx.fillStyle = g; cx.fillRect(W, W, F, F);
+    mx.clearRect(0, 0, mk.width, mk.height);
+    for (let c = 0; c < N * N; c++) if (sa[c] > 0.01) {
+      // shade softens a little with distance from the lamp, like a real penumbra
+      const dl = Math.hypot(c % N - L.x, Math.floor(c / N) - L.y);
+      mx.fillStyle = 'rgba(26,12,38,' + (sa[c] * Math.max(0.5, 0.8 - dl * 0.035)).toFixed(3) + ')'; mx.fillRect((c % N) * MKS, Math.floor(c / N) * MKS, MKS, MKS);
+    }
+    cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+    cx.drawImage(mk, W, W, F, F);
+    g = cx.createRadialGradient(lx, ly, cs * 1.2, lx, ly, F * 1.15);
+    g.addColorStop(0, 'rgba(30,14,40,0)'); g.addColorStop(1, 'rgba(30,14,40,.5)');
+    cx.fillStyle = g; cx.fillRect(W, W, F, F);
+    // what still needs shade, and stray shade
+    const won = solved;
+    for (let c = 0; c < N * N; c++) {
+      const t = E.has(pz.target, c), s = sa[c] > 0.5, x0 = W + (c % N) * cs, y0 = W + Math.floor(c / N) * cs;
+      if (t && !s && !won) {
+        cx.save(); cx.beginPath(); cx.rect(x0, y0, cs, cs); cx.clip();
+        cx.strokeStyle = 'rgba(43,30,92,.42)'; cx.lineWidth = Math.max(1.2, cs * 0.035); cx.beginPath();
+        for (let k = -cs; k < cs * 1.01; k += cs / 4.5) { cx.moveTo(x0 + k, y0 + cs); cx.lineTo(x0 + k + cs, y0); }
+        cx.stroke(); cx.restore();
+      } else if (!t && s && pos.indexOf(c) < 0) {
+        const r = cs * 0.1, x = x0 + cs / 2, y = y0 + cs / 2;
+        cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(x - r, y - r); cx.lineTo(x + r, y + r); cx.moveTo(x + r, y - r); cx.lineTo(x - r, y + r);
+        cx.strokeStyle = 'rgba(20,8,20,.6)'; cx.lineWidth = cs * 0.085; cx.stroke();
+        cx.strokeStyle = 'rgba(255,154,128,.9)'; cx.lineWidth = cs * 0.045; cx.stroke();
+      }
+    }
+    // the outline: two-tone dashes read on light floor and dark shade alike; gold and solid once solved
+    cx.save(); cx.translate(W, W); cx.scale(cs, cs); cx.lineJoin = 'round'; cx.lineCap = 'butt';
+    if (won) {
+      const k = winT > 0 ? Math.min(1, (now - winT) / 600) : 1, gl = winT > 0 && !G.reduced ? 0.5 + 0.5 * Math.sin((now - winT) / 140) * Math.max(0, 1 - (now - winT) / 2400) : 0;
+      cx.shadowColor = 'rgba(255,200,80,.9)'; cx.shadowBlur = (6 + gl * 14) * dpr;
+      cx.strokeStyle = 'rgba(255,214,110,' + (0.6 + 0.4 * k) + ')'; cx.lineWidth = 0.09; cx.stroke(tPath);
+    } else {
+      cx.lineWidth = Math.max(2.2, cs * 0.065) / cs;
+      cx.setLineDash([0.16, 0.16]); cx.strokeStyle = '#FFF1D0'; cx.stroke(tPath);
+      cx.lineDashOffset = 0.16; cx.strokeStyle = '#2B1E5C'; cx.stroke(tPath);
+    }
+    cx.restore();
+    // pulses where a cell has just been shaded correctly
+    for (let c = 0; c < N * N; c++) {
+      if (!pulse[c]) continue; const a = (now - pulse[c]) / 520; if (a < 0 || a > 1) continue;
+      const x0 = W + (c % N) * cs, y0 = W + Math.floor(c / N) * cs, e = cs * 0.08 * a;
+      cx.strokeStyle = 'rgba(255,224,150,' + (1 - a).toFixed(3) + ')'; cx.lineWidth = cs * 0.06 * (1 - a) + 1;
+      cx.strokeRect(x0 + cs * 0.12 - e, y0 + cs * 0.12 - e, cs * 0.76 + 2 * e, cs * 0.76 + 2 * e);
+    }
+    // move hints for the selected piece
+    if (!won && sel != null && !group) {
+      const c = pos[sel], d = disp[sel];
+      if (!d.q.length) for (let k = 0; k < 4; k++) {
+        if (E.canStep(N, pos, sel, k) < 0) continue;
+        const x = px(c) + DIRS[k][0] * cs * 0.78, y = py(c) + DIRS[k][1] * cs * 0.78, r = cs * 0.11;
+        cx.save(); cx.translate(x, y); cx.rotate(k * Math.PI / 2);
+        cx.beginPath(); cx.moveTo(-r, r * 0.35); cx.lineTo(0, -r * 0.75); cx.lineTo(r, r * 0.35); cx.closePath();
+        cx.fillStyle = 'rgba(255,241,208,.85)'; cx.strokeStyle = 'rgba(43,30,92,.7)'; cx.lineWidth = 1.5; cx.fill(); cx.stroke(); cx.restore();
+      }
+    }
+    // pieces
+    const order = pz.pieces.map((_, i) => i).sort((a, b) => disp[a].y - disp[b].y);
+    for (const i of order) {
+      const d = disp[i]; let x = W + (d.x + 0.5) * cs; const y = W + (d.y + 0.5) * cs;
+      if (wob.i === i && now - wob.t < 300) x += Math.sin((now - wob.t) / 22) * cs * 0.05 * (1 - (now - wob.t) / 300);
+      if (i === 0) drawLamp(x, y, pz.pieces[0].fixed, now); else drawBlock(pz.pieces[i], x, y, lx, ly);
+      if (i === sel && !won) {
+        cx.save(); cx.lineWidth = Math.max(2, cs * 0.05); cx.setLineDash([cs * 0.12, cs * 0.09]);
+        cx.strokeStyle = 'rgba(43,30,92,.85)'; cx.beginPath(); cx.arc(x, y, cs * 0.49, 0, 7); cx.stroke();
+        cx.lineDashOffset = cs * 0.105; cx.strokeStyle = '#FFF1D0'; cx.stroke(); cx.restore();
+      }
+    }
+    // lamp glow over everything
+    cx.globalCompositeOperation = 'lighter';
+    const fl = solved && winT > 0 && !G.reduced ? Math.max(0, 1 - (now - winT) / 1600) : 0;
+    g = cx.createRadialGradient(lx, ly, 0, lx, ly, cs * (1 + fl * 1.5));
+    g.addColorStop(0, 'rgba(255,214,140,' + (0.5 + fl * 0.4) + ')'); g.addColorStop(1, 'rgba(255,170,80,0)');
+    cx.fillStyle = g; cx.fillRect(lx - cs * 3, ly - cs * 3, cs * 6, cs * 6);
+    cx.globalCompositeOperation = 'source-over';
+    cx.restore();
+  }
+  function rivets(x, y, r) {
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      cx.fillStyle = '#2A2430'; cx.beginPath(); cx.arc(x + a * r, y + b * r, cs * 0.055, 0, 7); cx.fill();
+      cx.fillStyle = '#C9C3D2'; cx.beginPath(); cx.arc(x + a * r - cs * 0.012, y + b * r - cs * 0.012, cs * 0.033, 0, 7); cx.fill();
+    }
+  }
+  function pips(x, y, n, light) {
+    const r = cs * 0.045, gap = cs * 0.13;
+    for (let k = 0; k < n; k++) {
+      const px = x + (k - (n - 1) / 2) * gap;
+      cx.fillStyle = light ? '#FFF1D0' : '#3B3346'; cx.beginPath(); cx.arc(px, y, r, 0, 7); cx.fill();
+      cx.strokeStyle = light ? 'rgba(60,30,10,.6)' : 'rgba(255,255,255,.5)'; cx.lineWidth = 1; cx.stroke();
+    }
+  }
+  function drawBlock(p, x, y, lx, ly) {
+    const h = p.h, fx = p.fixed, vx = x - lx, vy = y - ly, d = Math.hypot(vx, vy) || 1, off = cs * (0.03 + 0.04 * h);
+    const ux = -vx / d, uy = -vy / d; // toward the lamp: lit side
+    cx.save();
+    cx.shadowColor = 'rgba(15,5,20,.55)'; cx.shadowBlur = cs * 0.14 * dpr; cx.shadowOffsetX = -ux * off * dpr; cx.shadowOffsetY = -uy * off * dpr;
+    let g;
+    if (h === 2) {
+      const s = cs * 0.38;
+      g = cx.createLinearGradient(x + ux * s, y + uy * s, x - ux * s, y - uy * s);
+      g.addColorStop(0, fx ? '#9A8F88' : '#E2A866'); g.addColorStop(1, fx ? '#5C524E' : '#9A6031');
+      cx.fillStyle = g; cx.beginPath(); cx.roundRect ? cx.roundRect(x - s, y - s, 2 * s, 2 * s, cs * 0.07) : cx.rect(x - s, y - s, 2 * s, 2 * s); cx.fill();
+      cx.restore();
+      cx.strokeStyle = fx ? '#3A3236' : '#5E3515'; cx.lineWidth = cs * 0.05; cx.beginPath(); cx.roundRect ? cx.roundRect(x - s, y - s, 2 * s, 2 * s, cs * 0.07) : cx.rect(x - s, y - s, 2 * s, 2 * s); cx.stroke();
+      cx.strokeStyle = fx ? 'rgba(30,24,28,.45)' : 'rgba(94,53,21,.5)'; cx.lineWidth = cs * 0.03; const i = s * 0.62;
+      cx.beginPath(); cx.moveTo(x - i, y - i); cx.lineTo(x + i, y + i); cx.moveTo(x - s, y - s * 0.33); cx.lineTo(x + s, y - s * 0.33); cx.moveTo(x - s, y + s * 0.33); cx.lineTo(x + s, y + s * 0.33); cx.stroke();
+      if (fx) rivets(x, y, s * 0.72);
+      pips(x, y + s * 0.02, 2, true);
+    } else {
+      const r = cs * (h === 1 ? 0.3 : 0.41);
+      g = cx.createRadialGradient(x + ux * r * 0.45, y + uy * r * 0.45, r * 0.1, x, y, r);
+      if (h === 1) { g.addColorStop(0, fx ? '#A2948A' : '#DDA067'); g.addColorStop(1, fx ? '#5E524C' : '#8E5629'); }
+      else { g.addColorStop(0, fx ? '#B6AFC0' : '#F2EDF6'); g.addColorStop(1, fx ? '#5E566A' : '#958AA6'); }
+      cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill();
+      cx.restore();
+      cx.strokeStyle = h === 1 ? (fx ? '#3A3236' : '#5E3515') : (fx ? '#38323F' : '#5E566B'); cx.lineWidth = cs * 0.045; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.stroke();
+      cx.strokeStyle = h === 1 ? 'rgba(80,40,15,.4)' : 'rgba(60,52,72,.35)'; cx.lineWidth = cs * 0.025; cx.beginPath(); cx.arc(x, y, r * 0.72, 0, 7); cx.stroke();
+      if (h === 3) { cx.beginPath(); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; cx.moveTo(x + Math.cos(a) * r * 0.78, y + Math.sin(a) * r * 0.78); cx.lineTo(x + Math.cos(a) * r * 0.95, y + Math.sin(a) * r * 0.95); } cx.stroke(); }
+      if (fx) rivets(x, y, r * 0.62);
+      pips(x, y, h, h === 1);
+    }
+  }
+  function drawLamp(x, y, fx, now) {
+    const r = cs * 0.36;
+    cx.save(); cx.shadowColor = 'rgba(15,5,20,.4)'; cx.shadowBlur = cs * 0.1 * dpr;
+    let g = cx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
+    g.addColorStop(0, '#F8DC8A'); g.addColorStop(1, '#9A681C');
+    cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); cx.restore();
+    cx.strokeStyle = '#5C3A0C'; cx.lineWidth = cs * 0.04; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.stroke();
+    if (fx) rivets(x, y, r * 0.66);
+    g = cx.createRadialGradient(x, y, 0, x, y, r * 0.55);
+    g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.5, '#FFF1C2'); g.addColorStop(1, '#F7B648');
+    cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r * 0.52, 0, 7); cx.fill();
+  }
+
+  // ---------- Input ----------
+  function cellAt(e) {
+    const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * S - W, y = (e.clientY - r.top) / r.height * S - W;
+    const cx_ = Math.floor(x / cs), cy_ = Math.floor(y / cs);
+    return cx_ < 0 || cy_ < 0 || cx_ >= N || cy_ >= N ? -1 : cy_ * N + cx_;
+  }
+  let drag = null;
+  cv.addEventListener('pointerdown', e => {
+    if (!pz || !ov.hidden) return;
+    e.preventDefault(); cv.focus({ preventScroll: true });
+    if (solved) { showDone(); return; }
+    const c = cellAt(e); if (c < 0) return;
+    const i = pos.indexOf(c);
+    if (i >= 0) {
+      if (pz.pieces[i].fixed) { wob = { i, t: performance.now() }; G.tone(130, 0.09, 'sine', 0.06); G.say((i ? NAMES[pz.pieces[i].h] : 'The lamp') + ' is bolted down.'); kick(); return; }
+      select(i, true); drag = { id: e.pointerId, i };
+      try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      return;
+    }
+    walk(sel, c);
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id || solved) return;
+    const c = cellAt(e); if (c < 0) return;
+    for (let k = 0; k < 16 && pos[drag.i] !== c && !solved; k++) if (!stepToward(drag.i, c)) break;
+  });
+  const up = e => { if (drag && e.pointerId === drag.id) { drag = null; endGroup(); kick(); } };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+  const KD = { ArrowUp: 0, KeyW: 0, ArrowRight: 1, KeyD: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 3, KeyA: 3 };
+  G.onKey(e => {
+    if (!ov.hidden) {
+      if ((e.key === 'Enter' || e.key === ' ') && !pStart.hidden) { e.preventDefault(); startDaily(); }
+      return;
+    }
+    if (!pz) return;
+    const c = e.code;
+    if (c in KD) { e.preventDefault(); if (!drag) keyStep(KD[c]); return; }
+    if (e.key === ' ' || c === 'KeyN') { e.preventDefault(); if (solved) showDone(); else cycle(e.shiftKey); return; }
+    if (/^Digit[1-9]$/.test(c)) { const k = +c.slice(5) - 1; if (mov[k] != null) select(mov[k]); return; }
+    if (c === 'KeyU' || c === 'KeyZ' || e.key === 'Backspace') { e.preventDefault(); undo(); return; }
+    if (c === 'KeyR') { reset(); return; }
+    if (e.key === 'Enter' && solved) { e.preventDefault(); showDone(); }
+  });
+  G.$('#pieces').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { select(+b.dataset.i); } });
+  G.$('#undoBtn').addEventListener('click', undo);
+  G.$('#resetBtn').addEventListener('click', () => { if (solved) showDone(); else reset(); });
+  G.$('#menuBtn').addEventListener('click', menu);
+  G.$('#doneMenuBtn').addEventListener('click', menu);
+  G.$('#viewBtn').addEventListener('click', () => { showPanel(null); cv.focus(); G.say('The solved room. Press Enter or Space to see your result again.'); });
+  G.$('#nextBtn').addEventListener('click', () => { if (mode === 'daily') playPractice(G.store.get('diff', 'normal')); else startPractice(pz.diff); });
+  G.$('#dailyBtn').addEventListener('click', startDaily);
+  function playPractice(diff) {
+    // resume the saved practice room at this level unless it was already solved
+    const sv = G.store.get('practice', null);
+    if (sv && sv.diff === diff && Array.isArray(sv.acts)) { startPractice(sv.diff, sv.seed, sv.acts); if (solved) startPractice(diff); }
+    else startPractice(diff);
+  }
+  G.$('#modes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) playPractice(b.dataset.diff); });
+  G.$('#shareTxt').addEventListener('focus', e => e.target.select());
+  G.$('#shareTxt').addEventListener('click', e => e.target.select());
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => kick());
+
+  if (DEBUG) {
+    window.__sl = {
+      E, dailyPuzzle, dailySeed, dayNum, dailyName, starsFor, addDays,
+      setToday(s) { todayOverride = s; renderStart(); },
+      startDaily, startPractice, menu,
+      get puzzle() { return pz; }, get pos() { return pos.slice(); }, get moves() { return moves(); }, get solved() { return solved; },
+      get mode() { return mode; }, get sel() { return sel; }, get mov() { return mov.slice(); },
+      cellPoint(c) { const r = cv.getBoundingClientRect(), k = r.width / S; return { x: r.left + (W + (c % N + 0.5) * cs) * k, y: r.top + (W + (Math.floor(c / N) + 0.5) * cs) * k }; },
+      solveFromHere(max) { return E.solve(pz, pos, max || 30); }
+    };
+  }
+  renderStart(); renderedDay = today(); showPanel(pStart);
+  // Show today's room behind the menu.
+  try { const t = today(), dp = G.store.get('dprog', null); load(dailyPuzzle(t), 'daily', t, dp && dp.date === t ? dp.acts : null); } catch (err) { /* ignore */ }
+  resize();
+  G.ready();
+})();
+</script>
+</body>
+</html>

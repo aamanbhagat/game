@@ -1,0 +1,1055 @@
+<!doctype html>
+<html lang="en" data-slug="teacup-waiter">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Teacup Waiter</title>
+<style>
+:root{--surface:#FAFAF7;--raised:#FFFFFF;--text:#15171C;--muted:#585F6B;--accent:#B93A12;--on-accent:#FFFFFF;--focus:#1D4ED8;--line:rgba(21,23,28,.14);--sunken:#EFEFEA;--soft:rgba(185,58,18,.12);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--surface:#101216;--raised:#191C22;--text:#ECEDEF;--muted:#A3A9B4;--accent:#FF9466;--on-accent:#1A0D06;--focus:#8AB4FF;--line:rgba(236,237,239,.16);--sunken:#0B0D10;--soft:rgba(255,148,102,.16)}}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--surface);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.bar{flex:none;display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 6px 6px 14px;background:var(--raised);border-bottom:1px solid var(--line)}
+.title{margin:0;font-size:1.05rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.stats{display:flex;gap:14px;margin-left:auto;font-variant-numeric:tabular-nums}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;min-width:2.2em}
+.stat b{font-size:1.1rem;font-weight:700}
+.stat span{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tools{display:flex;gap:2px}
+button{font:inherit;color:inherit;cursor:pointer}
+.icon{width:44px;height:44px;border:0;border-radius:10px;background:transparent;display:grid;place-items:center;padding:0;font-weight:700;font-size:1.15rem}
+.icon:hover{background:var(--sunken)}
+.icon:disabled{opacity:.45;cursor:default}
+.icon .x{display:none}.icon[aria-pressed=true] .x{display:inline}.icon[aria-pressed=true] .w{display:none}
+.btn{min-height:44px;min-width:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--raised);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:12px;background:color-mix(in srgb,var(--surface) 22%,transparent);z-index:5;overflow:auto}
+.panel{background:var(--raised);border:1px solid var(--line);border-radius:16px;padding:18px 20px;max-width:min(100%,440px);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.14);display:flex;flex-direction:column;gap:10px;align-items:center}
+.panel h2{margin:0;font-size:1.35rem}
+.panel p{margin:0;color:var(--muted)}
+.panel .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.big{font-size:2rem;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;line-height:1.1}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--raised);color:var(--text);padding:18px 22px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{margin:0 0 8px;font-size:1.2rem}
+dialog ul{margin:.3em 0 .8em;padding-left:1.2em}
+dialog li{margin:.25em 0}
+dialog p{margin:.4em 0}
+kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--surface)}
+@media (max-width:379px){.title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar{padding-left:10px}.stats{gap:10px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}}
+@media (max-width:429px){.title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar{padding-left:10px}}
+/* ---- Teacup Waiter ---- */
+.stage{flex:1;min-height:0;min-width:0;position:relative;display:grid;grid-template:"view" minmax(0,1fr)/minmax(0,1fr);gap:10px;padding:12px}
+.view{grid-area:view;position:relative;min-height:0;min-width:0;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#5A3A2A;touch-action:none}
+#cv{display:block;width:100%;height:100%}
+.ctrls{grid-area:ctl;display:none;grid-template-columns:1fr 1fr;gap:8px}
+.ctrls button{min-height:64px;border:1px solid var(--line);border-radius:16px;background:var(--raised);font-weight:700;font-size:1rem;display:flex;align-items:center;justify-content:center;gap:8px;touch-action:none;padding:0 10px}
+.ctrls svg{width:26px;height:26px;fill:currentColor;flex:none}
+.ctrls button.on{background:var(--soft)}
+#levelBtn{display:none;grid-column:1/-1}
+.touch .stage{grid-template:"view" minmax(0,1fr) "ctl" auto/minmax(0,1fr)}
+.touch .ctrls{display:grid}
+.tilt #leftBtn,.tilt #rightBtn{display:none}
+.tilt #levelBtn{display:flex}
+@media (orientation:landscape) and (max-height:560px) and (min-width:600px){
+  .touch .stage{grid-template:"l view r" minmax(0,1fr)/96px minmax(0,1fr) 96px;padding:8px;gap:8px}
+  .touch .ctrls{display:contents}
+  #leftBtn{grid-area:l}#rightBtn,#levelBtn{grid-area:r}
+  .ctrls button{flex-direction:column;gap:2px;font-size:.9rem}
+}
+@media (max-width:480px){.stage{padding:8px 6px;gap:8px}}
+@media (max-height:420px){.bar{min-height:46px;padding-top:1px;padding-bottom:1px}}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+.mode{min-height:56px;border-radius:12px;border:1px solid var(--line);background:var(--raised);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 6px;line-height:1.15}
+.mode b{font-size:1rem}
+.mode span{font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.mode:hover{border-color:var(--muted)}
+.mode.last{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.mode.last span{color:inherit;opacity:.85}
+.hint{font-size:.85rem}
+.panel .lead{max-width:36ch}
+.ctl{display:flex;flex-direction:column;gap:6px;align-items:center;width:100%;padding:8px;border-radius:12px;background:var(--sunken)}
+.ctl .row{gap:6px}
+.ctl .btn{min-height:44px;padding:0 12px;font-size:.9rem}
+.ctl p{font-size:.85rem}
+.tiltOnly{display:none!important}
+.canTilt .tiltOnly{display:inline-flex!important}
+.btn[aria-pressed=true]{background:var(--soft);border-color:var(--accent)}
+@media (max-height:420px){.panel{padding:10px 14px;gap:7px}.panel .lead,.panel .hint{display:none}.mode{min-height:48px}}
+@media (max-height:560px) and (orientation:portrait){.panel .lead{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="bar">
+<h1 class="title">Teacup Waiter</h1>
+<div class="stats">
+<div class="stat"><b id="score">0</b><span>Score</span></div>
+<div class="stat"><b id="items">0</b><span>Items</span></div>
+<div class="stat"><b id="best">0</b><span>Best</span></div>
+</div>
+<div class="tools">
+<button class="icon" id="pauseBtn" type="button" aria-label="Pause" aria-pressed="false" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path class="w" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/><path class="x" d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button>
+<button class="icon" id="helpBtn" type="button" aria-label="How to play" aria-haspopup="dialog">?</button>
+<button class="icon" id="muteBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+</div>
+</header>
+<main class="stage" id="stage">
+<div class="view" id="view"><canvas id="cv" role="img" aria-label="Teacup Waiter: Percy the penguin waiter balancing a tall stack of teacups, saucers and cakes on a tray in a cosy café"></canvas></div>
+<div class="ctrls" id="ctrls">
+<button type="button" id="leftBtn" aria-label="Move left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l10-8v16z"/></svg><span aria-hidden="true">Left</span></button>
+<button type="button" id="rightBtn" aria-label="Move right"><span aria-hidden="true">Right</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12L9 20V4z"/></svg></button>
+<button type="button" id="levelBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18v2H3zM11 5h2v4h-2zM11 15h2v4h-2z"/></svg><span>Set level</span></button>
+</div>
+<div class="overlay" id="ov">
+  <div class="panel" id="pStart">
+    <h2>Teacup Waiter</h2>
+    <p class="lead">Percy the penguin is serving tea, and the café keeps piling more onto his tray. Catch each cup, saucer and cake as it drops, and keep the tower from toppling.</p>
+    <div class="modes" id="modes" role="group" aria-label="Choose a mode to start">
+      <button type="button" class="mode" data-mode="classic"><b>Classic</b><span>Best 0</span></button>
+      <button type="button" class="mode" data-mode="calm"><b>Calm</b><span>Best 0</span></button>
+    </div>
+    <div class="ctl">
+      <p class="ctlNote" aria-live="polite">Control: arrow keys or A and D.</p>
+      <div class="row tiltOnly"><button type="button" class="btn tiltToggle" aria-pressed="false">Use touch instead of tilt</button><button type="button" class="btn setLevel">Set level</button></div>
+    </div>
+    <p class="hint" id="startHint">Pick a mode to start.</p>
+  </div>
+  <div class="panel" id="pOver" hidden>
+    <h2 id="overTitle">The tower toppled!</h2>
+    <div class="big" id="overScore">0</div>
+    <p id="overNote">Best 0</p>
+    <div class="row">
+      <button class="btn primary" id="againBtn" type="button">Play again</button>
+      <button class="btn" id="modeBtn" type="button">Change mode</button>
+    </div>
+  </div>
+  <div class="panel" id="pPause" hidden>
+    <h2>Paused</h2>
+    <p>Percy is holding very, very still.</p>
+    <div class="ctl tiltOnly">
+      <p class="ctlNote">Control: tilt.</p>
+      <div class="row"><button type="button" class="btn tiltToggle" aria-pressed="false">Use touch instead of tilt</button><button type="button" class="btn setLevel">Set level</button></div>
+    </div>
+    <button class="btn primary" id="resumeBtn" type="button">Resume</button>
+  </div>
+</div>
+</main>
+</div>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<dialog id="help" aria-labelledby="helpTitle">
+<h2 id="helpTitle" tabindex="-1">How to play Teacup Waiter</h2>
+<p>Percy carries a tray through a busy café, and every few seconds something new drops onto it from above: teacups, saucers, sugar bowls, slices of cake and, later, teapots and wobbly cupcakes. Move Percy so each one lands on top of the stack. A shadow and a dotted line show where it will land.</p>
+<ul>
+<li><b>Tilt:</b> on a phone, tilt it left or right to walk Percy that way. Hold the phone however is comfortable and press <b>Set level</b> to make that the still position.</li>
+<li><b>Keys:</b> <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd>. <kbd>P</kbd> pauses.</li>
+<li><b>Touch or mouse:</b> press and hold the left or right side of the café, drag sideways, or use the Left and Right buttons. Choose <b>Use touch instead of tilt</b> to switch off tilting.</li>
+<li><b>Balance:</b> when the tower leans one way, walk under it, the way you would balance a broom on your hand. The lean meter at the top turns red just before it goes.</li>
+<li>Off-centre landings leave the stack lopsided, so try to catch things in the middle. Look out for gusts when the door blows open, and for Marmalade the café cat brushing past Percy's feet.</li>
+</ul>
+<p>Your score grows every second by the number of things on the tray. <b>Classic</b> is endless and gets busier. <b>Calm</b> drops things more slowly and lets the tower lean further. Your best score for each mode is saved on this device.</p>
+<p style="text-align:right;margin-top:14px"><button class="btn primary" id="helpClose" type="button">Got it</button></p>
+</dialog>
+<script>
+'use strict';
+const G = (() => {
+  const SLUG = document.documentElement.dataset.slug;
+  const SL = window.SL;
+  const $ = (s) => document.querySelector(s);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(SLUG + ':' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(SLUG + ':' + k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
+  };
+  const rmq = matchMedia('(prefers-reduced-motion: reduce)');
+  const live = $('#live'); let liveT = 0;
+  function say(msg) { clearTimeout(liveT); live.textContent = ''; liveT = setTimeout(() => { live.textContent = msg; }, 50); }
+
+  // Sound: Web Audio only, created after the first user gesture.
+  let ac = null, muted = !!store.get('muted', false);
+  const muteBtn = $('#muteBtn');
+  function unlock() {
+    if (ac) { if (ac.state === 'suspended' && !paused()) ac.resume().catch(() => {}); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try { ac = new AC(); } catch (e) { ac = null; }
+  }
+  addEventListener('pointerdown', unlock, true);
+  addEventListener('keydown', e => { if (e.key !== 'Escape') unlock(); }, true);
+  function tone(freq, dur, type, vol, delay, to) {
+    if (muted || !ac || paused()) return;
+    try {
+      const t = ac.currentTime + (delay || 0), d = dur || 0.12;
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t); o.stop(t + d + 0.03);
+    } catch (e) { /* ignore audio errors */ }
+  }
+  function renderMute() {
+    muteBtn.setAttribute('aria-pressed', String(muted));
+    muteBtn.setAttribute('aria-label', 'Mute sound');
+    muteBtn.title = muted ? 'Sound off' : 'Sound on';
+  }
+  muteBtn.addEventListener('click', () => { muted = !muted; store.set('muted', muted); renderMute(); say(muted ? 'Sound off' : 'Sound on'); });
+  renderMute();
+
+  // Pausing: portal shim, hidden tab, help dialog.
+  const reasons = new Set(), onP = [], onR = [];
+  function paused() { return reasons.size > 0; }
+  function pause(r) { const was = paused(); reasons.add(r); if (!was) onP.forEach(f => f(r)); }
+  function resume(r) { const was = paused(); reasons.delete(r); if (was && !paused()) onR.forEach(f => f(r)); }
+  if (SL) { try { SL.onPause(() => pause('portal')); SL.onResume(() => resume('portal')); } catch (e) { /* no shim */ } }
+  addEventListener('sl:pause', () => pause('portal'));
+  addEventListener('sl:resume', () => resume('portal'));
+  document.addEventListener('visibilitychange', () => { document.hidden ? pause('hidden') : resume('hidden'); });
+
+  const help = $('#help'), helpBtn = $('#helpBtn');
+  function openHelp() {
+    if (help.open) return;
+    if (typeof help.showModal === 'function') help.showModal(); else help.setAttribute('open', '');
+    help.scrollTop = 0; $('#helpTitle').focus();
+    pause('help');
+  }
+  helpBtn.addEventListener('click', openHelp);
+  $('#helpClose').addEventListener('click', () => { help.close ? help.close() : help.removeAttribute('open'); });
+  help.addEventListener('close', () => { resume('help'); helpBtn.focus(); });
+
+  function onKey(fn, up) {
+    addEventListener('keydown', e => {
+      if (help.open || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      const onCtl = !!(t && t.closest && t.closest('button,select,input,a'));
+      if (onCtl && (e.key === ' ' || e.key === 'Enter')) return;
+      fn(e);
+    });
+    addEventListener('keyup', up);
+  }
+  let readied = false;
+  function ready() { if (readied) return; readied = true; try { if (SL && SL.ready) SL.ready(); } catch (e) { /* ignore */ } }
+  return { $, store, say, tone, onKey, ready, onPause: f => onP.push(f), onResume: f => onR.push(f), paused, get reduced() { return rmq.matches; } };
+})();
+
+
+// ---- Teacup Waiter ----
+(() => {
+  const DEBUG = /[?&]debug\b/.test(location.search);
+  const DT = 1 / 120, SUB = 2, TRAY_Y = -158, TRAY_W = 156, XMAX = 380, KV = 9, KIMP = 0.25, FALL_G = 120, FALL_H = 340;
+  // w: width, bw/tw: bottom and top contact widths, h: height, m: mass, cm: centre of mass as a share of the height.
+  const ITEMS = {
+    cup: { name: 'teacup', w: 48, bw: 24, tw: 40, h: 30, m: 1, cm: 0.5 },
+    saucer: { name: 'saucer', w: 64, bw: 38, tw: 58, h: 9, m: 0.6, cm: 0.5 },
+    sugar: { name: 'sugar bowl', w: 46, bw: 28, tw: 30, h: 36, m: 1.1, cm: 0.45 },
+    cake: { name: 'slice of cake', w: 58, bw: 50, tw: 46, h: 36, m: 1.3, cm: 0.45 },
+    jug: { name: 'milk jug', w: 44, bw: 28, tw: 24, h: 40, m: 1, cm: 0.45 },
+    teapot: { name: 'teapot', w: 76, bw: 42, tw: 26, h: 52, m: 2.2, cm: 0.42 },
+    cupcake: { name: 'cupcake', w: 42, bw: 28, tw: 20, h: 40, m: 0.8, cm: 0.4 },
+    espresso: { name: 'espresso cup', w: 34, bw: 18, tw: 28, h: 22, m: 0.6, cm: 0.5 }
+  };
+  // [item, weight, from item count]
+  const POOL = [['cup', 4, 0], ['saucer', 3, 0], ['sugar', 2, 3], ['cake', 2, 4], ['jug', 1.5, 7], ['teapot', 1.2, 9], ['cupcake', 1.2, 12], ['espresso', 1.2, 12]];
+  const MODES = {
+    classic: { name: 'Classic', g: 520, phiMax: 0.42, slip: 0.36, jolt: 0.6, k0: 7, kc: 9, grip: 2.2, care: 0.8, zeta: 0.55, zi: 0.12, vmax: 320, amax: 330,
+      int0: 4.4, intK: 0.05, intMin: 2.8, range0: 45, rangeK: 5, rangeMax: 150, seatK: 0.3, ev0: 24, evA: 11, evB: 18, gust: 1.5, cat: 65 },
+    calm: { name: 'Calm', g: 400, phiMax: 0.6, slip: 0.5, jolt: 0.45, k0: 7.5, kc: 10, grip: 2.8, care: 0.7, zeta: 0.6, zi: 0.16, vmax: 290, amax: 280,
+      int0: 6.2, intK: 0.04, intMin: 4.4, range0: 35, rangeK: 3, rangeMax: 100, seatK: 0.22, ev0: 30, evA: 18, evB: 28, gust: 0.9, cat: 35 }
+  };
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+  // ---------- Pure simulation (also driven by the debug hook) ----------
+  // Each item is a hinged segment sitting on the one below: phi is its angle relative to that item
+  // (radians, + leans right), seat its sideways offset on the item below. Tray-local coordinates, y up.
+  function newSim(modeKey, seed) {
+    const M = MODES[modeKey];
+    return { mode: modeKey, M, R: rng(seed), t: 0, x: 0, v: 0, a: 0, items: [], fall: null, nextDrop: 1, score: 0, caught: 0, missed: 0,
+      nextEv: M.ev0, gust: null, cat: null, wind: 0, tip: 0, tipG: 0, over: false, toppleAt: -1, debris: [], ev: 0, maxLean: 0, lean: 0, G: { bx: [], by: [], th: [], cx: [], cy: [], tx: [], ty: [], al: [] } };
+  }
+  function geom(S) {
+    const G = S.G, its = S.items;
+    let th = 0, px = 0, py = 0;
+    for (let i = 0; i < its.length; i++) {
+      const it = its[i], T = ITEMS[it.k], pc = Math.cos(th), ps = Math.sin(th);
+      const bx = px + pc * it.seat, by = py - ps * it.seat;
+      th += it.phi;
+      const s = Math.sin(th), c = Math.cos(th);
+      G.bx[i] = bx; G.by[i] = by; G.th[i] = th;
+      G.cx[i] = bx + s * T.h * T.cm; G.cy[i] = by + c * T.h * T.cm;
+      px = G.tx[i] = bx + s * T.h; py = G.ty[i] = by + c * T.h;
+    }
+    G.n = its.length;
+    return G;
+  }
+  // Rigid-stack properties about the tray contact, for the upright stack (cached per item count).
+  function rigid(S) {
+    const its = S.items, n = its.length;
+    if (S.rig && S.rig.n === n) return S.rig;
+    let M = 0, X = 0, Y = 0, Q = 0, Io = 0, Hh = 0, Hy = 0, x = 0, y = 0;
+    const yb = [], ell = [], w2 = [];
+    for (let i = 0; i < n; i++) {
+      const T = ITEMS[its[i].k]; if (i) x += its[i].seat;
+      yb[i] = y; const cx0 = x, cy0 = y + T.h * T.cm;
+      M += T.m; X += T.m * cx0; Y += T.m * cy0; Q += T.m * (cx0 * cx0 + cy0 * cy0); Io += T.m * T.h * T.h / 12; Hh += T.h; Hy += T.h * cy0;
+      y += T.h;
+    }
+    // wobble joints: each item and everything above it rocks on the item below
+    for (let i = 1; i < n; i++) {
+      let m = 0, my = 0; for (let j = i; j < n; j++) { const T = ITEMS[its[j].k]; m += T.m; my += T.m * (yb[j] + T.h * T.cm - yb[i]); }
+      ell[i] = Math.max(8, my / m);
+      const contact = Math.min(ITEMS[its[i].k].bw, ITEMS[its[i - 1].k].tw) / 2;
+      w2[i] = Math.max(S.M.g * (S.M.kc * contact / ell[i] - 1) / ell[i], 30);
+    }
+    const T0 = ITEMS[its[0].k];
+    S.rig = { n, M, Xo: X / M, Hc: Y / M, I: Q + Io + 1, Hh, Hw: Hy / Hh, yb, ell, w2, c0: Math.max(T0.bw / 2, 18) };
+    return S.rig;
+  }
+  function joints(S, a, dt) {
+    const its = S.items, n = its.length, P = S.M;
+    if (!n) return;
+    const R = rigid(S), g = P.g, W = S.wind, b = its[0];
+    const sn = Math.sin(b.phi), cs = Math.cos(b.phi);
+    // The tray holds the stack like a stiff hinge until the push needs more than the base can give
+    // (the centre of mass passing the edge of the bottom item); then it tips like an inverted pendulum.
+    const k0 = g * R.M * (1.5 * R.Hc + P.k0 * R.c0), c0 = 2 * P.zeta * Math.sqrt(g * R.M * P.k0 * R.c0 * R.I), hold = g * R.M * R.c0 * P.grip;
+    const push = g * R.M * (R.Hc * sn + R.Xo * cs) - a * R.M * (R.Hc * cs - R.Xo * sn) + W * R.Hh * R.Hw * cs;
+    const tau = push - clamp(k0 * b.phi, -hold, hold) - c0 * b.om;
+    const al = tau / R.I;
+    b.om += al * dt; b.phi += b.om * dt;
+    S.tip = push / hold; S.tipG = (push + a * R.M * (R.Hc * cs - R.Xo * sn)) / hold;
+    let lean = Math.max(Math.abs(b.phi) / P.phiMax, Math.min(1, Math.abs(S.tip)) * 0.85);
+    for (let i = 1; i < n; i++) {
+      const it = its[i], L = R.ell[i], w2 = R.w2[i], w = Math.sqrt(Math.max(w2, 1));
+      const drive = -(a * cs + al * R.yb[i]) / L * P.jolt + W * ITEMS[it.k].h / (ITEMS[it.k].m * L) * 0.5;
+      const acc = -w2 * it.phi - 2 * P.zi * w * it.om + drive;
+      it.om += acc * dt; it.phi += it.om * dt;
+      const l = Math.abs(it.phi) / P.slip; if (l > lean) lean = l;
+    }
+    for (const it of its) if (!Number.isFinite(it.phi) || !Number.isFinite(it.om)) { it.phi = 0; it.om = 0; }
+    S.lean = lean;
+  }
+  function pickItem(S) {
+    const n = S.items.length; let sum = 0; const opts = [];
+    for (const [k, w, from] of POOL) if (n >= from) { sum += w; opts.push([k, sum]); }
+    const r = S.R() * sum; for (const [k, s] of opts) if (r < s) return k;
+    return 'cup';
+  }
+  function topInfo(S) {
+    const n = S.items.length;
+    if (!n) return { x: 0, y: 0, w: TRAY_W, th: 0 };
+    const G = geom(S);
+    return { x: G.tx[n - 1], y: G.ty[n - 1], w: ITEMS[S.items[n - 1].k].tw, th: G.th[n - 1] };
+  }
+  function topple(S, i) {
+    const G = geom(S);
+    for (let j = i; j < S.items.length; j++) {
+      const it = S.items[j], T = ITEMS[it.k], h = G.cy[j] - G.by[i];
+      let w = 0; for (let q = i; q <= j; q++) w += S.items[q].om;
+      S.debris.push({ k: it.k, x: S.x + G.cx[j], y: TRAY_Y - G.cy[j], vx: S.v + w * h * 0.8 + (S.R() - 0.5) * 60, vy: -40 - S.R() * 80, th: G.th[j], om: w * 1.5 + (G.th[j] >= 0 ? 1 : -1) * (2 + S.R() * 3), broken: false });
+    }
+    S.items.length = i;
+    S.over = true; S.toppleAt = S.t; S.ev |= 8;
+  }
+  function interval(S) { const P = S.M; return Math.max(P.intMin, P.int0 - P.intK * S.items.length); }
+  function simStep(S, u, dt) {
+    S.ev = 0;
+    const P = S.M;
+    S.t += dt;
+    if (!S.over) {
+      u = clamp(Number.isFinite(u) ? u : 0, -1, 1);
+      let vt = u * P.vmax;
+      // Percy walks carefully: he never jerks the tray harder than the stack on it can take.
+      const n0 = S.items.length, amax = n0 ? Math.min(P.amax, P.care * P.g * rigid(S).c0 * P.grip / rigid(S).Hc) : P.amax;
+      const room = XMAX - Math.abs(S.x), vAllow = Math.sqrt(2 * amax * 0.6 * Math.max(0, room));
+      if (S.x * vt > 0 && Math.abs(vt) > vAllow) vt = Math.sign(vt) * vAllow;
+      let a = clamp((vt - S.v) * KV, -amax, amax);
+      // the café cat brushes past Percy's feet
+      if (S.cat) {
+        const C = S.cat; C.x += C.dir * 170 * dt;
+        if (!C.hit && Math.abs(C.x - S.x) < 22) { C.hit = true; C.push = 0.25; S.ev |= 16; }
+        if (C.push > 0) { C.push -= dt; a += C.dir * P.cat / 0.25; }
+        if (Math.abs(C.x) > 560 && !(C.push > 0)) S.cat = null;
+      }
+      S.v += a * dt; S.x += S.v * dt;
+      if (Math.abs(S.x) > XMAX) { S.x = Math.sign(S.x) * XMAX; if (S.x * S.v > 0) S.v = 0; }
+      S.a = a;
+      // gusts through the café door
+      if (S.gust) {
+        const Gs = S.gust, k = (S.t - Gs.t0) / Gs.dur;
+        S.wind = k > 0 && k < 1 ? Gs.dir * P.gust * Math.sin(Math.PI * k) : 0;
+        if (k >= 1.4) { S.gust = null; S.wind = 0; }
+      }
+      for (let i = 0; i < SUB; i++) joints(S, a, dt / SUB);
+      for (let i = 0; i < S.items.length; i++) if (Math.abs(S.items[i].phi) > (i ? P.slip : P.phiMax)) { topple(S, i); break; }
+      S.maxLean = Math.max(S.maxLean, S.lean);
+      if (!S.over) S.score += S.items.length * dt;
+      // events
+      if (S.t >= S.nextEv) {
+        S.nextEv = S.t + P.evA + S.R() * (P.evB - P.evA);
+        if (S.R() < 0.55) { S.gust = { t0: S.t + 1, dur: 2.2, dir: S.R() < 0.5 ? 1 : -1 }; S.ev |= 32; }
+        else { const dir = S.R() < 0.5 ? 1 : -1; S.cat = { x: -dir * 540, dir, hit: false }; S.ev |= 64; }
+      }
+      // falling items
+      if (!S.fall && S.t >= S.nextDrop) {
+        // spread the drops, but only as far as Percy could walk with this stack without tipping it
+        const top = topInfo(S), n = S.items.length, R = n ? rigid(S) : null;
+        const reach = n ? 12 + 0.4 * P.g * R.c0 * P.grip / R.Hc : P.rangeMax, range = Math.min(P.rangeMax, P.range0 + P.rangeK * n, reach);
+        const off = n ? (S.R() < 0.5 ? -1 : 1) * (0.45 + 0.55 * S.R()) * range : 0;
+        const x = clamp(S.x * 0.85 + top.x + off, -XMAX + 40, XMAX - 40);
+        S.fall = { k: pickItem(S), x, y: top.y + FALL_H, vy: 70, missed: false, spin: 0 };
+      }
+      const F = S.fall;
+      if (F) {
+        F.vy += (F.missed ? 900 : FALL_G) * dt; F.y -= F.vy * dt;
+        const T = ITEMS[F.k];
+        if (!F.missed) {
+          const top = topInfo(S);
+          if (F.y <= top.y) {
+            const d = F.x - (S.x + top.x), reach = top.w / 2 + T.w * 0.3;
+            if (Math.abs(d) <= reach) land(S, F, d, top);
+            else { F.missed = true; S.missed++; S.ev |= 2; }
+          }
+        } else {
+          F.spin += dt * 4;
+          if (TRAY_Y - F.y >= -T.h / 2) { S.debris.push({ k: F.k, x: F.x, y: -2, vx: 0, vy: 0, th: F.spin, om: 0, broken: true, at: S.t }); S.ev |= 4; S.fall = null; S.nextDrop = S.t + interval(S) * 0.7; }
+        }
+      }
+    }
+    // debris from a topple
+    for (const D of S.debris) {
+      if (D.broken) continue;
+      D.vy += 1400 * dt; D.x += D.vx * dt; D.y += D.vy * dt; D.th += D.om * dt;
+      if (D.y >= -ITEMS[D.k].h * 0.4) { D.broken = true; D.at = S.t; D.y = -2; S.ev |= 4; }
+    }
+    return S;
+  }
+  function land(S, F, d, top) {
+    const T = ITEMS[F.k], n = S.items.length, P = S.M;
+    const lim = n ? top.w * 0.2 : TRAY_W * 0.38;
+    const seat = clamp(d * (n ? P.seatK : 1), -lim, lim);
+    S.items.push({ k: F.k, phi: n ? -top.th * 0.15 : 0, om: 0, seat });
+    S.fall = null; S.caught++; S.nextDrop = S.t + interval(S); S.ev |= 1;
+    // the landing knocks the stack a little, more if it was off-centre
+    const G = geom(S), m = n + 1, its = S.items;
+    let I = 0; const xl = G.cx[n];
+    for (let j = 0; j < m; j++) { const q = ITEMS[its[j].k]; I += q.m * (G.cy[j] * G.cy[j] + 100); }
+    its[0].om += KIMP * T.m * F.vy * (xl - G.bx[0]) / I;
+    if (n) its[n].om += KIMP * 0.5 * F.vy * seat / (T.h * T.h);
+  }
+
+  // ---------- Game state ----------
+  const cv = G.$('#cv'), cx = cv.getContext('2d'), view = G.$('#view'), root = document.documentElement;
+  const ov = G.$('#ov'), pStart = G.$('#pStart'), pOver = G.$('#pOver'), pPause = G.$('#pPause'), pauseBtn = G.$('#pauseBtn');
+  const scoreEl = G.$('#score'), itemsEl = G.$('#items'), bestEl = G.$('#best');
+  let modeKey = G.store.get('mode', 'classic'); if (!MODES[modeKey]) modeKey = 'classic';
+  const bestOf = m => +G.store.get('best:' + m, 0) || 0;
+  let S = newSim(modeKey, 1), state = 'menu', manual = false, seedFix = null, timeScale = 1, overAt = 0, lastItems = 0, lastScore = -1, wasOver = false;
+
+  // ---------- Controls: tilt, keys, touch ----------
+  const ctl = { avail: false, granted: false, blocked: false, raw: null, neutral: null, preferTouch: !!G.store.get('touch', false), denied: '', last: 'keys', u: 0, du: 0 };
+  const TILT_DEG = 16, DEAD = 1.2;
+  const keys = { L: new Set(), R: new Set() }, btn = { L: false, R: false }, ptr = { id: null, x0: 0, x: 0, side: 0, moved: false };
+  const dbgIn = { u: 0 };
+  function tiltAngle(e) {
+    // Left-right tilt is gamma when the screen is upright and beta when it is sideways.
+    let ang = 0;
+    try { ang = screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : (+window.orientation || 0); } catch (err) { ang = 0; }
+    const land = innerWidth > innerHeight;
+    if (!land) return ang === 180 ? -e.gamma : e.gamma;
+    return ang === 270 || ang === -90 ? -e.beta : e.beta;
+  }
+  function onTilt(e) {
+    if (ctl.blocked || (e.gamma == null && e.beta == null)) return;
+    const a = tiltAngle(e);
+    if (typeof a !== 'number' || !Number.isFinite(a)) return;
+    ctl.raw = a;
+    if (!ctl.avail) { ctl.avail = true; root.classList.add('canTilt'); if (ctl.neutral == null) ctl.neutral = a; syncCtl(); }
+  }
+  let listening = false;
+  function listenTilt() { if (listening) return; listening = true; try { addEventListener('deviceorientation', onTilt); } catch (e) { /* no sensors */ } }
+  function askTilt() {
+    // Called straight from the Start button's click, so iOS can show its permission prompt.
+    const DOE = window.DeviceOrientationEvent;
+    if (!DOE || ctl.preferTouch || ctl.avail) return; // already getting readings: nothing to ask
+    if (typeof DOE.requestPermission === 'function') {
+      if (ctl.granted) return;
+      let p;
+      try { p = DOE.requestPermission(); } catch (e) { tiltDenied(); return; }
+      Promise.resolve(p).then(r => { if (r === 'granted') { ctl.granted = true; listenTilt(); syncCtl(); } else tiltDenied(); }, () => tiltDenied());
+    } else listenTilt();
+  }
+  function tiltDenied() {
+    if (ctl.avail) return;
+    ctl.denied = 'Tilt is not available, so touch and keys are on.'; ctl.blocked = true; ctl.raw = null;
+    syncCtl(); G.say(ctl.denied);
+  }
+  const tiltOn = () => ctl.avail && !ctl.preferTouch && ctl.raw != null;
+  function setLevel() { if (ctl.raw == null) return; ctl.neutral = ctl.raw; G.say('Level set. Hold the phone like this to keep Percy still.'); G.tone(880, 0.08, 'sine', 0.05); syncCtl(); }
+  function syncCtl() {
+    const t = tiltOn();
+    root.classList.toggle('tilt', t);
+    let note;
+    if (t) note = 'Control: tilt your phone. Hold it how you like and press Set level.';
+    else if (root.classList.contains('touch')) note = (ctl.denied && !ctl.preferTouch ? ctl.denied + ' ' : '') + 'Control: touch. Hold the left or right side, or drag.';
+    else note = 'Control: arrow keys or A and D, or hold the mouse on either side.';
+    for (const el of document.querySelectorAll('.ctlNote')) el.textContent = note;
+    for (const b of document.querySelectorAll('.tiltToggle')) b.setAttribute('aria-pressed', String(ctl.preferTouch));
+    for (const b of document.querySelectorAll('.setLevel')) b.disabled = !t;
+  }
+  function digitalU() {
+    let t = (keys.R.size || btn.R ? 1 : 0) - (keys.L.size || btn.L ? 1 : 0);
+    if (ptr.id != null) t = ptr.moved ? clamp((ptr.x - ptr.x0) / 70, -1, 1) : ptr.side;
+    return t;
+  }
+  function inputU(dt) {
+    if (manual) return dbgIn.u;
+    const t = digitalU(), active = t !== 0 || keys.L.size || keys.R.size || btn.L || btn.R || ptr.id != null;
+    ctl.du += (t - ctl.du) * Math.min(1, dt * 12);
+    if (active) { ctl.last = ptr.id != null || btn.L || btn.R ? 'touch' : 'keys'; return ctl.du; }
+    if (tiltOn()) {
+      ctl.last = 'tilt';
+      let d = ctl.raw - (ctl.neutral == null ? 0 : ctl.neutral);
+      d = Math.abs(d) < DEAD ? 0 : d - Math.sign(d) * DEAD;
+      return clamp(d / TILT_DEG, -1, 1);
+    }
+    return ctl.du;
+  }
+
+  // ---------- Run lifecycle ----------
+  function start(m) {
+    if (m && MODES[m]) { modeKey = m; G.store.set('mode', m); }
+    S = newSim(modeKey, seedFix != null ? seedFix : (Math.random() * 4294967296) >>> 0);
+    state = 'run'; wasOver = false; lastItems = 0; lastScore = -1; parts = []; camH = 560;
+    if (tiltOn()) ctl.neutral = ctl.raw;
+    ov.hidden = true; pauseBtn.disabled = false; setPauseBtn();
+    if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur();
+    bestEl.textContent = bestOf(modeKey); renderStats();
+    G.say(MODES[modeKey].name + '. Here comes the first teacup.');
+    acc = 0; lastTs = 0; loop();
+  }
+  function renderStats() {
+    const sc = Math.floor(S.score);
+    if (sc !== lastScore) { lastScore = sc; scoreEl.textContent = sc; }
+    itemsEl.textContent = S.items.length;
+  }
+  function stepOnce() {
+    const u = inputU(DT);
+    ctl.u = u;
+    simStep(S, u, DT);
+    const e = S.ev;
+    if (e & 1) {
+      const it = S.items[S.items.length - 1], heavy = ITEMS[it.k].m > 1.5;
+      G.tone(heavy ? 520 : 1500 + Math.random() * 500, 0.09, 'sine', 0.06); G.tone(heavy ? 260 : 2400, 0.05, 'triangle', 0.03, 0.03);
+      const n = S.items.length;
+      if (n % 5 === 0) { G.tone(784, 0.15, 'triangle', 0.05, 0.05); G.tone(1175, 0.2, 'triangle', 0.05, 0.15); G.say(n + ' things on the tray!'); }
+      sparkleAt(S.x + topInfo(S).x, TRAY_Y - topInfo(S).y);
+    }
+    if (e & 2) { G.tone(420, 0.18, 'sine', 0.05, 0, 260); G.say('Missed! The ' + ITEMS[S.fall.k].name + ' is falling.'); }
+    if (e & 4) crashFx();
+    if (e & 8) { G.tone(300, 0.35, 'sawtooth', 0.05, 0, 120); G.say('Oh no, the tower is toppling!'); }
+    if (e & 16) { G.tone(700, 0.12, 'sine', 0.05, 0, 520); G.tone(560, 0.2, 'sine', 0.05, 0.12, 820); G.say('Marmalade the cat brushed past!'); }
+    if (e & 32) { G.say('The door is blowing open, a gust is coming!'); G.tone(180, 0.6, 'sawtooth', 0.025, 0.4, 90); }
+    if (e & 64) G.say('Here comes Marmalade the cat.');
+    if (S.lean > 0.7 && !S.over && Math.random() < DT * 3) G.tone(140 + Math.random() * 40, 0.12, 'triangle', 0.03);
+    if (S.items.length !== lastItems) { lastItems = S.items.length; itemsEl.textContent = lastItems; }
+    if (S.over && !wasOver) { wasOver = true; }
+    if (S.over && S.t - S.toppleAt > 1.8 && state === 'run') gameOver();
+  }
+  function gameOver() {
+    state = 'over'; overAt = performance.now();
+    const sc = Math.floor(S.score), prev = bestOf(modeKey);
+    let msg = 'Best ' + Math.max(prev, sc) + ' on ' + MODES[modeKey].name;
+    if (sc > prev) { G.store.set('best:' + modeKey, sc); msg = 'New best on ' + MODES[modeKey].name + '!'; bestEl.textContent = sc; }
+    G.$('#overScore').textContent = sc;
+    G.$('#overNote').textContent = msg + ' · ' + S.caught + ' caught in ' + Math.round(S.t) + ' s';
+    pauseBtn.disabled = true; setPauseBtn();
+    showPanel(pOver); renderModes();
+    G.$('#againBtn').focus({ preventScroll: true });
+    G.say('The tower toppled. Score ' + sc + '. ' + msg);
+  }
+  function showPanel(p) { for (const q of [pStart, pOver, pPause]) q.hidden = q !== p; ov.hidden = false; }
+  function pauseGame() { if (state !== 'run') return; state = 'paused'; setPauseBtn(); showPanel(pPause); G.say('Paused'); clearInputs(); }
+  function resumeGame() { if (state !== 'paused' || G.paused()) return; state = 'run'; ov.hidden = true; setPauseBtn(); lastTs = 0; loop(); G.say('Resumed'); }
+  function setPauseBtn() { const p = state === 'paused'; pauseBtn.setAttribute('aria-pressed', String(p)); pauseBtn.setAttribute('aria-label', p ? 'Resume' : 'Pause'); }
+  function clearInputs() { keys.L.clear(); keys.R.clear(); btn.L = btn.R = false; ptr.id = null; renderBtns(); }
+  function renderModes() {
+    for (const b of G.$('#modes').children) {
+      const k = b.dataset.mode, last = k === modeKey;
+      b.classList.toggle('last', last);
+      b.lastElementChild.textContent = 'Best ' + bestOf(k);
+      b.setAttribute('aria-label', MODES[k].name + ', best ' + bestOf(k) + (last ? ', last played' : ''));
+    }
+    G.$('#startHint').textContent = 'Classic gets busier and busier; Calm is slower and more forgiving. Enter starts ' + MODES[modeKey].name + '.';
+  }
+
+  // ---------- Loop ----------
+  let raf = 0, acc = 0, lastTs = 0, rt = 0;
+  function loop() { if (!raf) raf = requestAnimationFrame(frame); }
+  function frame(ts) {
+    raf = 0;
+    const dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.1) : 0; lastTs = ts; rt += dt;
+    if (state === 'run' && !manual && !G.paused()) {
+      acc += dt * timeScale; let n = 0;
+      while (acc >= DT && state === 'run' && n++ < 480) { acc -= DT; stepOnce(); }
+      renderStats();
+    }
+    updateParts(dt);
+    draw(dt);
+    if (state !== 'paused' && !G.paused()) loop(); else lastTs = 0;
+  }
+
+  // ---------- Particles (visual only) ----------
+  let parts = [];
+  function sparkleAt(x, y) { const n = G.reduced ? 3 : 8; for (let i = 0; i < n; i++) { const a = Math.random() * 7, sp = 40 + Math.random() * 60; parts.push({ k: 'star', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, life: 0.6, age: 0, r: 3 }); } }
+  function crashFx() {
+    G.tone(1800 + Math.random() * 800, 0.08, 'square', 0.03); G.tone(900 + Math.random() * 300, 0.12, 'triangle', 0.05, 0.02); G.tone(2600 + Math.random() * 900, 0.06, 'square', 0.02, 0.05); G.tone(120, 0.15, 'triangle', 0.06);
+    for (const D of S.debris) if (D.broken && !D.fx) {
+      D.fx = true;
+      const T = ITEMS[D.k], n = G.reduced ? 5 : 14, food = D.k === 'cake' || D.k === 'cupcake';
+      for (let i = 0; i < n; i++) {
+        const a = -Math.PI * (0.1 + Math.random() * 0.8), sp = (G.reduced ? 60 : 120) + Math.random() * 180;
+        parts.push({ k: 'shard', x: D.x + (Math.random() - 0.5) * T.w * 0.6, y: -6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 2.5, age: 0, r: 3 + Math.random() * 4, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 16, col: PORC[D.k] });
+      }
+      for (let i = 0; i < (G.reduced ? 6 : food ? 26 : 12); i++) {
+        const a = -Math.PI * Math.random(), sp = 50 + Math.random() * 150;
+        parts.push({ k: 'crumb', x: D.x, y: -8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 2.4, age: 0, r: 1.2 + Math.random() * 2, col: food ? (Math.random() < 0.5 ? '#E8B86A' : '#FFE9F0') : '#E9D8C0' });
+      }
+      if (D.k === 'cup' || D.k === 'teapot' || D.k === 'espresso' || D.k === 'jug') for (let i = 0; i < (G.reduced ? 3 : 8); i++) parts.push({ k: 'drop', x: D.x, y: -6, vx: (Math.random() - 0.5) * 220, vy: -80 - Math.random() * 160, life: 1.2, age: 0, r: 2 + Math.random() * 2, col: D.k === 'jug' ? '#FFFDF5' : '#A0612F' });
+    }
+  }
+  function updateParts(dt) {
+    for (const q of parts) {
+      q.age += dt; q.x += q.vx * dt; q.y += q.vy * dt;
+      if (q.k === 'shard' || q.k === 'crumb' || q.k === 'drop') {
+        q.vy += 900 * dt;
+        if (q.y > -1 && q.vy > 0) { q.y = -1; q.vy *= -0.25; q.vx *= 0.5; if (q.vr) q.vr *= 0.4; }
+        if (q.rot != null) q.rot += q.vr * dt;
+      } else if (q.k === 'star') { q.vy += 80 * dt; }
+      else if (q.k === 'leaf') { q.vy = Math.sin(rt * 4 + q.r) * 30; q.rot += dt * 5; }
+    }
+    parts = parts.filter(q => q.age < q.life);
+    if (S.wind && !G.reduced && Math.random() < dt * 14 * Math.abs(S.wind) / 2) {
+      const d = Math.sign(S.wind);
+      parts.push({ k: 'leaf', x: camX - d * (halfW + 20), y: TRAY_Y - 40 - Math.random() * (camH - 220), vx: d * (300 + Math.random() * 200), vy: 0, life: (halfW * 2 + 60) / 380, age: 0, r: Math.random() * 6, rot: 0, col: Math.random() < 0.5 ? '#D98A3D' : '#B5532F' });
+    }
+  }
+
+  // ---------- Layout and camera ----------
+  let cw = 0, ch = 0, dpr = 1, s = 1, camX = 0, camH = 560, halfW = 300, topY = -560;
+  function resize() {
+    const r = view.getBoundingClientRect();
+    cw = Math.max(1, r.width); ch = Math.max(1, r.height); dpr = Math.min(window.devicePixelRatio || 1, 3);
+    cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+    draw(0);
+  }
+  new ResizeObserver(resize).observe(view);
+  function camera(dt) {
+    const top = S.items.length ? topInfo(S).y : 0, fallTop = S.fall && !S.fall.missed ? S.fall.y + 60 : 0;
+    const need = Math.max(560, -TRAY_Y + Math.max(top + 230, fallTop + 30) + 60);
+    camH = dt ? camH + (need - camH) * Math.min(1, dt * 2) : need;
+    if (state === 'menu') camH = 560;
+    s = Math.min(cw / (cw < ch * 0.8 ? 430 : 600), ch / camH);
+    halfW = cw / s / 2;
+    const want = S.x * 0.6;
+    camX = halfW >= 470 ? 0 : clamp(dt ? camX + (want - camX) * Math.min(1, dt * 3) : want, -470 + halfW, 470 - halfW);
+    topY = -(ch / s - 46);
+  }
+
+  // ---------- Drawing ----------
+  const PORC = { cup: '#FBF7F0', saucer: '#FBF7F0', sugar: '#F7C6D3', cake: '#FBF7F0', jug: '#FFF4DC', teapot: '#F4F7FB', cupcake: '#8FD0E8', espresso: '#B8322E' };
+  function dot(x, y, r) { cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); }
+  function rr(x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
+  function shade(w, base, dark) {
+    const g = cx.createLinearGradient(-w / 2, 0, w / 2, 0);
+    g.addColorStop(0, dark); g.addColorStop(0.3, '#FFFFFF'); g.addColorStop(0.45, base); g.addColorStop(1, dark);
+    return g;
+  }
+  const INK = '#5A3A2A';
+  function steam(x, y, k, t) {
+    if (G.reduced) { cx.strokeStyle = 'rgba(255,255,255,.28)'; cx.lineWidth = 2.5; cx.beginPath(); cx.moveTo(x - 4, y); cx.bezierCurveTo(x - 10, y - 12, x + 4, y - 18, x - 2, y - 30); cx.stroke(); return; }
+    cx.lineCap = 'round';
+    for (let i = 0; i < 2; i++) {
+      const ph = (t * 0.6 + i * 0.5 + k) % 1, a = Math.sin(ph * Math.PI) * 0.38;
+      cx.strokeStyle = 'rgba(255,255,255,' + a + ')'; cx.lineWidth = 3 - ph * 1.5;
+      const ox = (i ? 6 : -6), yy = y - ph * 14;
+      cx.beginPath(); cx.moveTo(x + ox, yy); cx.bezierCurveTo(x + ox - 8, yy - 10, x + ox + 8, yy - 18, x + ox + Math.sin(t * 2 + i) * 4, yy - 30); cx.stroke();
+    }
+  }
+  function flowers(y, w, col, n) {
+    for (let i = 0; i < n; i++) {
+      const x = -w / 2 + (i + 0.5) * w / n;
+      cx.fillStyle = col; for (let p = 0; p < 5; p++) { const a = p * 1.2566; dot(x + Math.cos(a) * 2.6, y + Math.sin(a) * 2.6, 1.7); }
+      cx.fillStyle = '#F3C64B'; dot(x, y, 1.2);
+    }
+  }
+  function drawItem(k, t, top, seed) {
+    const T = ITEMS[k], h = T.h, w = T.w, bw = T.bw, tw = T.tw;
+    cx.lineJoin = 'round'; cx.lineWidth = 1.6; cx.strokeStyle = INK;
+    if (k === 'cup' || k === 'espresso') {
+      const esp = k === 'espresso', body = esp ? '#C8403A' : '#FBF7F0', dk = esp ? '#7A1E1C' : '#CFC3B4';
+      cx.lineWidth = esp ? 3.5 : 4.5; cx.strokeStyle = esp ? '#7A1E1C' : '#D9CCBD'; cx.beginPath(); cx.ellipse(tw / 2 + 1, -h * 0.55, esp ? 6 : 8, esp ? 5 : 7, 0, -1.6, 1.6); cx.stroke();
+      cx.lineWidth = 1.6; cx.strokeStyle = INK;
+      cx.beginPath(); cx.moveTo(-tw / 2 - 2, -h); cx.bezierCurveTo(-tw / 2 - 1, -h * 0.3, -bw / 2 - 5, -2, -bw / 2, 0); cx.lineTo(bw / 2, 0); cx.bezierCurveTo(bw / 2 + 5, -2, tw / 2 + 1, -h * 0.3, tw / 2 + 2, -h); cx.closePath();
+      cx.fillStyle = shade(tw, body, dk); cx.fill(); cx.stroke();
+      if (!esp) { flowers(-h * 0.5, tw * 0.8, '#3F6FB6', 4); cx.strokeStyle = '#D8A93A'; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(-tw / 2 + 1, -h + 4); cx.quadraticCurveTo(0, -h + 6, tw / 2 - 1, -h + 4); cx.stroke(); }
+      else { cx.fillStyle = 'rgba(255,255,255,.85)'; cx.fillRect(-tw / 2 + 3, -h * 0.55, tw - 6, 2); }
+      cx.fillStyle = esp ? '#F6EFE6' : '#EDE3D6'; cx.strokeStyle = INK; cx.lineWidth = 1.4; cx.beginPath(); cx.ellipse(0, -h, tw / 2 + 2, 3.6, 0, 0, 7); cx.fill(); cx.stroke();
+      cx.fillStyle = esp ? '#4A2A16' : '#9A5A2A'; cx.beginPath(); cx.ellipse(0, -h + 0.6, tw / 2 - 1.5, 2.2, 0, 0, 7); cx.fill();
+      if (top) steam(0, -h - 6, seed, t);
+    } else if (k === 'saucer') {
+      cx.beginPath(); cx.moveTo(-tw / 2, -h); cx.quadraticCurveTo(-bw / 2 - 4, -1, -bw / 2, 0); cx.lineTo(bw / 2, 0); cx.quadraticCurveTo(bw / 2 + 4, -1, tw / 2, -h); cx.closePath();
+      cx.fillStyle = shade(tw, '#FBF7F0', '#CFC3B4'); cx.fill(); cx.stroke();
+      cx.fillStyle = '#F4ECE2'; cx.beginPath(); cx.ellipse(0, -h, tw / 2, 4, 0, 0, 7); cx.fill(); cx.stroke();
+      cx.strokeStyle = '#3F6FB6'; cx.lineWidth = 1.2; cx.beginPath(); cx.ellipse(0, -h, tw / 2 - 5, 2.4, 0, 0, 7); cx.stroke();
+      cx.strokeStyle = '#D8A93A'; cx.beginPath(); cx.ellipse(0, -h, tw / 2 - 1, 3.4, 0, 0.2, Math.PI - 0.2); cx.stroke();
+    } else if (k === 'cake') {
+      cx.fillStyle = shade(w, '#FBF7F0', '#CFC3B4'); cx.beginPath(); cx.ellipse(0, -3, w / 2, 3.5, 0, 0, 7); cx.fill(); cx.stroke();
+      const x0 = -w / 2 + 6, cw2 = w - 12, y0 = -6, ht = h - 12;
+      cx.fillStyle = '#F2C77E'; rr(x0, y0 - ht, cw2, ht, 3); cx.fill(); cx.stroke();
+      cx.fillStyle = '#FFF4E6'; cx.fillRect(x0 + 1, y0 - ht * 0.36, cw2 - 2, 3.5); cx.fillStyle = '#D9405A'; cx.fillRect(x0 + 1, y0 - ht * 0.66, cw2 - 2, 3);
+      cx.fillStyle = 'rgba(160,100,40,.35)'; for (let i = 0; i < 6; i++) dot(x0 + 4 + ((i * 37 + seed * 11) % (cw2 - 8)), y0 - 3 - ((i * 23) % (ht - 6)), 0.9);
+      cx.fillStyle = '#FFE3EC'; cx.beginPath(); cx.moveTo(x0 - 1, y0 - ht + 2); cx.lineTo(x0 - 1, y0 - ht - 2); cx.quadraticCurveTo(0, y0 - ht - 6, x0 + cw2 + 1, y0 - ht - 2); cx.lineTo(x0 + cw2 + 1, y0 - ht + 3);
+      for (let i = 0; i < 4; i++) { const xx = x0 + cw2 - i * cw2 / 4; cx.quadraticCurveTo(xx - cw2 / 8, y0 - ht + 9 + (i % 2) * 3, xx - cw2 / 4, y0 - ht + 2); }
+      cx.closePath(); cx.fill(); cx.stroke();
+      cx.fillStyle = '#E2324A'; cx.beginPath(); cx.moveTo(0, y0 - ht - 3); cx.bezierCurveTo(-8, y0 - ht - 8, -5, y0 - ht - 15, 0, y0 - ht - 13); cx.bezierCurveTo(5, y0 - ht - 15, 8, y0 - ht - 8, 0, y0 - ht - 3); cx.fill(); cx.stroke();
+      cx.fillStyle = '#4C9A3F'; cx.beginPath(); cx.ellipse(0, y0 - ht - 13, 3.5, 1.6, 0, 0, 7); cx.fill();
+      cx.fillStyle = '#FFE58A'; dot(-2, y0 - ht - 8, 0.7); dot(2, y0 - ht - 10, 0.7);
+    } else if (k === 'teapot') {
+      const by = -h * 0.42;
+      cx.fillStyle = shade(w * 0.7, '#F4F7FB', '#B9C4D4');
+      cx.beginPath(); cx.moveTo(-w * 0.28, by); cx.bezierCurveTo(-w * 0.42, by - 6, -w * 0.46, -h * 0.75, -w * 0.5, -h * 0.82); cx.lineTo(-w * 0.44, -h * 0.84); cx.bezierCurveTo(-w * 0.4, -h * 0.72, -w * 0.34, -h * 0.6, -w * 0.24, -h * 0.58); cx.closePath(); cx.fill(); cx.stroke();
+      cx.lineWidth = 5; cx.strokeStyle = '#C9D3E2'; cx.beginPath(); cx.ellipse(w * 0.33, by - 2, 10, 13, 0, -1.5, 1.5); cx.stroke(); cx.lineWidth = 1.6; cx.strokeStyle = INK;
+      cx.beginPath(); cx.moveTo(-bw / 2, 0); cx.bezierCurveTo(-w * 0.42, -2, -w * 0.4, -h * 0.72, -tw / 2 - 6, -h * 0.82); cx.lineTo(tw / 2 + 6, -h * 0.82); cx.bezierCurveTo(w * 0.4, -h * 0.72, w * 0.42, -2, bw / 2, 0); cx.closePath();
+      cx.fillStyle = shade(w * 0.8, '#F4F7FB', '#B9C4D4'); cx.fill(); cx.stroke();
+      cx.save(); cx.clip(); cx.fillStyle = '#3E7CB1'; for (let i = 0; i < 9; i++) dot(-w * 0.3 + (i % 3) * w * 0.3 + (i % 2) * 6, -h * 0.18 - Math.floor(i / 3) * h * 0.2, 2.4); cx.restore();
+      cx.strokeStyle = '#D8A93A'; cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(-tw / 2 - 5, -h * 0.78); cx.lineTo(tw / 2 + 5, -h * 0.78); cx.stroke(); cx.strokeStyle = INK;
+      cx.fillStyle = '#E9EEF5'; cx.beginPath(); cx.ellipse(0, -h * 0.82, tw / 2 + 4, 3, 0, 0, 7); cx.fill(); cx.stroke();
+      cx.beginPath(); cx.moveTo(-tw / 2, -h * 0.84); cx.quadraticCurveTo(0, -h * 1.02, tw / 2, -h * 0.84); cx.closePath(); cx.fill(); cx.stroke();
+      cx.fillStyle = '#D8A93A'; cx.beginPath(); cx.arc(0, -h * 0.96, 3.2, 0, 7); cx.fill(); cx.stroke();
+      if (top) steam(-w * 0.5, -h * 0.86, seed, t);
+    } else if (k === 'sugar') {
+      cx.lineWidth = 3; cx.strokeStyle = '#E39AAE'; for (const sg of [-1, 1]) { cx.beginPath(); cx.ellipse(sg * (w / 2 - 4), -h * 0.45, 5, 6, 0, sg > 0 ? -1.5 : 1.6, sg > 0 ? 1.5 : 4.7); cx.stroke(); }
+      cx.lineWidth = 1.6; cx.strokeStyle = INK;
+      cx.beginPath(); cx.moveTo(-bw / 2, 0); cx.bezierCurveTo(-w / 2 - 2, -3, -w / 2, -h * 0.7, -tw / 2 - 4, -h * 0.75); cx.lineTo(tw / 2 + 4, -h * 0.75); cx.bezierCurveTo(w / 2, -h * 0.7, w / 2 + 2, -3, bw / 2, 0); cx.closePath();
+      cx.fillStyle = shade(w * 0.85, '#F7C6D3', '#D88FA5'); cx.fill(); cx.stroke();
+      cx.save(); cx.clip(); cx.fillStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i < 8; i++) dot(-w * 0.32 + (i % 4) * w * 0.21, -h * 0.2 - (i >> 2) * h * 0.24 - (i % 2) * 3, 2); cx.restore();
+      cx.fillStyle = '#FBE3EA'; cx.beginPath(); cx.moveTo(-tw / 2 - 4, -h * 0.75); cx.quadraticCurveTo(0, -h * 1.0, tw / 2 + 4, -h * 0.75); cx.closePath(); cx.fill(); cx.stroke();
+      cx.fillStyle = '#FFFFFF'; cx.beginPath(); cx.arc(0, -h * 0.93, 3.6, 0, 7); cx.fill(); cx.stroke();
+    } else if (k === 'jug') {
+      cx.lineWidth = 4; cx.strokeStyle = '#E8D9B6'; cx.beginPath(); cx.ellipse(w * 0.3, -h * 0.55, 8, 11, 0, -1.4, 1.4); cx.stroke(); cx.lineWidth = 1.6; cx.strokeStyle = INK;
+      cx.beginPath(); cx.moveTo(-bw / 2, 0); cx.bezierCurveTo(-w * 0.46, -h * 0.2, -w * 0.4, -h * 0.6, -tw / 2, -h * 0.8); cx.lineTo(-tw / 2 - 7, -h); cx.lineTo(tw / 2, -h); cx.bezierCurveTo(tw / 2, -h * 0.75, w * 0.42, -h * 0.55, w * 0.38, -h * 0.25); cx.quadraticCurveTo(w * 0.34, -2, bw / 2, 0); cx.closePath();
+      cx.fillStyle = shade(w * 0.8, '#FFF4DC', '#D9C49A'); cx.fill(); cx.stroke();
+      cx.fillStyle = '#5C8FC9'; cx.fillRect(-w * 0.36, -h * 0.42, w * 0.72, 4); cx.fillStyle = '#FFFFFF'; for (let i = 0; i < 4; i++) dot(-w * 0.27 + i * w * 0.18, -h * 0.4, 1);
+      cx.fillStyle = '#FFFDF6'; cx.beginPath(); cx.ellipse(-3, -h, tw / 2 + 3, 2.5, 0, 0, 7); cx.fill(); cx.stroke();
+    } else if (k === 'cupcake') {
+      const ch2 = h * 0.45;
+      cx.beginPath(); cx.moveTo(-bw / 2, 0); cx.lineTo(bw / 2, 0); cx.lineTo(w / 2 - 3, -ch2); cx.lineTo(-w / 2 + 3, -ch2); cx.closePath();
+      cx.fillStyle = '#8FD0E8'; cx.fill(); cx.save(); cx.clip(); cx.fillStyle = '#FFFFFF'; for (let i = -3; i <= 3; i++) { cx.beginPath(); cx.moveTo(i * 6 - 1.5, 0); cx.lineTo(i * 7.4 - 1.5, -ch2); cx.lineTo(i * 7.4 + 1.5, -ch2); cx.lineTo(i * 6 + 1.5, 0); cx.fill(); } cx.restore(); cx.stroke();
+      const fr = ['#FFB2CB', '#FFC6D8', '#FFD8E5'];
+      for (let i = 0; i < 3; i++) { cx.fillStyle = fr[i]; cx.beginPath(); cx.ellipse(0, -ch2 - 4 - i * 7, (w / 2 - 1) * (1 - i * 0.24), 6.5, 0, 0, 7); cx.fill(); cx.stroke(); }
+      cx.fillStyle = 'rgba(255,255,255,.7)'; cx.beginPath(); cx.ellipse(-6, -ch2 - 7, 5, 2, -0.2, 0, 7); cx.fill();
+      cx.fillStyle = '#D61F3A'; cx.beginPath(); cx.arc(0, -h + 1, 4.2, 0, 7); cx.fill(); cx.stroke();
+      cx.strokeStyle = '#4C7A2E'; cx.beginPath(); cx.moveTo(0, -h - 3); cx.quadraticCurveTo(3, -h - 9, 7, -h - 10); cx.stroke();
+      for (let i = 0; i < 6; i++) { cx.fillStyle = ['#FFE15A', '#7FD0FF', '#9BE07A'][i % 3]; cx.fillRect(-12 + i * 5, -ch2 - 10 - (i % 3) * 5, 2.5, 1.2); }
+    }
+  }
+  function itemAt(k, x, y, th, top, seed, t) { cx.save(); cx.translate(x, y); cx.rotate(th); drawItem(k, t, top, seed); cx.restore(); }
+
+  function drawCafe(t) {
+    const x0 = camX - halfW - 2, x1 = camX + halfW + 2, red = G.reduced;
+    // wall and wallpaper
+    const wg = cx.createLinearGradient(0, topY, 0, 0); wg.addColorStop(0, '#C98E62'); wg.addColorStop(0.5, '#E9C394'); wg.addColorStop(1, '#F1D3A6');
+    cx.fillStyle = wg; cx.fillRect(x0, topY, x1 - x0, -topY);
+    cx.fillStyle = 'rgba(160,90,50,.12)';
+    for (let x = Math.floor(x0 / 44) * 44; x < x1; x += 44) cx.fillRect(x, topY, 14, -topY - 110);
+    cx.fillStyle = 'rgba(255,240,210,.18)';
+    for (let x = Math.floor(x0 / 44) * 44 + 22; x < x1; x += 44) for (let y = -150; y > topY; y -= 60) dot(x + 7, y, 2.2);
+    // window with a twilight street
+    const wx = 150, wy = -440, ww = 210, wh = 220;
+    const sk = cx.createLinearGradient(0, wy, 0, wy + wh); sk.addColorStop(0, '#2B3A6B'); sk.addColorStop(0.7, '#C07A86'); sk.addColorStop(1, '#F2B27A');
+    cx.fillStyle = sk; cx.fillRect(wx, wy, ww, wh);
+    cx.fillStyle = '#FFF4D8'; dot(wx + 160, wy + 50, 14); cx.fillStyle = '#2B3A6B'; dot(wx + 167, wy + 45, 12);
+    cx.fillStyle = '#3B2A3E'; for (let i = 0; i < 5; i++) { const bx = wx + i * 46, bh = 50 + (i * 37) % 60; cx.fillRect(bx, wy + wh - bh, 40, bh); }
+    cx.fillStyle = '#FFD27A'; for (let i = 0; i < 9; i++) cx.fillRect(wx + 8 + (i * 23) % 200, wy + wh - 20 - ((i * 17) % 40), 5, 6);
+    cx.strokeStyle = '#FFF7EA'; cx.lineWidth = 8; cx.strokeRect(wx, wy, ww, wh); cx.lineWidth = 5; cx.beginPath(); cx.moveTo(wx + ww / 2, wy); cx.lineTo(wx + ww / 2, wy + wh); cx.moveTo(wx, wy + wh / 2); cx.lineTo(wx + ww, wy + wh / 2); cx.stroke();
+    if (S.gust && S.gust.dir < 0) { const k = gustOpen(t); cx.fillStyle = 'rgba(255,255,255,.25)'; cx.fillRect(wx + ww / 2, wy, ww / 2 * k, wh); }
+    cx.fillStyle = '#A8323A'; for (const sg of [-1, 1]) { const cxp = sg < 0 ? wx - 6 : wx + ww + 6; cx.beginPath(); cx.moveTo(cxp - 22, wy - 16); cx.lineTo(cxp + 22, wy - 16); cx.quadraticCurveTo(cxp + sg * 4, wy + wh * 0.6, cxp - sg * 14 + 4, wy + wh + 10); cx.lineTo(cxp - sg * 24, wy + wh + 10); cx.quadraticCurveTo(cxp - sg * 22, wy + wh * 0.5, cxp - 22 * sg, wy - 16); cx.fill(); }
+    cx.fillStyle = '#7A4A2A'; cx.fillRect(wx - 40, wy - 20, ww + 80, 8);
+    // framed pictures
+    for (const [px, py, pw, ph, c] of [[-150, -420, 90, 70, '#6E9C7A'], [-300, -380, 60, 80, '#C46B5A']]) {
+      cx.fillStyle = '#8A5A33'; cx.fillRect(px - 6, py - 6, pw + 12, ph + 12); cx.fillStyle = '#F6EAD2'; cx.fillRect(px, py, pw, ph);
+      cx.fillStyle = c; cx.beginPath(); cx.ellipse(px + pw / 2, py + ph * 0.6, pw * 0.28, ph * 0.22, 0, 0, 7); cx.fill();
+      cx.fillRect(px + pw / 2 - 2, py + ph * 0.25, 4, ph * 0.2); cx.beginPath(); cx.ellipse(px + pw / 2 + pw * 0.26, py + ph * 0.55, 6, 3, -0.5, 0, 7); cx.fill();
+    }
+    // the café door on the left wall
+    const dx = -470, dw = 110, dh = 270;
+    cx.fillStyle = '#6B3F25'; cx.fillRect(dx - 8, -dh - 10, dw + 16, dh + 10);
+    const op = S.gust && S.gust.dir > 0 ? gustOpen(t) : 0;
+    if (op > 0) { const og = cx.createLinearGradient(dx, -dh, dx, 0); og.addColorStop(0, '#9CC7E8'); og.addColorStop(1, '#E7D3A8'); cx.fillStyle = og; cx.fillRect(dx, -dh, dw, dh); }
+    const dwk = dw * (1 - op * 0.82);
+    cx.fillStyle = '#9C5E35'; cx.fillRect(dx, -dh, dwk, dh); cx.strokeStyle = '#5A3420'; cx.lineWidth = 3; cx.strokeRect(dx, -dh, dwk, dh);
+    if (dwk > 30) { cx.fillStyle = '#FFE7B0'; cx.beginPath(); cx.ellipse(dx + dwk / 2, -dh + 60, dwk * 0.28, 30, 0, 0, 7); cx.fill(); cx.stroke(); cx.fillStyle = '#E3B04B'; dot(dx + dwk - 14, -dh / 2, 5); }
+    // wainscot and counter
+    cx.fillStyle = '#7B4A2E'; cx.fillRect(x0, -110, x1 - x0, 110);
+    cx.fillStyle = '#8F5A39'; for (let x = Math.floor(x0 / 90) * 90; x < x1; x += 90) { rr(x + 8, -98, 74, 84, 4); cx.fill(); }
+    cx.fillStyle = '#5E3520'; cx.fillRect(x0, -114, x1 - x0, 8);
+    // pendant lamps with warm pools of light
+    for (const lx of [-230, 40, 300]) {
+      cx.strokeStyle = '#3A2A20'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(lx, topY); cx.lineTo(lx, -490); cx.stroke();
+      const flick = red ? 1 : 0.95 + 0.05 * Math.sin(t * 3 + lx);
+      const lg = cx.createRadialGradient(lx, -460, 6, lx, -390, 300); lg.addColorStop(0, 'rgba(255,214,140,' + 0.55 * flick + ')'); lg.addColorStop(1, 'rgba(255,190,110,0)');
+      cx.fillStyle = lg; cx.fillRect(lx - 300, -690, 600, 620);
+      cx.fillStyle = '#2F5A46'; cx.beginPath(); cx.moveTo(lx - 30, -460); cx.quadraticCurveTo(lx, -514, lx + 30, -460); cx.closePath(); cx.fill();
+      cx.fillStyle = '#FFE9B8'; cx.beginPath(); cx.ellipse(lx, -460, 13, 5, 0, 0, Math.PI); cx.fill();
+    }
+    // plant
+    const plx = 410; cx.fillStyle = '#B5633A'; cx.beginPath(); cx.moveTo(plx - 26, -50); cx.lineTo(plx + 26, -50); cx.lineTo(plx + 20, 0); cx.lineTo(plx - 20, 0); cx.closePath(); cx.fill();
+    cx.fillStyle = '#4E8A4A'; for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.38 + (red ? 0 : Math.sin(t + i) * 0.03); cx.beginPath(); cx.ellipse(plx + Math.cos(a) * 40, -54 + Math.sin(a) * 50, 9, 26, a + Math.PI / 2, 0, 7); cx.fill(); }
+    // floor
+    const fg = cx.createLinearGradient(0, 0, 0, 60); fg.addColorStop(0, '#A9744B'); fg.addColorStop(1, '#7E5233');
+    cx.fillStyle = fg; cx.fillRect(x0, 0, x1 - x0, 80);
+    cx.strokeStyle = 'rgba(70,40,20,.35)'; cx.lineWidth = 1.5; cx.beginPath();
+    for (let y = 12; y < 80; y += 14) { cx.moveTo(x0, y); cx.lineTo(x1, y); }
+    for (let r = 0; r < 6; r++) for (let x = Math.floor(x0 / 120) * 120 + (r % 2) * 60; x < x1; x += 120) { cx.moveTo(x, r * 14 - 2); cx.lineTo(x, r * 14 + 12); }
+    cx.stroke();
+    cx.fillStyle = 'rgba(255,220,160,.12)'; cx.fillRect(x0, 0, x1 - x0, 3);
+  }
+  function gustOpen(t) { const Gs = S.gust; if (!Gs) return 0; const k = (S.t - Gs.t0 + 0.9) / (Gs.dur + 1.5); return clamp(Math.min(k * 4, (1 - k) * 4), 0, 1); }
+  function drawWaiter(t) {
+    const x = S.x, lean = clamp(-S.a / 6000, -0.12, 0.12) * (G.reduced ? 0.5 : 1), walk = Math.abs(S.v) > 15 && !G.reduced ? Math.sin(t * 14) : 0, red = G.reduced;
+    cx.fillStyle = 'rgba(40,20,10,.25)'; cx.beginPath(); cx.ellipse(x, 2, 46, 7, 0, 0, 7); cx.fill();
+    // feet
+    cx.fillStyle = '#F29A2E'; cx.strokeStyle = '#8A4A12'; cx.lineWidth = 1.5;
+    for (const sg of [-1, 1]) { cx.beginPath(); cx.ellipse(x + sg * 16, -4 - Math.max(0, walk * sg) * 5, 14, 6, 0, 0, 7); cx.fill(); cx.stroke(); }
+    cx.save(); cx.translate(x, -6); cx.rotate(lean);
+    // flippers up to the tray
+    cx.strokeStyle = '#1E2230'; cx.lineWidth = 13; cx.lineCap = 'round';
+    for (const sg of [-1, 1]) { cx.beginPath(); cx.moveTo(sg * 30, -84); cx.quadraticCurveTo(sg * 50, -110, sg * 44, TRAY_Y + 14); cx.stroke(); }
+    // body
+    const bg = cx.createRadialGradient(-12, -90, 6, 0, -64, 70); bg.addColorStop(0, '#4A5470'); bg.addColorStop(1, '#151824');
+    cx.fillStyle = bg; cx.beginPath(); cx.ellipse(0, -62, 40, 60, 0, 0, 7); cx.fill();
+    cx.fillStyle = '#FFFFFF'; cx.beginPath(); cx.ellipse(0, -50, 27, 42, 0, 0, 7); cx.fill();
+    cx.beginPath(); cx.ellipse(-11, -98, 13, 12, 0, 0, 7); cx.ellipse(11, -98, 13, 12, 0, 0, 7); cx.fill();
+    // waistcoat buttons and bow tie
+    cx.fillStyle = '#2A2E3E'; for (let i = 0; i < 3; i++) dot(0, -60 + i * 12, 2.2);
+    cx.fillStyle = '#C7303A'; cx.strokeStyle = '#7A141C'; cx.lineWidth = 1.2;
+    cx.beginPath(); cx.moveTo(0, -76); cx.lineTo(-12, -82); cx.lineTo(-12, -70); cx.closePath(); cx.moveTo(0, -76); cx.lineTo(12, -82); cx.lineTo(12, -70); cx.closePath(); cx.fill(); cx.stroke(); dot(0, -76, 3);
+    // face: looks up at the tower, worried when it leans
+    const worried = S.lean > 0.6 && !S.over, oops = S.over;
+    const lookX = clamp((S.items.length ? topInfo(S).x : 0) / 30, -2.5, 2.5), lookY = -2;
+    for (const sg of [-1, 1]) {
+      const ex = sg * 11, ey = -99;
+      cx.fillStyle = '#FFFFFF'; cx.strokeStyle = '#1E2230'; cx.lineWidth = 1.4; cx.beginPath(); cx.ellipse(ex, ey, oops || worried ? 6.5 : 5.5, oops || worried ? 7.5 : 6.5, 0, 0, 7); cx.fill(); cx.stroke();
+      cx.fillStyle = '#1E2230'; dot(ex + lookX, ey + lookY, oops ? 1.8 : 3);
+      cx.fillStyle = '#FFFFFF'; dot(ex + lookX - 1, ey + lookY - 1.2, 1);
+      if (worried || oops) { cx.strokeStyle = '#1E2230'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(ex - 6 * sg, ey - 12 + (oops ? 0 : 2)); cx.lineTo(ex + 5 * sg, ey - 10 - (oops ? 3 : 0)); cx.stroke(); }
+    }
+    cx.fillStyle = '#F29A2E'; cx.strokeStyle = '#8A4A12'; cx.lineWidth = 1.2;
+    cx.beginPath(); cx.moveTo(-7, -88); cx.quadraticCurveTo(0, oops ? -78 : -82, 7, -88); cx.quadraticCurveTo(0, -92, -7, -88); cx.fill(); cx.stroke();
+    if (oops) { cx.beginPath(); cx.moveTo(-6, -86); cx.quadraticCurveTo(0, -74, 6, -86); cx.fill(); cx.stroke(); }
+    cx.fillStyle = 'rgba(255,120,130,.4)'; dot(-22, -88, 4.5); dot(22, -88, 4.5);
+    if (worried) { cx.fillStyle = '#8FD3FF'; const dy = red ? 0 : (t * 26) % 12; cx.beginPath(); cx.moveTo(30, -112 + dy); cx.quadraticCurveTo(35, -102 + dy, 30, -100 + dy); cx.quadraticCurveTo(25, -102 + dy, 30, -112 + dy); cx.fill(); }
+    cx.restore();
+    // silver tray
+    const tg = cx.createLinearGradient(0, TRAY_Y, 0, TRAY_Y + 9); tg.addColorStop(0, '#F2F4F8'); tg.addColorStop(0.5, '#B9C0CC'); tg.addColorStop(1, '#7D8696');
+    cx.fillStyle = tg; cx.strokeStyle = '#4E5562'; cx.lineWidth = 1.5; rr(x - TRAY_W / 2, TRAY_Y, TRAY_W, 8, 4); cx.fill(); cx.stroke();
+    cx.fillStyle = 'rgba(255,255,255,.7)'; cx.fillRect(x - TRAY_W / 2 + 10, TRAY_Y + 1.5, TRAY_W * 0.4, 1.5);
+  }
+  function drawStack(t) {
+    const n = S.items.length; if (!n) return;
+    const Gm = geom(S);
+    for (let i = 0; i < n; i++) itemAt(S.items[i].k, S.x + Gm.bx[i], TRAY_Y - Gm.by[i], Gm.th[i], i === n - 1, i, t);
+  }
+  function drawFall(t) {
+    const F = S.fall; if (!F) return;
+    const T = ITEMS[F.k];
+    if (!F.missed) {
+      const top = topInfo(S), ty = TRAY_Y - top.y, d = Math.abs(F.x - (S.x + top.x)), ok = d <= top.w / 2 + T.w * 0.3;
+      cx.strokeStyle = ok ? 'rgba(255,255,255,.75)' : 'rgba(255,120,90,.8)'; cx.lineWidth = 2; cx.setLineDash([5, 7]);
+      cx.beginPath(); cx.moveTo(F.x, TRAY_Y - F.y + 2); cx.lineTo(F.x, ty); cx.stroke(); cx.setLineDash([]);
+      const k = clamp(1 - (F.y - top.y) / 320, 0.3, 1);
+      cx.fillStyle = 'rgba(40,20,10,' + 0.35 * k + ')'; cx.beginPath(); cx.ellipse(F.x, ty - 1, T.w * 0.5 * (0.6 + 0.4 * k), 4, 0, 0, 7); cx.fill();
+    }
+    itemAt(F.k, F.x, TRAY_Y - F.y, F.missed ? F.spin : 0, false, 7, t);
+  }
+  function drawDebris(t) {
+    for (const D of S.debris) {
+      if (!D.broken) { itemAt(D.k, D.x, D.y + ITEMS[D.k].h * 0.4, D.th, false, 3, t); continue; }
+      const age = S.t - D.at; if (age > 0.25) continue;
+      cx.globalAlpha = 1 - age / 0.25; itemAt(D.k, D.x, D.y, D.th, false, 3, t); cx.globalAlpha = 1;
+    }
+  }
+  function drawCat(t) {
+    const C = S.cat; if (!C) return;
+    const x = C.x, d = C.dir, step = G.reduced ? 0 : Math.sin(t * 16);
+    cx.save(); cx.translate(x, 0); cx.scale(d, 1);
+    cx.fillStyle = 'rgba(40,20,10,.2)'; cx.beginPath(); cx.ellipse(0, 2, 34, 5, 0, 0, 7); cx.fill();
+    cx.strokeStyle = '#D9822B'; cx.lineWidth = 7; cx.lineCap = 'round';
+    cx.beginPath(); cx.moveTo(-26, -24); cx.quadraticCurveTo(-48, -30, -44, -58 + step * 3); cx.stroke();
+    cx.lineWidth = 6; for (const [lx, ph] of [[-18, 0], [-10, 1], [14, 1], [22, 0]]) { const o = (ph ? step : -step) * 5; cx.beginPath(); cx.moveTo(lx, -16); cx.lineTo(lx + o, -2); cx.stroke(); }
+    cx.fillStyle = '#E8913A'; cx.beginPath(); cx.ellipse(0, -24, 30, 14, 0, 0, 7); cx.fill();
+    cx.strokeStyle = '#B85F1A'; cx.lineWidth = 3; for (let i = -2; i <= 1; i++) { cx.beginPath(); cx.moveTo(i * 9, -37); cx.lineTo(i * 9 + 3, -28); cx.stroke(); }
+    cx.fillStyle = '#E8913A'; dot(30, -34, 12);
+    cx.beginPath(); cx.moveTo(22, -42); cx.lineTo(24, -56); cx.lineTo(32, -45); cx.closePath(); cx.moveTo(32, -45); cx.lineTo(40, -55); cx.lineTo(40, -40); cx.closePath(); cx.fill();
+    cx.fillStyle = '#FFF4E6'; cx.beginPath(); cx.ellipse(36, -30, 6, 4, 0, 0, 7); cx.fill();
+    cx.fillStyle = '#2A1A10'; dot(34, -37, 1.8); dot(40, -36, 1.8); cx.fillStyle = '#E26A7A'; dot(39, -32, 1.4);
+    cx.restore();
+  }
+  function drawParts() {
+    for (const q of parts) {
+      const k = 1 - q.age / q.life;
+      if (q.k === 'shard') { cx.save(); cx.translate(q.x, q.y); cx.rotate(q.rot); cx.globalAlpha = Math.min(1, k * 3); cx.fillStyle = q.col; cx.strokeStyle = INK; cx.lineWidth = 0.8; cx.beginPath(); cx.moveTo(-q.r, q.r * 0.5); cx.lineTo(q.r * 0.2, -q.r); cx.lineTo(q.r, q.r * 0.6); cx.closePath(); cx.fill(); cx.stroke(); cx.restore(); }
+      else if (q.k === 'crumb' || q.k === 'drop') { cx.globalAlpha = Math.min(1, k * 3); cx.fillStyle = q.col; dot(q.x, q.y, q.r); }
+      else if (q.k === 'star') { cx.globalAlpha = k; cx.fillStyle = '#FFE58A'; cx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 1.4 : 4; cx.lineTo(q.x + Math.cos(a) * r, q.y + Math.sin(a) * r); } cx.fill(); }
+      else if (q.k === 'leaf') { cx.save(); cx.translate(q.x, q.y); cx.rotate(q.rot); cx.fillStyle = q.col; cx.beginPath(); cx.ellipse(0, 0, 7, 3.5, 0, 0, 7); cx.fill(); cx.restore(); }
+    }
+    cx.globalAlpha = 1;
+  }
+  function hud(t) {
+    // screen-space overlay
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const u = Math.max(0.8, Math.min(1.25, cw / 600));
+    // lean meter
+    if (state !== 'menu' && !S.over) {
+      const mx = cw / 2, my = 14 + 40 * u, r = 34 * u, L = clamp(S.lean, 0, 1);
+      cx.fillStyle = 'rgba(40,24,16,.55)'; rr(mx - r - 12 * u, my - r - 8 * u, (r + 12 * u) * 2, r + 22 * u, 12 * u); cx.fill();
+      cx.lineWidth = 7 * u; cx.lineCap = 'round';
+      cx.strokeStyle = 'rgba(255,255,255,.2)'; cx.beginPath(); cx.arc(mx, my, r, Math.PI, 2 * Math.PI); cx.stroke();
+      const b0 = S.items.length ? S.items[0].phi / S.M.phiMax : 0, sv = Math.abs(b0) > Math.abs(S.tip) * 0.85 ? b0 : S.tip * 0.85;
+      const ang = -Math.PI / 2 + clamp(S.items.length ? sv : 0, -1, 1) * Math.PI / 2;
+      cx.strokeStyle = L < 0.5 ? '#7EE08A' : L < 0.8 ? '#FFC94D' : '#FF6B5A';
+      cx.beginPath(); cx.arc(mx, my, r, -Math.PI / 2 + Math.min(0, ang + Math.PI / 2), -Math.PI / 2 + Math.max(0, ang + Math.PI / 2)); cx.stroke();
+      cx.strokeStyle = '#FFFFFF'; cx.lineWidth = 2.5 * u; cx.beginPath(); cx.moveTo(mx, my); cx.lineTo(mx + Math.cos(ang) * (r + 4 * u), my + Math.sin(ang) * (r + 4 * u)); cx.stroke();
+      cx.fillStyle = '#FFFFFF'; cx.font = '700 ' + Math.round(11 * u) + 'px system-ui,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'alphabetic';
+      cx.fillText(L >= 0.8 ? 'Careful!' : 'Lean', mx, my + 12 * u);
+      // control chip
+      const mode = state === 'run' ? ctl.last : tiltOn() ? 'tilt' : root.classList.contains('touch') ? 'touch' : 'keys';
+      const label = mode === 'tilt' ? 'Tilt' : mode === 'touch' ? 'Touch' : 'Keys';
+      cx.font = '700 ' + Math.round(12 * u) + 'px system-ui,sans-serif'; const tw = cx.measureText(label).width + 30 * u;
+      cx.fillStyle = 'rgba(40,24,16,.55)'; rr(10, 10, tw, 26 * u, 13 * u); cx.fill();
+      cx.fillStyle = '#FFE7B8'; cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.fillText(label, 10 + 22 * u, 10 + 13 * u);
+      cx.strokeStyle = '#FFE7B8'; cx.lineWidth = 1.6; const ix = 10 + 11 * u, iy = 10 + 13 * u;
+      if (mode === 'tilt') { cx.save(); cx.translate(ix, iy); cx.rotate(clamp(ctl.u, -1, 1) * 0.5); rr(-4 * u, -6.5 * u, 8 * u, 13 * u, 2); cx.stroke(); cx.restore(); }
+      else if (mode === 'touch') { cx.beginPath(); cx.arc(ix, iy, 4.5 * u, 0, 7); cx.stroke(); }
+      else { rr(ix - 6 * u, iy - 4 * u, 12 * u, 8 * u, 2); cx.stroke(); }
+      // little arrow when the falling item is off screen
+      const F = S.fall;
+      if (F && !F.missed) {
+        const sx = (F.x - camX) * s + cw / 2;
+        if (sx < 10 || sx > cw - 10) { const side = sx < 10 ? 1 : -1, ax = sx < 10 ? 16 : cw - 16; cx.fillStyle = '#FFE7B8'; cx.beginPath(); cx.moveTo(ax - side * 8, ch * 0.4); cx.lineTo(ax + side * 6, ch * 0.4 - 9); cx.lineTo(ax + side * 6, ch * 0.4 + 9); cx.closePath(); cx.fill(); }
+      }
+    }
+    // event banners
+    let msg = null;
+    if (S.gust && S.t < S.gust.t0 + S.gust.dur) msg = 'Gust!';
+    else if (S.cat && !S.cat.hit) msg = 'Here comes Marmalade!';
+    else if (S.fall && S.fall.missed) msg = 'Oops!';
+    if (msg && state === 'run') {
+      cx.font = '800 ' + Math.round(20 * u) + 'px system-ui,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+      cx.lineJoin = 'round'; cx.lineWidth = 5; cx.strokeStyle = 'rgba(50,25,15,.8)'; const y = 14 + 40 * u + 48 * u;
+      cx.strokeText(msg, cw / 2, y); cx.fillStyle = '#FFE7B8'; cx.fillText(msg, cw / 2, y);
+    }
+  }
+  function draw(dt) {
+    if (!cw) return;
+    camera(dt || 0);
+    const t = rt;
+    cx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (cw / 2 - camX * s), dpr * (ch - 46 * s));
+    drawCafe(t);
+    drawCat(t);
+    drawWaiter(t);
+    drawStack(t);
+    drawDebris(t);
+    drawFall(t);
+    drawParts();
+    // warm vignette
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const vg = cx.createRadialGradient(cw / 2, ch * 0.45, Math.min(cw, ch) * 0.35, cw / 2, ch * 0.5, Math.max(cw, ch) * 0.8);
+    vg.addColorStop(0, 'rgba(60,25,10,0)'); vg.addColorStop(1, 'rgba(60,25,10,.35)');
+    cx.fillStyle = vg; cx.fillRect(0, 0, cw, ch);
+    hud(t);
+  }
+
+  // ---------- Input wiring ----------
+  const LK = new Set(['ArrowLeft', 'KeyA']), RK = new Set(['ArrowRight', 'KeyD']);
+  G.onKey(e => {
+    const c = e.code;
+    if (LK.has(c) || RK.has(c)) e.preventDefault();
+    if (c === 'KeyP') { e.preventDefault(); state === 'run' ? pauseGame() : resumeGame(); return; }
+    if (state !== 'run') {
+      if ((e.key === 'Enter' || c === 'Space') && !e.repeat) { e.preventDefault(); if (state === 'paused') resumeGame(); else if (state === 'menu' || performance.now() - overAt > 600) { askTilt(); start(modeKey); } }
+      return;
+    }
+    if (LK.has(c)) keys.L.add(c); if (RK.has(c)) keys.R.add(c);
+  }, e => { keys.L.delete(e.code); keys.R.delete(e.code); });
+  addEventListener('blur', clearInputs);
+  view.addEventListener('pointerdown', e => {
+    if (state !== 'run') return;
+    e.preventDefault();
+    const r = view.getBoundingClientRect();
+    ptr.id = e.pointerId; ptr.x0 = ptr.x = e.clientX; ptr.moved = false; ptr.side = e.clientX < r.left + r.width / 2 ? -1 : 1;
+    try { view.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  });
+  view.addEventListener('pointermove', e => { if (e.pointerId !== ptr.id) return; ptr.x = e.clientX; if (Math.abs(ptr.x - ptr.x0) > 12) ptr.moved = true; });
+  const ptrEnd = e => { if (e.pointerId === ptr.id) ptr.id = null; };
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) view.addEventListener(ev, ptrEnd);
+  view.addEventListener('contextmenu', e => e.preventDefault());
+  function renderBtns() { G.$('#leftBtn').classList.toggle('on', btn.L); G.$('#rightBtn').classList.toggle('on', btn.R); }
+  for (const [el, k] of [[G.$('#leftBtn'), 'L'], [G.$('#rightBtn'), 'R']]) {
+    const set = v => { btn[k] = v; renderBtns(); };
+    el.addEventListener('pointerdown', e => { e.preventDefault(); if (state !== 'run') return; set(true); try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, () => set(false));
+    el.addEventListener('click', e => { if (e.detail !== 0 || state !== 'run') return; set(true); setTimeout(() => set(false), 250); });
+    el.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  G.$('#levelBtn').addEventListener('click', setLevel);
+  for (const b of document.querySelectorAll('.setLevel')) b.addEventListener('click', setLevel);
+  for (const b of document.querySelectorAll('.tiltToggle')) b.addEventListener('click', () => {
+    ctl.preferTouch = !ctl.preferTouch; G.store.set('touch', ctl.preferTouch);
+    if (!ctl.preferTouch) askTilt();
+    syncCtl(); G.say(ctl.preferTouch ? 'Touch controls on, tilt off.' : 'Tilt controls on.');
+  });
+  G.$('#modes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; askTilt(); start(b.dataset.mode); });
+  G.$('#againBtn').addEventListener('click', () => { askTilt(); start(modeKey); });
+  G.$('#modeBtn').addEventListener('click', () => { state = 'menu'; S = newSim(modeKey, 1); renderModes(); showPanel(pStart); });
+  G.$('#resumeBtn').addEventListener('click', resumeGame);
+  pauseBtn.addEventListener('click', () => { state === 'run' ? pauseGame() : resumeGame(); });
+  G.onPause(() => pauseGame());
+  if (G.onResume) G.onResume(() => loop());
+  // Offer the tilt toggle on touch screens that have the orientation API (iOS sends nothing until allowed).
+  const isTouch = () => { root.classList.add('touch'); if (window.DeviceOrientationEvent) root.classList.add('canTilt'); syncCtl(); };
+  if (matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window) { root.classList.add('touch'); if (window.DeviceOrientationEvent) root.classList.add('canTilt'); }
+  addEventListener('touchstart', isTouch, { once: true, passive: true });
+  // Listen from the start; where a permission is needed (iOS), events only arrive once it is granted.
+  try { if (window.DeviceOrientationEvent) listenTilt(); } catch (e) { /* no sensors */ }
+
+  if (DEBUG) {
+    window.__tw = {
+      DT, ITEMS, MODES, TRAY_Y, XMAX, newSim, simStep, geom, topInfo, rigid, input: dbgIn, ctl,
+      start(m, opt) { opt = opt || {}; manual = opt.manual !== false; seedFix = opt.seed == null ? 1 : opt.seed; start(m); return state; },
+      step(sec, quiet) { const n = Math.round(sec / DT); for (let i = 0; i < n && state === 'run'; i++) stepOnce(); if (!quiet) { renderStats(); draw(0); } return state; },
+      set timeScale(v) { timeScale = v; }, get state() { return state; }, get sim() { return S; }, get u() { return ctl.u; }, get tiltOn() { return tiltOn(); },
+      inputU: () => inputU(0)
+    };
+  }
+  // A few things on the tray for the start screen.
+  S.items.push({ k: 'saucer', phi: 0, om: 0, seat: 0 }, { k: 'cup', phi: 0.02, om: 0, seat: 2 }, { k: 'cake', phi: -0.02, om: 0, seat: -3 }, { k: 'cup', phi: 0.03, om: 0, seat: 1 });
+  bestEl.textContent = bestOf(modeKey);
+  syncCtl(); renderModes(); showPanel(pStart); resize(); loop();
+  G.ready();
+})();
+</script>
+</body>
+</html>

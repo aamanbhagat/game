@@ -23,7 +23,15 @@
     "test:chess": "node tools/chess-test.cjs",
     "test:dash": "node tools/mesa-dash-bot.cjs 120",
     "test:maze": "node tools/hedge-rush-bot.cjs",
-    "test:ludo": "node tools/ludo-bot.cjs 1200 600"
+    "test:ludo": "node tools/ludo-bot.cjs 1200 600",
+    "test:foldline": "node tools/foldline-test.cjs",
+    "test:firebreak": "node tools/firebreak-test.cjs",
+    "test:shadow-lamp": "node tools/shadow-lamp-test.cjs",
+    "test:tilt-four": "node tools/tilt-four-test.cjs",
+    "test:updraft": "node tools/updraft-bot.cjs",
+    "test:pinchquake": "node tools/pinchquake-bot.cjs",
+    "test:seesaw-bomb": "node tools/seesaw-bomb-test.cjs",
+    "test:teacup-waiter": "node tools/teacup-waiter-test.cjs"
   },
   "engines": {
     "node": ">=22"

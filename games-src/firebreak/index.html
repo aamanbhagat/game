@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="en" data-slug="firebreak">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Firebreak</title>
+<style>
+:root{--surface:#FAFAF7;--raised:#FFFFFF;--text:#15171C;--muted:#585F6B;--accent:#B5401A;--on-accent:#FFFFFF;--focus:#1D4ED8;--line:rgba(21,23,28,.14);--sunken:#EFEFEA;--soft:rgba(181,64,26,.12);--gold:#B7791F;--ok:#2F7D3A;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--surface:#101216;--raised:#191C22;--text:#ECEDEF;--muted:#A3A9B4;--accent:#FF9466;--on-accent:#1A0D06;--focus:#8AB4FF;--line:rgba(236,237,239,.16);--sunken:#0B0D10;--soft:rgba(255,148,102,.16);--gold:#F2C462;--ok:#7FD08A}}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--surface);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.bar{flex:none;display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 6px 6px 14px;background:var(--raised);border-bottom:1px solid var(--line)}
+.title{margin:0;font-size:1.05rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.stats{display:flex;gap:14px;margin-left:auto;font-variant-numeric:tabular-nums}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;min-width:2.2em}
+.stat b{font-size:1.1rem;font-weight:700}
+.stat span{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tools{display:flex;gap:2px}
+button{font:inherit;color:inherit;cursor:pointer}
+.icon{width:44px;height:44px;border:0;border-radius:10px;background:transparent;display:grid;place-items:center;padding:0;font-weight:700;font-size:1.15rem}
+.icon:hover{background:var(--sunken)}
+.icon:disabled{opacity:.35;cursor:default;background:transparent}
+.icon .x{display:none}.icon[aria-pressed=true] .x{display:inline}.icon[aria-pressed=true] .w{display:none}
+.btn{min-height:44px;min-width:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--raised);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{border-color:var(--muted)}
+.btn:disabled{opacity:.45;cursor:default;border-color:var(--line)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:12px;background:color-mix(in srgb,var(--surface) 40%,transparent);z-index:5;overflow:auto}
+.panel{background:var(--raised);border:1px solid var(--line);border-radius:16px;padding:18px 20px;max-width:min(100%,400px);width:100%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.2);display:flex;flex-direction:column;gap:10px;align-items:center}
+.panel h2{margin:0;font-size:1.35rem}
+.panel p{margin:0;color:var(--muted)}
+.panel .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--raised);color:var(--text);padding:18px 22px;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{margin:0 0 8px;font-size:1.2rem}
+dialog ul{margin:.3em 0 .8em;padding-left:1.2em}
+dialog li{margin:.25em 0}
+dialog p{margin:.4em 0}
+kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--surface)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--raised)}
+.seg button{min-height:44px;min-width:44px;padding:0 12px;border:0;background:transparent;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.seg button:focus-visible{outline-offset:-3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}}
+@media (max-width:429px){.title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar{padding-left:10px}.stats{gap:10px}}
+
+/* ---- Firebreak ---- */
+.stage{flex:1;min-height:0;position:relative;display:grid;grid-template-columns:minmax(0,1fr) 290px;grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"board side" "board acts" "board .";gap:10px 14px;padding:12px}
+.side{grid-area:side;display:flex;flex-direction:column;gap:10px;min-height:0;padding:2px}
+.acts{grid-area:acts;display:flex;flex-direction:column;gap:8px;padding:2px}
+.bw{grid-area:board;position:relative;min-height:0;min-width:0;display:grid;place-items:center}
+#cv{display:block;border-radius:12px;box-shadow:0 0 0 1px var(--line),0 6px 18px rgba(0,0,0,.18);touch-action:manipulation;cursor:pointer}
+.seg.modes{width:100%}.seg.modes button{flex:1}
+.info{display:flex;flex-direction:column;gap:2px}
+.info b{font-size:1.1rem}
+.info span{color:var(--muted);font-size:.85rem}
+.diffs{display:flex;gap:6px;align-items:center}
+.diffs .seg button{padding:0 10px;font-size:.9rem}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--raised);padding:10px 12px;display:flex;gap:12px;align-items:center}
+.card svg{flex:none}
+.card b{display:block}
+.card span{display:block;font-size:.82rem;color:var(--muted)}
+.facts{display:flex;gap:16px;font-variant-numeric:tabular-nums}
+.facts div{display:flex;flex-direction:column;line-height:1.15}
+.facts b{font-size:1.15rem}
+.facts span{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.facts .bad b{color:var(--accent)}
+.status{margin:0;min-height:2.8em;color:var(--muted);font-size:.92rem}
+.status.warn{color:var(--text)}
+.row2{display:flex;gap:8px}
+.row2 .btn{flex:1}
+.btn[aria-pressed]{gap:6px}.btn[aria-pressed=true]{background:var(--soft);border-color:var(--accent)}.btn[aria-pressed=false] .eye{opacity:.45}
+.pips{display:inline-flex;gap:4px}
+.pips i{width:11px;height:11px;border-radius:50%;border:2px solid currentColor;opacity:.55}
+.pips i.on{background:currentColor;opacity:1}
+.next{margin:0;font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.stars{font-size:2rem;letter-spacing:.12em;color:var(--gold);line-height:1}
+.stars .off{color:var(--line)}
+.big{font-size:1.15rem;font-weight:700;color:var(--text)}
+.res textarea{width:100%;font:inherit;font-size:.9rem;resize:none;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);-webkit-user-select:text;user-select:text}
+.res label{font-size:.8rem;color:var(--muted);align-self:flex-start}
+.hist{display:grid;grid-template-columns:repeat(15,10px);gap:3px;justify-content:center}
+.hist i{width:10px;height:10px;border-radius:2px;background:var(--sunken);box-shadow:inset 0 0 0 1px var(--line)}
+.hist i.s1{background:color-mix(in srgb,var(--gold) 45%,transparent)}.hist i.s2{background:color-mix(in srgb,var(--gold) 72%,transparent)}.hist i.s3{background:var(--gold)}
+.demo{display:block;margin:8px auto;max-width:100%}
+@media (orientation:portrait),(max-width:560px){
+  .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"side" "board" "acts";padding:8px 10px;gap:8px}
+  .side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"modes modes" "info wind" "diffs diffs" "facts facts";gap:8px 10px;align-items:center}
+  .seg.modes{grid-area:modes}.info{grid-area:info}.diffs{grid-area:diffs}.card{grid-area:wind;padding:6px 8px;gap:8px}.facts{grid-area:facts;display:none}
+  .card span{display:none}.card svg{width:34px;height:34px}
+  .status{min-height:2.6em;font-size:.88rem}
+  .acts .next{display:none}
+}
+@media (max-height:560px) and (orientation:landscape){
+  .stage{padding:8px;gap:6px 12px;grid-template-columns:minmax(0,1fr) 300px}
+  .side{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"modes modes" "info wind" "diffs diffs";gap:6px 10px;align-items:center}
+  .seg.modes{grid-area:modes}.info{grid-area:info}.diffs{grid-area:diffs}.card{grid-area:wind;padding:4px 8px;gap:6px}.facts{display:none}
+  .card span,.info span{display:none}.card svg{width:30px;height:30px}
+  .status{min-height:0;font-size:.85rem}.acts .next{display:none}.bar{min-height:48px;padding-top:2px;padding-bottom:2px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="bar">
+<h1 class="title">Firebreak</h1>
+<div class="stats">
+<div class="stat"><b id="turn">1</b><span>Turn</span></div>
+<div class="stat"><b id="lost">0</b><span>Lost</span></div>
+<div class="stat"><b id="par">0</b><span>Par</span></div>
+</div>
+<div class="tools">
+<button class="icon" id="undoBtn" type="button" aria-label="Undo last turn" title="Undo turn (U)"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 7H4V2M4.5 7A8 8 0 1 1 4 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button class="icon" id="restartBtn" type="button" aria-label="Start this puzzle over" title="Start over"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 5v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M19 5.5v13L9 12z" fill="currentColor"/></svg></button>
+<button class="icon" id="helpBtn" type="button" aria-label="How to play" aria-haspopup="dialog">?</button>
+<button class="icon" id="muteBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+</div>
+</header>
+<main class="stage" id="stage">
+<section class="side" aria-label="Puzzle">
+  <div class="seg modes" role="group" aria-label="Puzzle type">
+    <button type="button" id="mDaily" aria-pressed="true">Daily</button>
+    <button type="button" id="mPrac" aria-pressed="false">Practice</button>
+  </div>
+  <div class="info"><b id="pName">Daily</b><span id="pSub"></span></div>
+  <div class="diffs" id="diffs" hidden>
+    <div class="seg" role="group" aria-label="Difficulty">
+      <button type="button" data-d="easy" aria-pressed="false">Easy</button><button type="button" data-d="medium" aria-pressed="true">Medium</button><button type="button" data-d="hard" aria-pressed="false">Hard</button>
+    </div>
+    <button type="button" class="btn" id="newBtn">New</button>
+  </div>
+  <div class="card" id="windCard"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="2"/><g id="windArrow"><path d="M20 33V10" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M20 5l-7 9h14z" fill="currentColor"/></g></svg><div><b id="windTxt">Wind</b><span>Fire spreads 2 downwind, 1 sideways, none upwind</span></div></div>
+  <div class="facts"><div id="houseFact"><b id="houses">0/0</b><span>Houses safe</span></div><div><b id="standing">0</b><span>Trees standing</span></div></div>
+</section>
+<div class="acts">
+  <p class="status" id="status"></p>
+  <div class="row2">
+    <button type="button" class="btn" id="prevBtn" aria-pressed="true" title="P"><svg class="eye" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>Preview</button>
+    <button type="button" class="btn primary" id="endBtn" title="Enter">End turn <span class="pips" id="pips" aria-hidden="true"><i></i><i></i></span></button>
+  </div>
+  <button type="button" class="btn" id="resBtn" hidden>Show result</button>
+  <p class="next" id="next"></p>
+</div>
+<div class="bw" id="bw"><canvas id="cv" tabindex="0" role="img" aria-label="Forest map"></canvas></div>
+<div class="overlay" id="ov" hidden>
+  <div class="panel res" role="dialog" aria-modal="true" aria-labelledby="resT">
+    <h2 id="resT" tabindex="-1">Village saved!</h2>
+    <div class="stars" id="resStars"></div>
+    <p class="big" id="resLine"></p>
+    <p id="resStreak"></p>
+    <div class="hist" id="resHist" aria-hidden="true"></div>
+    <label for="resTxt" id="resLbl">Your result, ready to copy</label>
+    <textarea id="resTxt" rows="4" readonly></textarea>
+    <p class="next" id="resNext"></p>
+    <div class="row"><button class="btn primary" id="resPlay" type="button">Practice puzzle</button><button class="btn" id="resClose" type="button">See the map</button></div>
+  </div>
+</div>
+</main>
+</div>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<dialog id="help" aria-labelledby="helpTitle">
+<h2 id="helpTitle" tabindex="-1">How to play Firebreak</h2>
+<p>A fire is loose in the forest. Cut trees to make a firebreak and keep it away from every house. Each turn you may cut up to <b>two</b> trees, then the fire spreads. When it can spread no further, it burns out.</p>
+<svg class="demo" viewBox="0 0 230 112" width="230" height="112" role="img" aria-label="Diagram: with the wind blowing to the right, a burning tree sets fire to the next two trees downwind and one tree on each side, and none upwind."><g stroke="currentColor" stroke-opacity=".25" fill="none"><rect x="10" y="6" width="150" height="100"/><path d="M40 6v100M70 6v100M100 6v100M130 6v100M10 39h150M10 72h150"/></g><rect x="41" y="40" width="28" height="31" fill="#E8452B"/><text x="55" y="61" text-anchor="middle" font-size="16" fill="#fff">F</text><g fill="#FF9A3C"><rect x="71" y="40" width="28" height="31"/><rect x="101" y="40" width="28" height="31"/><rect x="41" y="7" width="28" height="31"/><rect x="41" y="73" width="28" height="31"/></g><g font-size="14" text-anchor="middle" fill="#1a1a1a"><text x="85" y="61">1</text><text x="115" y="61">2</text><text x="55" y="28">1</text><text x="55" y="94">1</text></g><text x="25" y="61" text-anchor="middle" font-size="14" fill="currentColor">0</text><path d="M172 56h42" stroke="currentColor" stroke-width="3"/><path d="M222 56l-10-7v14z" fill="currentColor"/><text x="196" y="80" text-anchor="middle" font-size="12" fill="currentColor">wind</text></svg>
+<ul>
+<li><b>Wind:</b> each turn every burning tree sets fire to the next <b>two</b> trees downwind, <b>one</b> tree on each side, and <b>none</b> upwind. The fire only jumps to the second tree downwind if the first one is a tree (burning or burnt counts). A stump, rock, water or meadow stops it.</li>
+<li><b>Cutting:</b> tap a tree (or move the cursor and press <kbd>Space</kbd>) to mark it, then end the turn. Marked trees become stumps, which never burn. Burning and burnt trees cannot be cut, and houses cannot be moved.</li>
+<li><b>Preview:</b> glowing, striped squares show where the fire goes next turn, taking your marked trees into account.</li>
+<li><b>Score:</b> save every house. Then lose as few trees as you can: burnt and cut trees both count. Par is the fewest trees that can be lost, worked out by a solver. Match par for three stars, or come close for two.</li>
+<li><b>Daily:</b> one forest a day, the same for everyone. <b>Practice:</b> endless forests at Easy, Medium or Hard. Undo a turn as often as you like.</li>
+</ul>
+<p><b>Keys:</b> arrow keys move the cursor, <kbd>Space</kbd> marks or unmarks a tree, <kbd>Enter</kbd> ends the turn, <kbd>U</kbd> undoes a turn, <kbd>P</kbd> turns the preview on or off.</p>
+<p>Your daily progress, results, streak and practice forest are saved in this browser.</p>
+<p style="text-align:right;margin-top:14px"><button class="btn primary" id="helpClose" type="button">Got it</button></p>
+</dialog>
+<script>
+'use strict';
+const G = (() => {
+  const SLUG = document.documentElement.dataset.slug;
+  const SL = window.SL;
+  const $ = (s) => document.querySelector(s);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(SLUG + ':' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(SLUG + ':' + k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
+  };
+  const rmq = matchMedia('(prefers-reduced-motion: reduce)');
+  const live = $('#live'); let liveT = 0;
+  function say(msg) { clearTimeout(liveT); live.textContent = ''; liveT = setTimeout(() => { live.textContent = msg; }, 50); }
+  let ac = null, muted = !!store.get('muted', false);
+  const muteBtn = $('#muteBtn');
+  function unlock() {
+    if (ac) { if (ac.state === 'suspended' && !paused()) ac.resume().catch(() => {}); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try { ac = new AC(); } catch (e) { ac = null; }
+  }
+  addEventListener('pointerdown', unlock, true);
+  addEventListener('keydown', e => { if (e.key !== 'Escape') unlock(); }, true);
+  function tone(freq, dur, type, vol, delay, to) {
+    if (muted || !ac || paused()) return;
+    try {
+      const t = ac.currentTime + (delay || 0), d = dur || 0.12;
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t); o.stop(t + d + 0.03);
+    } catch (e) { /* ignore audio errors */ }
+  }
+  function renderMute() {
+    muteBtn.setAttribute('aria-pressed', String(muted));
+    muteBtn.setAttribute('aria-label', 'Mute sound');
+    muteBtn.title = muted ? 'Sound off' : 'Sound on';
+  }
+  muteBtn.addEventListener('click', () => { muted = !muted; store.set('muted', muted); renderMute(); say(muted ? 'Sound off' : 'Sound on'); });
+  renderMute();
+  const reasons = new Set(), onP = [], onR = [];
+  function paused() { return reasons.size > 0; }
+  function pause(r) { const was = paused(); reasons.add(r); if (!was) onP.forEach(f => f(r)); }
+  function resume(r) { const was = paused(); reasons.delete(r); if (was && !paused()) onR.forEach(f => f(r)); }
+  if (SL) { try { SL.onPause(() => pause('portal')); SL.onResume(() => resume('portal')); } catch (e) { /* no shim */ } }
+  addEventListener('sl:pause', () => pause('portal'));
+  addEventListener('sl:resume', () => resume('portal'));
+  document.addEventListener('visibilitychange', () => { document.hidden ? pause('hidden') : resume('hidden'); });
+  const help = $('#help'), helpBtn = $('#helpBtn');
+  function openHelp() {
+    if (help.open) return;
+    if (typeof help.showModal === 'function') help.showModal(); else help.setAttribute('open', '');
+    help.scrollTop = 0; $('#helpTitle').focus();
+    pause('help');
+  }
+  helpBtn.addEventListener('click', openHelp);
+  $('#helpClose').addEventListener('click', () => { help.close ? help.close() : help.removeAttribute('open'); });
+  help.addEventListener('close', () => { resume('help'); helpBtn.focus(); });
+  function onKey(fn) {
+    addEventListener('keydown', e => {
+      if (help.open || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      if (t && t.closest && t.closest('textarea')) return;
+      const onCtl = !!(t && t.closest && t.closest('button,select,input,a'));
+      if (onCtl && (e.key === ' ' || e.key === 'Enter')) return;
+      fn(e);
+    });
+  }
+  let readied = false;
+  function ready() { if (readied) return; readied = true; try { if (SL && SL.ready) SL.ready(); } catch (e) { /* ignore */ } }
+  return { $, store, say, tone, onKey, ready, openHelp, onPause: f => onP.push(f), onResume: f => onR.push(f), paused, get reduced() { return rmq.matches; } };
+})();
+
+// ---- Firebreak engine (pure: no DOM) ----
+// Ground g: 0 meadow, 1 tree, 2 house, 3 rock, 4 water. Status s: 0 standing,
+// 1 burning, 2 burnt, 3 stump. Each turn: cut up to two standing trees, then
+// every burning cell sets fire to standing trees/houses one step sideways and
+// one step downwind, and two steps downwind when the first downwind cell is a
+// tree or house that is not a stump. Burning cells then become burnt. Nothing
+// spreads upwind. The fire is out when it cannot reach anything new.
+const FB = (() => {
+  const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // wind blows towards N, E, S, W
+  const MEADOW = 0, TREE = 1, HOUSE = 2, ROCK = 3, WATER = 4;
+  function hash(str) {
+    let h = 1779033703 ^ str.length;
+    for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+    h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909);
+    return (h ^ (h >>> 16)) >>> 0;
+  }
+  function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const DIFFS = {
+    easy: { name: 'Easy', W: 7, H: 8, fires: 3, houses: 3, gap: 0.18, minCuts: 3, minPar: 7, slack: 0 },
+    medium: { name: 'Medium', W: 8, H: 9, fires: 4, houses: 4, gap: 0.16, minCuts: 4, minPar: 9, slack: 1 },
+    hard: { name: 'Hard', W: 8, H: 10, fires: 5, houses: 5, gap: 0.14, minCuts: 5, minPar: 11, slack: 2 }
+  };
+  const burnable = k => k === TREE || k === HOUSE;
+  // Cells that catch fire in the next spread from `front`, given statuses s.
+  function ignite(pz, s, front) {
+    const { W, H, g } = pz, [wx, wy] = DIRS[pz.wind], out = [], seen = new Uint8Array(W * H);
+    const add = n => { if (!seen[n] && burnable(g[n]) && s[n] === 0) { seen[n] = 1; out.push(n); } };
+    for (const c of front) {
+      const x = c % W, y = (c / W) | 0;
+      for (let d = 0; d < 4; d++) {
+        const [dx, dy] = DIRS[d];
+        if (dx === -wx && dy === -wy) continue;
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const n = ny * W + nx;
+        add(n);
+        if (dx === wx && dy === wy && burnable(g[n]) && s[n] !== 3) {
+          const mx = nx + dx, my = ny + dy;
+          if (mx >= 0 && my >= 0 && mx < W && my < H) add(my * W + mx);
+        }
+      }
+    }
+    return out;
+  }
+  function init(pz) {
+    const s = new Array(pz.W * pz.H).fill(0);
+    for (const c of pz.starts) s[c] = 1;
+    return { s, front: pz.starts.slice(), turn: 0, over: false, houseLost: false, ignited: [], cut: [] };
+  }
+  // One turn: cut, then spread. Returns null for an illegal cut.
+  function step(pz, st, cuts) {
+    if (st.over || cuts.length > 2) return null;
+    const s = st.s.slice();
+    for (const c of cuts) { if (pz.g[c] !== TREE || s[c] !== 0) return null; s[c] = 3; }
+    const nf = ignite(pz, s, st.front);
+    for (const c of st.front) s[c] = 2;
+    for (const c of nf) s[c] = 1;
+    const houseLost = nf.some(c => pz.g[c] === HOUSE);
+    let front = nf, over = houseLost;
+    if (!over && (!nf.length || !ignite(pz, s, nf).length)) { for (const c of nf) s[c] = 2; front = []; over = true; }
+    return { s, front, turn: st.turn + 1, over, houseLost, ignited: nf, cut: cuts.slice() };
+  }
+  function lost(pz, st) { let n = 0; for (let i = 0; i < st.s.length; i++) if (pz.g[i] === TREE && st.s[i]) n++; return n; }
+  function housesBurnt(pz, st) { return pz.houses.filter(c => st.s[c]).length; }
+  // Exact solver. Cutting a tree early is only ever useful if the fire reaches
+  // it later, so it is enough to decide, at each spread, which of the trees
+  // about to catch fire are stumps by then, as long as at most 2 per turn have
+  // been used so far (unused cuts carry over in the plan, and the plan is then
+  // turned back into real turns, earliest deadline first). Branch and bound on
+  // trees lost (every tree the fire reaches is lost, cut or burnt).
+  function solve(pz, limit) {
+    limit = limit || 200000;
+    const { W, H, g } = pz, N = W * H, [wx, wy] = DIRS[pz.wind];
+    const st = new Uint8Array(N); for (const c of pz.starts) st[c] = 1;
+    let best = Infinity, bestPlan = null, nodes = 0;
+    const seen = new Set(), plan = [];
+    function dfs(front, bank, cost) {
+      if (++nodes > limit) return;
+      if (!front.length) { if (cost < best) { best = cost; bestPlan = plan.map(p => p.slice()); } return; }
+      const D = [], J = [], inD = new Uint8Array(N);
+      for (const c of front) {
+        const x = c % W, y = (c / W) | 0;
+        for (let d = 0; d < 4; d++) {
+          const [dx, dy] = DIRS[d];
+          if (dx === -wx && dy === -wy) continue;
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const n = ny * W + nx;
+          if (burnable(g[n]) && st[n] === 0 && !inD[n]) { inD[n] = 1; D.push(n); }
+          if (dx === wx && dy === wy && burnable(g[n]) && st[n] !== 2) {
+            const mx = nx + dx, my = ny + dy;
+            if (mx >= 0 && my >= 0 && mx < W && my < H) { const m = my * W + mx; if (burnable(g[m]) && st[m] === 0) J.push(n, m); }
+          }
+        }
+      }
+      for (const c of D) if (g[c] === HOUSE) return;
+      if (cost + D.length >= best) return;
+      const k = bank + '|' + front.join(',') + '|' + st.join('');
+      if (seen.has(k)) return;
+      seen.add(k);
+      const b1 = bank + 2, n = D.length, subs = [];
+      for (let m = 0; m < (1 << n); m++) { let b = 0; for (let t = m; t; t &= t - 1) b++; if (b <= b1) subs.push(b * 4096 + m); }
+      subs.sort((a, b) => b - a);
+      for (const code of subs) {
+        const b = code >> 12, m = code & 4095, K = [];
+        for (let i = 0; i < n; i++) if (m >> i & 1) { K.push(D[i]); st[D[i]] = 2; }
+        const Jt = []; let house = false;
+        for (let i = 0; i < J.length; i += 2) {
+          const a = J[i], t = J[i + 1];
+          if (st[a] === 2 || inD[t] || st[t] !== 0 || Jt.includes(t)) continue;
+          if (g[t] === HOUSE) { house = true; break; }
+          Jt.push(t);
+        }
+        if (!house) {
+          const nj = Jt.length, rem = b1 - b, subs2 = [];
+          for (let m2 = 0; m2 < (1 << nj); m2++) { let bb = 0; for (let t = m2; t; t &= t - 1) bb++; if (bb <= rem) subs2.push(bb * 4096 + m2); }
+          subs2.sort((a, b) => b - a);
+          for (const code2 of subs2) {
+            const bb = code2 >> 12, m2 = code2 & 4095, K2 = [];
+            for (let i = 0; i < nj; i++) if (m2 >> i & 1) { K2.push(Jt[i]); st[Jt[i]] = 2; }
+            const nf = [];
+            for (const c of D) if (st[c] === 0) { st[c] = 1; nf.push(c); }
+            for (const c of Jt) if (st[c] === 0) { st[c] = 1; nf.push(c); }
+            plan.push(K.concat(K2));
+            dfs(nf, rem - bb, cost + D.length + Jt.length);
+            plan.pop();
+            for (const c of nf) st[c] = 0;
+            for (const c of K2) st[c] = 0;
+          }
+        }
+        for (const c of K) st[c] = 0;
+      }
+    }
+    dfs(pz.starts.slice(), 0, pz.starts.length);
+    return { best, plan: bestPlan, nodes, complete: nodes <= limit };
+  }
+  // Plan (cells needed by each spread) -> real turns, earliest deadline first.
+  function schedule(plan) {
+    const due = [];
+    plan.forEach((K, i) => K.forEach(c => due.push([i + 1, c])));
+    due.sort((a, b) => a[0] - b[0]);
+    const turns = [];
+    for (let t = 1, j = 0; j < due.length; t++) { const j0 = j, cut = []; while (cut.length < 2 && j < due.length) cut.push(due[j++][1]); if (due[j0][0] < t) return null; turns.push(cut); }
+    return turns;
+  }
+  function play(pz, turns) {
+    let st = init(pz);
+    for (let i = 0; !st.over && i < 60; i++) { st = step(pz, st, turns[i] || []); if (!st) return null; }
+    return st;
+  }
+  // A quick player: each turn, cut the two trees about to burn that are nearest a house.
+  function greedy(pz) {
+    const W = pz.W, dist = c => Math.min(...pz.houses.map(h => Math.abs(h % W - c % W) + Math.abs(((h / W) | 0) - ((c / W) | 0))));
+    let st = init(pz);
+    while (!st.over) st = step(pz, st, ignite(pz, st.s, st.front).filter(c => pz.g[c] === TREE).sort((a, b) => dist(a) - dist(b)).slice(0, 2));
+    return st;
+  }
+  function build(R, D) {
+    const { W, H } = D, g = new Array(W * H).fill(TREE), wind = (R() * 4) | 0, [wx, wy] = DIRS[wind];
+    for (let i = 0; i < W * H; i++) if (R() < D.gap) g[i] = R() < 0.62 ? MEADOW : ROCK;
+    if (R() < 0.6) {
+      const vert = R() < 0.5, L = vert ? H : W, M = vert ? W : H;
+      let p = 1 + ((R() * (M - 2)) | 0); const s0 = (R() * L * 0.5) | 0, s1 = s0 + ((L * 0.4 + R() * L * 0.6) | 0);
+      for (let s = s0; s < Math.min(L, s1); s++) { g[vert ? s * W + p : p * W + s] = WATER; if (R() < 0.25) p = Math.max(0, Math.min(M - 1, p + (R() < 0.5 ? -1 : 1))); }
+    }
+    const along = (x, y) => wx ? (wx > 0 ? x / (W - 1) : 1 - x / (W - 1)) : (wy > 0 ? y / (H - 1) : 1 - y / (H - 1));
+    const cells = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) cells.push([x, y]);
+    const up = cells.filter(([x, y]) => along(x, y) <= 0.2), [sx, sy] = up[(R() * up.length) | 0];
+    const starts = [sy * W + sx]; g[starts[0]] = TREE;
+    for (let guard = 0; starts.length < D.fires && guard < 400; guard++) {
+      const c = starts[(R() * starts.length) | 0], [dx, dy] = DIRS[(R() * 4) | 0], x = c % W + dx, y = ((c / W) | 0) + dy;
+      if (x < 0 || y < 0 || x >= W || y >= H || along(x, y) > 0.35) continue;
+      const n = y * W + x; if (starts.includes(n)) continue;
+      g[n] = TREE; starts.push(n);
+    }
+    const dn = cells.filter(([x, y]) => along(x, y) >= 0.7), [hx, hy] = dn[(R() * dn.length) | 0];
+    const houses = [hy * W + hx]; g[houses[0]] = HOUSE;
+    for (let guard = 0; houses.length < D.houses && guard < 400; guard++) {
+      const c = houses[(R() * houses.length) | 0], [dx, dy] = DIRS[(R() * 4) | 0], x = c % W + dx, y = ((c / W) | 0) + dy;
+      if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      const n = y * W + x; if (houses.includes(n) || starts.includes(n)) continue;
+      g[n] = HOUSE; houses.push(n);
+    }
+    return { W, H, g, wind, starts, houses: houses.sort((a, b) => a - b) };
+  }
+  function generate(seed, diff) {
+    const D = DIFFS[diff] || DIFFS.medium, R = rng(hash('firebreak|' + seed + '|' + diff));
+    for (let attempt = 0; attempt < 300; attempt++) {
+      const pz = build(R, D);
+      if (pz.starts.length < D.fires || pz.houses.length < D.houses) continue;
+      const free = play(pz, []);
+      if (!free.houseLost) continue; // the village must be in danger
+      const r = solve(pz);
+      if (!r.complete || r.best === Infinity || r.best < D.minPar) continue;
+      const turns = schedule(r.plan);
+      const cuts = turns ? turns.reduce((a, t) => a + t.length, 0) : 0;
+      if (!turns || cuts < D.minCuts) continue;
+      const end = play(pz, turns);
+      if (!end || end.houseLost || lost(pz, end) !== r.best) continue;
+      const gr = greedy(pz), gl = gr.houseLost ? -1 : lost(pz, gr);
+      if (gl >= 0 && gl <= r.best + D.slack) continue; // too easy: no planning needed for stars
+      return Object.assign(pz, { greedyLost: gl, seed: String(seed), diff, par: r.best, turns, cuts, nodes: r.nodes, attempt, freeLost: lost(pz, free) });
+    }
+    throw new Error('firebreak: no puzzle for ' + seed);
+  }
+  return { DIRS, MEADOW, TREE, HOUSE, ROCK, WATER, DIFFS, hash, rng, ignite, init, step, lost, housesBurnt, solve, schedule, play, greedy, generate };
+})();
+
+// ---- Firebreak game ----
+(() => {
+  const DEBUG = /[?&]debug\b/.test(location.search);
+  const DAILY_DIFF = 'medium', EPOCH = Date.UTC(2026, 11, 1);
+  const WIND = ['north', 'east', 'south', 'west'];
+  const pad = n => String(n).padStart(2, '0');
+  const dbgDate = DEBUG && (/[?&]date=(\d{4}-\d\d-\d\d)/.exec(location.search) || [])[1];
+  const today = () => { if (dbgDate) return dbgDate; const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const ymd = ds => ds.split('-').map(Number);
+  const dayNum = ds => { const [y, m, d] = ymd(ds); return Math.round((Date.UTC(y, m - 1, d) - EPOCH) / 864e5) + 1; };
+  const addDays = (ds, n) => { const [y, m, d] = ymd(ds); const t = new Date(Date.UTC(y, m - 1, d + n)); return t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate()); };
+  const niceDate = ds => { const [y, m, d] = ymd(ds); return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); };
+  const $ = G.$;
+  const cv = $('#cv'), cx = cv.getContext('2d'), bw = $('#bw'), statusEl = $('#status'), ov = $('#ov');
+  const undoBtn = $('#undoBtn'), restartBtn = $('#restartBtn'), endBtn = $('#endBtn'), prevBtn = $('#prevBtn');
+  const { TREE, HOUSE, ROCK, WATER, DIRS } = FB;
+
+  let mode = G.store.get('mode', 'daily') === 'practice' ? 'practice' : 'daily';
+  let diff = G.store.get('diff', 'medium'); if (!FB.DIFFS[diff]) diff = 'medium';
+  let preview = G.store.get('preview', true) !== false;
+  let pz = null, cur = null, st = null, hist = [], marks = [], done = false, busy = false, S = 50, dpr = 1;
+  let cursor = 0, kbd = false, statusMsg = '', fx = [], leaves = [], born = {}, raf = 0, endAt = 0;
+
+  // ---------- Loading and saving ----------
+  function load(kind, opt) {
+    opt = opt || {};
+    closeCard(true);
+    mode = kind; G.store.set('mode', mode);
+    let saved;
+    if (kind === 'daily') {
+      const date = today();
+      cur = { kind, date };
+      pz = FB.generate('daily-' + date, DAILY_DIFF);
+      saved = G.store.get('day', null); if (!saved || saved.date !== date) saved = null;
+    } else {
+      saved = opt.fresh ? null : G.store.get('prac', null);
+      if (saved && (!FB.DIFFS[saved.diff] || !(saved.seed > 0))) saved = null;
+      if (opt.diff) diff = opt.diff;
+      if (saved && saved.diff !== diff && !opt.keep) saved = null;
+      const seed = saved ? saved.seed : opt.seed || 1 + Math.floor(Math.random() * 99999);
+      if (saved) diff = saved.diff;
+      G.store.set('diff', diff);
+      cur = { kind, seed, diff };
+      pz = FB.generate('practice-' + seed, diff);
+    }
+    hist = saved && Array.isArray(saved.hist) ? saved.hist : []; marks = saved && Array.isArray(saved.marks) ? saved.marks : []; done = !!(saved && saved.done);
+    st = replay(hist);
+    if (!st) { hist = []; marks = []; done = false; st = FB.init(pz); }
+    marks = marks.filter(c => pz.g[c] === TREE && st.s[c] === 0).slice(0, 2);
+    if (done && !(st.over && !st.houseLost)) done = false;
+    born = {}; fx = []; seedLeaves();
+    if (!saved) save();
+    const firstTree = pz.g.findIndex((k, i) => k === TREE && st.s[i] === 0);
+    cursor = Math.max(0, firstTree);
+    layout(); renderSide();
+    status(done ? 'The fire is out. The village is safe.' : st.houseLost ? 'A house caught fire. Undo a turn or start over.' : 'Tap up to two trees to cut, then end the turn.');
+    if (done && !opt.quiet) setTimeout(() => openCard(false), 50);
+    else if (st.houseLost) setTimeout(() => openFail(), 50);
+    G.say((kind === 'daily' ? 'Daily ' + dayNum(cur.date) : FB.DIFFS[diff].name + ' practice') + '. Wind blowing ' + WIND[pz.wind] + '. ' + pz.houses.length + ' houses to save. Par ' + pz.par + ' trees.');
+    loop();
+  }
+  function replay(h) { let s = FB.init(pz); for (const t of h) { s = s && FB.step(pz, s, t); } return s || null; }
+  function save() {
+    const v = { hist, marks, done };
+    if (cur.kind === 'daily') G.store.set('day', Object.assign({ date: cur.date }, v));
+    else G.store.set('prac', Object.assign({ seed: cur.seed, diff: cur.diff }, v));
+  }
+
+  // ---------- Actions ----------
+  function describe(i) {
+    const k = pz.g[i], s = st.s[i], r = ((i / pz.W) | 0) + 1, c = i % pz.W + 1;
+    let what = k === HOUSE ? 'house' : k === ROCK ? 'rock' : k === WATER ? 'water' : k === TREE ? 'tree' : 'meadow';
+    if (s === 1) what = 'burning ' + what; else if (s === 2) what = 'burnt ' + what; else if (s === 3) what = 'stump';
+    if (marks.includes(i)) what += ', marked to cut';
+    if (!st.over && s === 0 && nextFire().includes(i)) what += ', catches fire next turn';
+    return 'Row ' + r + ', column ' + c + ': ' + what;
+  }
+  function toggle(i) {
+    if (busy || st.over || done) return false;
+    const at = marks.indexOf(i);
+    if (at >= 0) { marks.splice(at, 1); G.tone(420, 0.06, 'triangle', 0.03); }
+    else {
+      if (pz.g[i] !== TREE || st.s[i] !== 0) {
+        const m = pz.g[i] === HOUSE ? 'Houses cannot be cut. Cut the trees around them.' : st.s[i] === 1 ? 'That tree is already burning.' : st.s[i] === 2 ? 'That tree has burnt.' : st.s[i] === 3 ? 'That is already a stump.' : 'Only trees can be cut.';
+        status(m, true); G.say(m); G.tone(170, 0.08, 'square', 0.025); return false;
+      }
+      if (marks.length >= 2) { const m = 'Two trees are marked already. Unmark one, or end the turn.'; status(m, true); G.say(m); G.tone(170, 0.08, 'square', 0.025); return false; }
+      marks.push(i); G.tone(660, 0.06, 'triangle', 0.035);
+    }
+    save(); render();
+    const m = marks.length + ' of 2 marked. ' + (marks.length ? 'End the turn to cut.' : '');
+    status(m); G.say(describe(i) + '. ' + m);
+    return true;
+  }
+  function endTurn() {
+    if (busy || st.over || done) return false;
+    const cuts = marks.slice(), ns = FB.step(pz, st, cuts);
+    if (!ns) return false;
+    hist.push(cuts); marks = []; st = ns;
+    const now = performance.now();
+    for (const c of cuts) { born[c] = now; chips(c); }
+    for (const c of ns.ignited) born[c] = now + (cuts.length ? 180 : 0);
+    busy = true; endAt = now;
+    if (cuts.length) G.tone(240, 0.08, 'square', 0.04, 0, 140);
+    G.tone(150, 0.45, 'sawtooth', 0.025, 0.15, 90);
+    save();
+    setTimeout(() => { busy = false; afterTurn(); }, G.reduced ? 120 : 520);
+    render(); renderSide(); loop();
+    return true;
+  }
+  function afterTurn() {
+    if (st.houseLost) { status('A house caught fire! Undo a turn or start over.', true); G.tone(300, 0.5, 'triangle', 0.06, 0, 120); renderSide(); openFail(); return; }
+    if (st.over) { finish(); return; }
+    const nx = nextFire(), n = nx.length, hot = nx.some(c => pz.g[c] === HOUSE);
+    status((hot ? 'Careful: the fire reaches a house next turn! ' : '') + 'Turn ' + (st.turn + 1) + '. ' + st.front.length + ' burning, ' + n + ' more next turn' + (marks.length ? '' : ' unless you cut') + '.', hot);
+    G.say(statusMsg + ' ' + FB.lost(pz, st) + ' trees lost so far.');
+    renderSide();
+  }
+  function undo() {
+    if (busy || !hist.length || done) return;
+    const last = hist.pop(); st = replay(hist); marks = last.slice(); born = {};
+    closeCard(true); save(); render(); renderSide();
+    status('Turn undone. Your cuts from that turn are marked again.'); G.say(statusMsg); G.tone(520, 0.07, 'triangle', 0.04, 0, 380);
+  }
+  function restart() {
+    if (busy || done || (!hist.length && !marks.length)) return;
+    hist = []; marks = []; st = FB.init(pz); born = {};
+    closeCard(true); save(); render(); renderSide();
+    status('Back to the start. Tap up to two trees to cut.'); G.say(statusMsg);
+  }
+  const starsFor = (l, p) => (l <= p ? 3 : l <= p + Math.max(2, Math.round(p * 0.25)) ? 2 : 1);
+  function finish() {
+    done = true;
+    const lost = FB.lost(pz, st), stars = starsFor(lost, pz.par);
+    if (cur.kind === 'daily') {
+      const res = G.store.get('results', {});
+      res[cur.date] = { l: lost, p: pz.par, s: stars };
+      const keep = {}; for (const d of Object.keys(res).sort().slice(-30)) keep[d] = res[d];
+      G.store.set('results', keep);
+      const sk = G.store.get('streak', { cur: 0, best: 0, last: '' });
+      if (sk.last !== cur.date) { sk.cur = sk.last === addDays(cur.date, -1) ? sk.cur + 1 : 1; sk.last = cur.date; sk.best = Math.max(sk.best, sk.cur); G.store.set('streak', sk); }
+    } else {
+      const ps = G.store.get('pracSolved', {}); ps[cur.diff] = (ps[cur.diff] || 0) + 1; G.store.set('pracSolved', ps);
+    }
+    save(); render(); renderSide();
+    status('The fire is out and every house is safe. ' + lost + ' trees lost, par ' + pz.par + '.');
+    [523, 659, 784, 1047].forEach((f, i) => G.tone(f, 0.22, 'triangle', 0.05, 0.05 + i * 0.1));
+    setTimeout(() => openCard(true), G.reduced ? 200 : 900);
+  }
+  function nextFire() {
+    if (st.over) return [];
+    const s = st.s.slice(); for (const c of marks) s[c] = 3;
+    return FB.ignite(pz, s, st.front);
+  }
+
+  // ---------- Side panel ----------
+  function status(msg, warn) { statusMsg = msg; statusEl.textContent = msg; statusEl.classList.toggle('warn', !!warn); }
+  function renderSide() {
+    const daily = cur.kind === 'daily';
+    $('#mDaily').setAttribute('aria-pressed', String(daily)); $('#mPrac').setAttribute('aria-pressed', String(!daily));
+    $('#diffs').hidden = daily;
+    for (const b of $('#diffs').querySelectorAll('[data-d]')) b.setAttribute('aria-pressed', String(b.dataset.d === cur.diff));
+    if (daily) { $('#pName').textContent = 'Daily #' + dayNum(cur.date); $('#pSub').textContent = niceDate(cur.date) + ' · ' + FB.DIFFS[DAILY_DIFF].name; }
+    else { $('#pName').textContent = 'Practice #' + cur.seed; $('#pSub').textContent = FB.DIFFS[cur.diff].name + ' · ' + pz.W + ' × ' + pz.H + ' forest'; }
+    $('#windArrow').setAttribute('transform', 'rotate(' + pz.wind * 90 + ' 20 20)');
+    $('#windTxt').textContent = 'Wind blowing ' + WIND[pz.wind];
+    const hb = FB.housesBurnt(pz, st), lost = FB.lost(pz, st);
+    let trees = 0; for (let i = 0; i < pz.g.length; i++) if (pz.g[i] === TREE && !st.s[i]) trees++;
+    $('#houses').textContent = (pz.houses.length - hb) + '/' + pz.houses.length; $('#houseFact').classList.toggle('bad', hb > 0);
+    $('#standing').textContent = trees;
+    $('#turn').textContent = st.over ? st.turn : st.turn + 1; $('#lost').textContent = lost; $('#par').textContent = pz.par;
+    undoBtn.disabled = done || !hist.length || busy; restartBtn.disabled = done || (!hist.length && !marks.length);
+    $('.row2').hidden = done; $('#resBtn').hidden = !done;
+    endBtn.disabled = st.over || done;
+    const p = $('#pips').children; for (let i = 0; i < 2; i++) p[i].classList.toggle('on', i < 2 - marks.length);
+    endBtn.setAttribute('aria-label', 'End turn, ' + marks.length + ' of 2 trees marked');
+    prevBtn.setAttribute('aria-pressed', String(preview));
+    cv.setAttribute('aria-label', 'Forest map, ' + pz.W + ' columns by ' + pz.H + ' rows. Wind blowing ' + WIND[pz.wind] + '. ' + st.front.length + ' cells burning, ' + (pz.houses.length - hb) + ' of ' + pz.houses.length + ' houses safe. Use the arrow keys to explore.');
+    tick();
+  }
+
+  // ---------- Result cards ----------
+  function summary() {
+    const lost = FB.lost(pz, st), stars = starsFor(lost, pz.par), sline = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    const head = cur.kind === 'daily' ? 'Firebreak Daily #' + dayNum(cur.date) + ' (' + cur.date + ')' : 'Firebreak Practice ' + FB.DIFFS[cur.diff].name + ' #' + cur.seed;
+    let t = head + '\nAll ' + pz.houses.length + ' houses saved\n' + lost + ' trees lost, par ' + pz.par + ' ' + sline;
+    if (cur.kind === 'daily') { const sk = streakNow(); t += '\nStreak ' + sk.cur + ' (best ' + sk.best + ')'; }
+    return t;
+  }
+  function streakNow() {
+    const sk = G.store.get('streak', { cur: 0, best: 0, last: '' }), t = today();
+    return { cur: sk.last === t || sk.last === addDays(t, -1) ? sk.cur : 0, best: sk.best || 0 };
+  }
+  let cardOpener = null, failMode = false;
+  function showOv(fresh) { cardOpener = fresh ? null : document.activeElement; ov.hidden = false; tick(); $('#resT').focus(); }
+  function openCard(fresh) {
+    if (!done) return;
+    failMode = false;
+    const lost = FB.lost(pz, st), stars = starsFor(lost, pz.par), daily = cur.kind === 'daily';
+    $('#resT').textContent = stars === 3 ? 'Perfect firebreak!' : stars === 2 ? 'Village saved!' : 'Village saved';
+    const se = $('#resStars'); se.hidden = false; se.innerHTML = '★'.repeat(stars) + '<span class="off">' + '★'.repeat(3 - stars) + '</span>'; se.setAttribute('aria-label', stars + ' of 3 stars'); se.setAttribute('role', 'img');
+    $('#resLine').textContent = lost + ' trees lost · par ' + pz.par;
+    const hEl = $('#resHist');
+    if (daily) {
+      const sk = streakNow(), res = G.store.get('results', {});
+      let n = 0, hh = '';
+      for (let i = 29; i >= 0; i--) { const d = addDays(cur.date, -i), r = res[d]; if (r) n++; hh += '<i class="' + (r ? 's' + r.s : '') + '"></i>'; }
+      $('#resStreak').textContent = 'Streak ' + sk.cur + ' · best ' + sk.best + ' · ' + n + ' of the last 30 days';
+      hEl.innerHTML = hh; hEl.hidden = false; $('#resPlay').textContent = 'Practice puzzle';
+    } else {
+      const ps = G.store.get('pracSolved', {});
+      $('#resStreak').textContent = (ps[cur.diff] || 0) + ' ' + FB.DIFFS[cur.diff].name.toLowerCase() + ' forests saved';
+      hEl.hidden = true; $('#resPlay').textContent = 'Next forest';
+    }
+    $('#resTxt').value = summary(); $('#resTxt').hidden = false; $('#resLbl').hidden = false; $('#resNext').hidden = false;
+    $('#resClose').textContent = 'See the map';
+    showOv(fresh);
+    G.say($('#resT').textContent + ' ' + stars + ' of 3 stars. ' + $('#resLine').textContent + '.');
+  }
+  function openFail() {
+    failMode = true;
+    $('#resT').textContent = 'A house caught fire';
+    $('#resStars').hidden = true; $('#resHist').hidden = true; $('#resTxt').hidden = true; $('#resLbl').hidden = true; $('#resNext').hidden = true;
+    $('#resLine').textContent = 'The fire reached the village.';
+    $('#resStreak').textContent = 'Undo a turn or two and try a different firebreak.';
+    $('#resPlay').textContent = 'Undo last turn'; $('#resClose').textContent = 'Start over';
+    showOv(true);
+    G.say('A house caught fire. Undo a turn or start over.');
+  }
+  function closeCard(silent) {
+    if (ov.hidden) return;
+    ov.hidden = true;
+    if (!silent) (cardOpener && cardOpener.isConnected && !cardOpener.closest('[hidden]') ? cardOpener : done ? $('#resBtn') : cv).focus();
+  }
+  function tick() {
+    const now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const s = Math.max(0, Math.floor((mid - now) / 1000));
+    const t = pad(Math.floor(s / 3600)) + ':' + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60);
+    const msg = cur && cur.kind === 'daily' && cur.date !== today() ? 'A new daily forest is ready: press Daily.' : 'Next daily in ' + t;
+    $('#next').textContent = msg; $('#resNext').textContent = msg;
+  }
+  setInterval(() => { if (!document.hidden) tick(); }, 1000);
+
+  // ---------- Drawing ----------
+  const hv = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const ROOFS = ['#B8452F', '#3F5E8C', '#7A4E8A', '#C9822B', '#4D7A52'];
+  function layout() {
+    if (!pz) return;
+    const r = bw.getBoundingClientRect();
+    S = Math.max(30, Math.min(84, Math.floor(Math.min((r.width - 4) / pz.W, (r.height - 4) / pz.H))));
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.style.width = pz.W * S + 'px'; cv.style.height = pz.H * S + 'px';
+    cv.width = Math.round(pz.W * S * dpr); cv.height = Math.round(pz.H * S * dpr);
+    render();
+  }
+  function seedLeaves() {
+    leaves = [];
+    for (let i = 0; i < 9; i++) leaves.push({ p: Math.random(), q: Math.random(), v: 0.05 + Math.random() * 0.05, r: Math.random() * 6, w: Math.random() * 6, c: ['#E3B341', '#C9702F', '#9DBF4F'][i % 3] });
+  }
+  function chips(c) {
+    const x = (c % pz.W + 0.5) * S, y = (((c / pz.W) | 0) + 0.55) * S;
+    for (let k = 0; k < 8; k++) fx.push({ k: 'chip', x, y, vx: (Math.random() - 0.5) * S * 2.4, vy: -Math.random() * S * 2 - S * 0.4, t: 0, life: 0.5 });
+  }
+  function ground(X, Y, i) {
+    const c = cx, v = hv(i, 1);
+    c.fillStyle = v < 0.33 ? '#6CA357' : v < 0.66 ? '#73AA5D' : '#689F53';
+    c.fillRect(X, Y, S + 0.6, S + 0.6);
+    c.strokeStyle = 'rgba(38,82,30,.4)'; c.lineWidth = Math.max(1, S * 0.025);
+    for (let k = 0; k < 3; k++) {
+      const tx = X + S * (0.15 + 0.7 * hv(i, k + 2)), ty = Y + S * (0.2 + 0.65 * hv(i, k + 7));
+      c.beginPath(); c.moveTo(tx - S * 0.04, ty - S * 0.05); c.lineTo(tx, ty); c.lineTo(tx + S * 0.04, ty - S * 0.06); c.stroke();
+    }
+  }
+  function tree(X, Y, i, t, burnt) {
+    const c = cx, mx = X + S / 2, my = Y + S / 2, pine = hv(i, 3) < 0.35, [wx, wy] = DIRS[pz.wind];
+    const sw = G.reduced || burnt ? 0 : Math.sin(t * 1.6 + hv(i, 4) * 6) * S * 0.018;
+    c.fillStyle = 'rgba(20,40,10,.25)'; c.beginPath(); c.ellipse(mx + S * 0.06, my + S * 0.3, S * 0.28, S * 0.09, 0, 0, 7); c.fill();
+    c.fillStyle = burnt ? '#2A2320' : '#6B4A2E'; c.fillRect(mx - S * 0.045, my + S * 0.02, S * 0.09, S * 0.28);
+    const ox = sw * wx, oy = sw * wy;
+    if (burnt) {
+      c.strokeStyle = '#2A2320'; c.lineWidth = S * 0.05; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(mx, my + S * 0.05); c.lineTo(mx, my - S * 0.25); c.moveTo(mx, my - S * 0.08); c.lineTo(mx - S * 0.14, my - S * 0.2); c.moveTo(mx, my - S * 0.14); c.lineTo(mx + S * 0.13, my - S * 0.26); c.stroke();
+      return;
+    }
+    if (pine) {
+      const tiers = [['#2A6136', 0.12, 0.34], ['#337243', -0.04, 0.27], ['#3E8550', -0.2, 0.19]];
+      for (const [col, yy, w] of tiers) { c.fillStyle = col; c.beginPath(); c.moveTo(mx + ox - S * w, my + oy + S * (yy + 0.12)); c.lineTo(mx + ox * 1.6, my + oy * 1.6 + S * (yy - 0.2)); c.lineTo(mx + ox + S * w, my + oy + S * (yy + 0.12)); c.closePath(); c.fill(); }
+    } else {
+      c.fillStyle = '#2C6436';
+      for (const [dx, dy, r] of [[-0.14, -0.02, 0.2], [0.14, -0.02, 0.2], [0, -0.17, 0.23], [0, 0.04, 0.2]]) { c.beginPath(); c.arc(mx + ox + S * dx, my + oy + S * dy, S * r, 0, 7); c.fill(); }
+      c.fillStyle = '#3F8749';
+      for (const [dx, dy, r] of [[-0.1, -0.08, 0.12], [0.06, -0.2, 0.13], [0.15, -0.04, 0.09]]) { c.beginPath(); c.arc(mx + ox * 1.4 + S * dx, my + oy * 1.4 + S * dy, S * r, 0, 7); c.fill(); }
+      c.fillStyle = 'rgba(190,230,140,.35)'; c.beginPath(); c.arc(mx + ox * 1.5 - S * 0.08, my + oy * 1.5 - S * 0.22, S * 0.06, 0, 7); c.fill();
+    }
+  }
+  function house(X, Y, i, t, state) {
+    const c = cx, k = pz.houses.indexOf(i), roof = state ? '#3A302C' : ROOFS[k % ROOFS.length];
+    c.fillStyle = 'rgba(20,40,10,.25)'; c.fillRect(X + S * 0.22, Y + S * 0.8, S * 0.64, S * 0.07);
+    c.fillStyle = state ? '#5A4D45' : '#F0E2C4'; c.fillRect(X + S * 0.2, Y + S * 0.44, S * 0.6, S * 0.38);
+    c.fillStyle = roof; c.beginPath(); c.moveTo(X + S * 0.1, Y + S * 0.48); c.lineTo(X + S * 0.5, Y + S * 0.13); c.lineTo(X + S * 0.9, Y + S * 0.48); c.closePath(); c.fill();
+    c.fillRect(X + S * 0.64, Y + S * 0.16, S * 0.08, S * 0.18);
+    c.fillStyle = state ? '#2A2320' : '#7A4E2E'; c.fillRect(X + S * 0.28, Y + S * 0.58, S * 0.14, S * 0.24);
+    const lit = !state;
+    if (lit) {
+      const fl = G.reduced ? 1 : 0.85 + 0.15 * Math.sin(t * 3 + k);
+      const g = c.createRadialGradient(X + S * 0.63, Y + S * 0.6, 1, X + S * 0.63, Y + S * 0.6, S * 0.3);
+      g.addColorStop(0, 'rgba(255,214,107,' + 0.45 * fl + ')'); g.addColorStop(1, 'rgba(255,214,107,0)');
+      c.fillStyle = g; c.fillRect(X, Y + S * 0.3, S, S * 0.6);
+    }
+    c.fillStyle = lit ? '#FFD66B' : '#1E1A18'; c.fillRect(X + S * 0.55, Y + S * 0.53, S * 0.16, S * 0.14);
+    if (lit) { c.strokeStyle = '#7A4E2E'; c.lineWidth = Math.max(1, S * 0.02); c.beginPath(); c.moveTo(X + S * 0.63, Y + S * 0.53); c.lineTo(X + S * 0.63, Y + S * 0.67); c.moveTo(X + S * 0.55, Y + S * 0.6); c.lineTo(X + S * 0.71, Y + S * 0.6); c.stroke(); }
+  }
+  function flames(X, Y, i, t, grow) {
+    const c = cx, mx = X + S / 2, by = Y + S * 0.78;
+    const g = c.createRadialGradient(mx, Y + S * 0.55, 1, mx, Y + S * 0.55, S * 0.75);
+    g.addColorStop(0, 'rgba(255,150,40,' + 0.55 * grow + ')'); g.addColorStop(1, 'rgba(255,90,20,0)');
+    c.fillStyle = g; c.fillRect(X - S * 0.25, Y - S * 0.25, S * 1.5, S * 1.5);
+    const tongues = [[-0.2, 0.55, '#D9381E'], [0.18, 0.6, '#D9381E'], [0, 0.78, '#F26B21'], [-0.1, 0.5, '#FF9A2E'], [0.09, 0.52, '#FF9A2E'], [0, 0.36, '#FFD24A']];
+    tongues.forEach(([dx, h, col], j) => {
+      const f = G.reduced ? 1 : 0.8 + 0.2 * Math.sin(t * (8 + j) + hv(i, j) * 9) + 0.08 * Math.sin(t * 17 + j);
+      const hh = S * h * f * grow, w = S * (0.17 - j * 0.012) * grow, x0 = mx + S * dx * grow;
+      c.fillStyle = col; c.beginPath(); c.moveTo(x0 - w, by); c.quadraticCurveTo(x0 - w * 0.9, by - hh * 0.55, x0 + (G.reduced ? 0 : Math.sin(t * 5 + j) * w * 0.3), by - hh); c.quadraticCurveTo(x0 + w * 0.9, by - hh * 0.55, x0 + w, by); c.closePath(); c.fill();
+    });
+  }
+  function draw(now) {
+    if (!pz) return;
+    const c = cx, t = now / 1000, W = pz.W, H = pz.H, nf = preview && !st.over && !done ? nextFire() : [];
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (let i = 0; i < W * H; i++) {
+      const X = (i % W) * S, Y = ((i / W) | 0) * S, k = pz.g[i], s = st.s[i];
+      if (k === WATER) {
+        c.fillStyle = '#3D84B6'; c.fillRect(X, Y, S + 0.6, S + 0.6);
+        c.strokeStyle = 'rgba(190,225,250,.55)'; c.lineWidth = Math.max(1, S * 0.03);
+        const ph = G.reduced ? 0 : t * 0.8;
+        for (let r = 0; r < 2; r++) { const yy = Y + S * (0.32 + r * 0.38), xx = X + S * (0.2 + 0.3 * hv(i, r)) + Math.sin(ph + i + r) * S * 0.06; c.beginPath(); c.moveTo(xx, yy); c.quadraticCurveTo(xx + S * 0.12, yy - S * 0.07, xx + S * 0.24, yy); c.quadraticCurveTo(xx + S * 0.36, yy + S * 0.07, xx + S * 0.48, yy); c.stroke(); }
+        continue;
+      }
+      if (s === 2 || s === 1) {
+        c.fillStyle = s === 1 ? '#5B3B2A' : '#4A4440'; c.fillRect(X, Y, S + 0.6, S + 0.6);
+        c.fillStyle = s === 1 ? 'rgba(30,15,10,.35)' : 'rgba(25,22,20,.45)';
+        for (let q = 0; q < 3; q++) { c.beginPath(); c.ellipse(X + S * (0.2 + 0.6 * hv(i, q + 11)), Y + S * (0.2 + 0.6 * hv(i, q + 13)), S * 0.12, S * 0.07, 0, 0, 7); c.fill(); }
+      } else ground(X, Y, i);
+      if (k === 0 && s === 0) {
+        for (let q = 0; q < 3; q++) { c.fillStyle = q === 1 ? '#F7E27A' : '#FFFFFF'; c.beginPath(); c.arc(X + S * (0.15 + 0.7 * hv(i, q + 20)), Y + S * (0.15 + 0.7 * hv(i, q + 23)), S * 0.035, 0, 7); c.fill(); }
+      } else if (k === ROCK) {
+        c.fillStyle = 'rgba(20,40,10,.25)'; c.beginPath(); c.ellipse(X + S * 0.55, Y + S * 0.72, S * 0.32, S * 0.1, 0, 0, 7); c.fill();
+        c.fillStyle = '#8A8D92'; c.beginPath(); c.moveTo(X + S * 0.2, Y + S * 0.72); c.lineTo(X + S * 0.26, Y + S * 0.4); c.lineTo(X + S * 0.48, Y + S * 0.24); c.lineTo(X + S * 0.74, Y + S * 0.34); c.lineTo(X + S * 0.84, Y + S * 0.72); c.closePath(); c.fill();
+        c.fillStyle = '#B3B6BA'; c.beginPath(); c.moveTo(X + S * 0.3, Y + S * 0.42); c.lineTo(X + S * 0.48, Y + S * 0.29); c.lineTo(X + S * 0.62, Y + S * 0.36); c.lineTo(X + S * 0.42, Y + S * 0.5); c.closePath(); c.fill();
+      } else if (k === TREE) {
+        if (s === 3) {
+          const age = born[i] ? Math.min(1, (now - born[i]) / 300) : 1;
+          if (age < 1 && !G.reduced) { c.globalAlpha = 1 - age; tree(X, Y, i, t, false); c.globalAlpha = 1; }
+          const mx = X + S / 2, my = Y + S * 0.56;
+          c.fillStyle = 'rgba(20,40,10,.25)'; c.beginPath(); c.ellipse(mx + S * 0.05, my + S * 0.14, S * 0.24, S * 0.08, 0, 0, 7); c.fill();
+          c.fillStyle = '#6B4A2E'; c.beginPath(); c.ellipse(mx, my + S * 0.07, S * 0.19, S * 0.11, 0, 0, 7); c.fill(); c.fillRect(mx - S * 0.19, my, S * 0.38, S * 0.07);
+          c.fillStyle = '#D2A76D'; c.beginPath(); c.ellipse(mx, my, S * 0.19, S * 0.11, 0, 0, 7); c.fill();
+          c.strokeStyle = '#A0703F'; c.lineWidth = Math.max(1, S * 0.018); c.beginPath(); c.ellipse(mx, my, S * 0.11, S * 0.06, 0, 0, 7); c.stroke(); c.beginPath(); c.ellipse(mx, my, S * 0.04, S * 0.02, 0, 0, 7); c.stroke();
+          c.fillStyle = '#7A5634'; c.save(); c.translate(X + S * 0.24, Y + S * 0.3); c.rotate(-0.5); c.fillRect(-S * 0.13, -S * 0.04, S * 0.26, S * 0.08); c.restore();
+        } else tree(X, Y, i, t, s === 1 || s === 2);
+      } else if (k === HOUSE) house(X, Y, i, t, s);
+      if (s === 1) {
+        const grow = born[i] ? Math.max(0, Math.min(1, (now - born[i]) / 350)) : 1;
+        flames(X, Y, i, t, G.reduced ? 1 : grow);
+        if (!G.reduced && Math.random() < 0.06 && fx.length < 140) {
+          const [wx, wy] = DIRS[pz.wind];
+          fx.push({ k: Math.random() < 0.5 ? 'smoke' : 'ember', x: X + S * (0.3 + Math.random() * 0.4), y: Y + S * 0.3, vx: wx * S * 0.5 + (Math.random() - 0.5) * S * 0.2, vy: wy * S * 0.5 - S * 0.25, t: 0, life: 1.6 + Math.random() });
+        }
+      } else if (s === 2 && !G.reduced) {
+        for (let q = 0; q < 2; q++) { const a = 0.35 + 0.35 * Math.sin(t * 2 + i * 3 + q * 2); c.fillStyle = 'rgba(255,110,40,' + a + ')'; c.beginPath(); c.arc(X + S * (0.25 + 0.5 * hv(i, q + 30)), Y + S * (0.3 + 0.5 * hv(i, q + 33)), S * 0.03, 0, 7); c.fill(); }
+      } else if (s === 2) {
+        c.fillStyle = 'rgba(255,110,40,.5)'; c.beginPath(); c.arc(X + S * 0.4, Y + S * 0.6, S * 0.03, 0, 7); c.fill();
+      }
+    }
+    // preview of next spread
+    for (const i of nf) {
+      const X = (i % W) * S, Y = ((i / W) | 0) * S, a = G.reduced ? 0.32 : 0.26 + 0.1 * Math.sin(t * 4);
+      c.fillStyle = 'rgba(255,96,32,' + a + ')'; c.fillRect(X, Y, S, S);
+      c.save(); c.beginPath(); c.rect(X, Y, S, S); c.clip();
+      c.strokeStyle = 'rgba(255,214,150,.75)'; c.lineWidth = Math.max(1.5, S * 0.035);
+      for (let d = -S; d < S; d += S * 0.25) { c.beginPath(); c.moveTo(X + d, Y + S); c.lineTo(X + d + S, Y); c.stroke(); }
+      c.restore();
+      c.strokeStyle = '#FF7A2A'; c.lineWidth = 2; c.strokeRect(X + 1.5, Y + 1.5, S - 3, S - 3);
+      if (pz.g[i] === HOUSE) { c.lineWidth = 4; c.strokeStyle = '#FF2D2D'; c.strokeRect(X + 3, Y + 3, S - 6, S - 6); c.fillStyle = '#FF2D2D'; c.beginPath(); c.arc(X + S * 0.18, Y + S * 0.2, S * 0.12, 0, 7); c.fill(); c.fillStyle = '#fff'; c.fillRect(X + S * 0.165, Y + S * 0.12, S * 0.03, S * 0.09); c.fillRect(X + S * 0.165, Y + S * 0.235, S * 0.03, S * 0.03); }
+      c.fillStyle = '#FFE08A'; c.beginPath(); const fx0 = X + S * 0.82, fy0 = Y + S * 0.26; c.moveTo(fx0, fy0 - S * 0.13); c.quadraticCurveTo(fx0 + S * 0.09, fy0, fx0, fy0 + S * 0.07); c.quadraticCurveTo(fx0 - S * 0.09, fy0, fx0, fy0 - S * 0.13); c.fill();
+    }
+    // marked trees: an axe and a dashed ring
+    for (const i of marks) {
+      const X = (i % W) * S, Y = ((i / W) | 0) * S;
+      c.setLineDash([S * 0.12, S * 0.08]); c.lineWidth = 3; c.strokeStyle = '#111'; c.strokeRect(X + 3, Y + 3, S - 6, S - 6);
+      c.strokeStyle = '#FFFFFF'; c.lineWidth = 2; c.strokeRect(X + 3, Y + 3, S - 6, S - 6); c.setLineDash([]);
+      c.save(); c.translate(X + S * 0.74, Y + S * 0.3); c.rotate(0.6);
+      c.fillStyle = '#7A4E2E'; c.fillRect(-S * 0.025, -S * 0.2, S * 0.05, S * 0.4);
+      c.fillStyle = '#E6EBEF'; c.strokeStyle = '#111'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-S * 0.02, -S * 0.2); c.lineTo(S * 0.15, -S * 0.25); c.quadraticCurveTo(S * 0.2, -S * 0.13, S * 0.15, -S * 0.02); c.lineTo(-S * 0.02, -S * 0.08); c.closePath(); c.fill(); c.stroke();
+      c.restore();
+    }
+    // particles
+    const dt = 1 / 60;
+    fx = fx.filter(p => (p.t += dt) < p.life);
+    for (const p of fx) {
+      p.x += p.vx * dt; p.y += p.vy * dt; const a = 1 - p.t / p.life;
+      if (p.k === 'chip') { p.vy += S * 7 * dt; c.fillStyle = 'rgba(205,160,100,' + a + ')'; c.fillRect(p.x, p.y, S * 0.05, S * 0.035); }
+      else if (p.k === 'ember') { c.fillStyle = 'rgba(255,170,60,' + a + ')'; c.beginPath(); c.arc(p.x, p.y, S * 0.025, 0, 7); c.fill(); }
+      else { c.fillStyle = 'rgba(70,64,60,' + 0.28 * a + ')'; c.beginPath(); c.arc(p.x, p.y, S * (0.1 + 0.25 * p.t / p.life), 0, 7); c.fill(); }
+    }
+    if (!G.reduced) {
+      const [wx, wy] = DIRS[pz.wind], cw = W * S, ch = H * S;
+      for (const l of leaves) {
+        l.p += l.v * dt * 3; if (l.p > 1.15) { l.p = -0.15; l.q = Math.random(); }
+        const along = l.p, side = l.q + Math.sin(t * 1.3 + l.w) * 0.03;
+        const x = wx ? (wx > 0 ? along : 1 - along) * cw : side * cw, y = wy ? (wy > 0 ? along : 1 - along) * ch : side * ch;
+        c.save(); c.translate(x, y); c.rotate(t * 2 + l.r); c.fillStyle = l.c; c.beginPath(); c.ellipse(0, 0, S * 0.09, S * 0.04, 0, 0, 7); c.fill(); c.restore();
+      }
+    }
+    // keyboard cursor
+    if (kbd && !done) {
+      const X = (cursor % W) * S, Y = ((cursor / W) | 0) * S;
+      c.lineWidth = 4; c.strokeStyle = '#111'; c.strokeRect(X + 2, Y + 2, S - 4, S - 4);
+      c.lineWidth = 2.5; c.strokeStyle = '#FFFFFF'; c.strokeRect(X + 2, Y + 2, S - 4, S - 4);
+    }
+    // dusk tint
+    c.fillStyle = 'rgba(40,30,80,.08)'; c.fillRect(0, 0, W * S, H * S);
+  }
+  function render() { draw(performance.now()); }
+  function animating() { return !G.reduced && !G.paused() && pz; }
+  function loop() {
+    if (raf) return;
+    const f = now => { raf = 0; draw(now); if (animating()) raf = requestAnimationFrame(f); };
+    raf = requestAnimationFrame(f);
+  }
+  G.onPause(() => { if (raf) { cancelAnimationFrame(raf); raf = 0; } });
+  G.onResume(() => loop());
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => { fx = []; loop(); render(); });
+
+  // ---------- Input ----------
+  cv.addEventListener('click', e => {
+    const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / S), y = Math.floor((e.clientY - r.top) / S);
+    if (x < 0 || y < 0 || x >= pz.W || y >= pz.H) return;
+    cursor = y * pz.W + x; kbd = e.detail === 0;
+    toggle(cursor);
+    render();
+  });
+  cv.addEventListener('focus', () => { render(); });
+  endBtn.addEventListener('click', endTurn);
+  prevBtn.addEventListener('click', () => { preview = !preview; G.store.set('preview', preview); renderSide(); render(); G.say(preview ? 'Preview on' : 'Preview off'); });
+  undoBtn.addEventListener('click', undo); restartBtn.addEventListener('click', restart);
+  $('#mDaily').addEventListener('click', () => { if (!busy) load('daily'); });
+  $('#mPrac').addEventListener('click', () => { if (!busy) load('practice', { keep: true }); });
+  $('#diffs').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b && !busy && b.dataset.d !== cur.diff) load('practice', { diff: b.dataset.d, fresh: true }); });
+  $('#newBtn').addEventListener('click', () => { if (!busy) load('practice', { fresh: true }); });
+  $('#resBtn').addEventListener('click', () => openCard(false));
+  $('#resClose').addEventListener('click', () => { if (failMode) { closeCard(true); restart(); cv.focus(); } else closeCard(); });
+  $('#resPlay').addEventListener('click', () => { if (failMode) { closeCard(true); undo(); cv.focus(); } else load('practice', { fresh: cur.kind === 'practice', keep: true }); });
+  ov.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); closeCard(); return; }
+    if (e.key === 'Tab') {
+      const f = [...ov.querySelectorAll('button,textarea')].filter(x => !x.hidden), first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+  ov.addEventListener('click', e => { if (e.target === ov) closeCard(); });
+  G.onKey(e => {
+    if (!ov.hidden) return;
+    const k = e.key, mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
+    if (mv) {
+      e.preventDefault(); kbd = true;
+      const x = Math.max(0, Math.min(pz.W - 1, cursor % pz.W + mv[0])), y = Math.max(0, Math.min(pz.H - 1, ((cursor / pz.W) | 0) + mv[1]));
+      cursor = y * pz.W + x; render(); G.say(describe(cursor)); return;
+    }
+    if (k === ' ') { e.preventDefault(); kbd = true; toggle(cursor); render(); return; }
+    if (k === 'Enter') { e.preventDefault(); endTurn(); return; }
+    if (k === 'u' || k === 'U' || k === 'Backspace') { e.preventDefault(); undo(); return; }
+    if (k === 'p' || k === 'P') { e.preventDefault(); prevBtn.click(); return; }
+    if (k === '?' || k === 'h' || k === 'H') { e.preventDefault(); G.openHelp(); }
+  });
+  new ResizeObserver(() => layout()).observe(bw);
+
+  if (DEBUG) {
+    window.__fb = {
+      FB, today, dayNum, addDays, DAILY_DIFF, generate: FB.generate, solve: FB.solve, step: FB.step, init: FB.init, play: FB.play, schedule: FB.schedule, lost: FB.lost,
+      load, toggle, endTurn, undo, restart, nextFire,
+      get state() { return st; }, get puzzle() { return pz; }, get hist() { return hist; }, get marks() { return marks; }, get busy() { return busy; },
+      get done() { return done; }, get cur() { return cur; }, get cellSize() { return S; }, get cursor() { return cursor; }
+    };
+  }
+  load(mode, { keep: true });
+  G.ready();
+})();
+</script>
+</body>
+</html>

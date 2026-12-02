@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="en" data-slug="tilt-four">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Tilt Four</title>
+<style>
+:root{--surface:#FAFAF7;--raised:#FFFFFF;--text:#15171C;--muted:#585F6B;--accent:#B93A12;--on-accent:#FFFFFF;--focus:#1D4ED8;--line:rgba(21,23,28,.14);--sunken:#EFEFEA;--soft:rgba(185,58,18,.12);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--surface:#101216;--raised:#191C22;--text:#ECEDEF;--muted:#A3A9B4;--accent:#FF9466;--on-accent:#1A0D06;--focus:#8AB4FF;--line:rgba(236,237,239,.16);--sunken:#0B0D10;--soft:rgba(255,148,102,.16)}}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--surface);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.bar{flex:none;display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 6px 6px 14px;background:var(--raised);border-bottom:1px solid var(--line)}
+.title{margin:0;font-size:1.05rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.stats{display:flex;gap:14px;margin-left:auto;font-variant-numeric:tabular-nums}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;min-width:2.2em}
+.stat b{font-size:1.1rem;font-weight:700}
+.stat span{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tools{display:flex;gap:2px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.icon{width:44px;height:44px;border:0;border-radius:10px;background:transparent;display:grid;place-items:center;padding:0;font-weight:700;font-size:1.15rem}
+.icon:hover{background:var(--sunken)}
+.icon .x{display:none}.icon[aria-pressed=true] .x{display:inline}.icon[aria-pressed=true] .w{display:none}
+.btn{min-height:44px;min-width:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--raised);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.btn:disabled{opacity:.45;cursor:default}
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:12px;background:color-mix(in srgb,var(--surface) 55%,transparent);z-index:5;overflow:auto}
+.panel{background:var(--raised);border:1px solid var(--line);border-radius:16px;padding:18px 20px;max-width:min(100%,440px);width:100%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:12px;align-items:center}
+.panel h2{margin:0;font-size:1.35rem}
+.panel p{margin:0;color:var(--muted)}
+.panel .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--raised);color:var(--text);padding:18px 22px;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{margin:0 0 8px;font-size:1.2rem}
+dialog ul{margin:.3em 0 .8em;padding-left:1.2em}
+dialog li{margin:.25em 0}
+dialog p{margin:.4em 0}
+kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--surface)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}}
+@media (max-width:429px){.title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar{padding-left:10px}}
+
+/* ---- Tilt Four ---- */
+.stage{flex:1;min-height:0;min-width:0;position:relative;display:flex;gap:16px;padding:12px}
+.boardwrap{flex:1;min-width:0;min-height:0;container-type:size;display:grid;place-items:center}
+.boardbox{position:relative;width:min(100cqw,calc(100cqh / 1.13));aspect-ratio:1/1.13}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cols{position:absolute;inset:0;display:flex}
+.cols button{position:absolute;top:0;border:0;background:transparent;padding:0;border-radius:12px;touch-action:manipulation}
+.cols button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.cols button:disabled{cursor:default}
+.banner{position:absolute;left:50%;top:1.5%;transform:translateX(-50%);background:var(--raised);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:6px 16px;font-weight:750;box-shadow:0 6px 18px rgba(0,0,0,.2);white-space:nowrap;max-width:96%;overflow:hidden;text-overflow:ellipsis;pointer-events:none;animation:pop .35s ease-out}
+@keyframes pop{from{transform:translateX(-50%) scale(.7);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+.side{width:300px;flex:none;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
+.card{background:var(--raised);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.pcard{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 10px;border-width:2px}
+.pcard.turn{border-color:var(--accent);background:var(--soft)}
+.disc{width:28px;height:28px;border-radius:50%;grid-row:span 2;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.35)}
+.pname{font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pwins{font-weight:800;font-size:1.25rem;font-variant-numeric:tabular-nums;grid-row:span 2;text-align:right;line-height:1}
+.pwins small{display:block;font-size:.62rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tokens{display:flex;gap:3px;align-items:center;font-size:.75rem;color:var(--muted)}
+.tokens svg{width:17px;height:17px}
+.tokens .used{opacity:.28}
+.turnlbl{font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-left:4px}
+#status{font-weight:650;margin:0;min-height:2.8em;display:flex;align-items:center;gap:8px}
+#status.think::after{content:"";display:inline-block;flex:none;width:.9em;height:.9em;border:2px solid var(--muted);border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rots,.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rots .btn{padding:0 8px}
+.rots svg{width:22px;height:22px;flex:none}
+.note{font-size:.82rem;color:var(--muted);margin:0;line-height:1.7}
+/* start panel */
+.modes{display:grid;grid-template-columns:1fr;gap:8px;width:100%}
+.mode{min-height:56px;border-radius:12px;border:1px solid var(--line);background:var(--raised);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 8px;line-height:1.2}
+.mode b{font-size:1.02rem}
+.mode span{font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.mode:hover{border-color:var(--muted)}
+.mode.last{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--raised)}
+.seg button{min-height:44px;min-width:44px;padding:0 14px;border:0;background:transparent;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.seg button:focus-visible{outline-offset:-3px}
+.lvrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;font-size:.9rem;color:var(--muted)}
+/* names and colours */
+.who{display:grid;gap:12px;margin:10px 0}
+.who fieldset{border:1px solid var(--line);border-radius:12px;margin:0;padding:8px 12px 12px}
+.who legend{font-weight:750;padding:0 4px}
+.who label.nm{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted)}
+.who input[type=text]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--surface);color:var(--text);font-size:1rem;-webkit-user-select:text;user-select:text}
+.sw{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.sw label{position:relative;width:44px;height:44px;display:grid;place-items:center;cursor:pointer}
+.sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.sw span{width:32px;height:32px;border-radius:50%;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.35);border:3px solid transparent}
+.sw input:checked+span{border-color:var(--text);outline:2px solid var(--raised);outline-offset:-5px}
+.sw input:focus-visible+span{outline:3px solid var(--focus);outline-offset:2px}
+.sw input:disabled+span{opacity:.25}
+@media (max-aspect-ratio:1/1),(max-width:700px) and (orientation:portrait){
+  .stage{flex-direction:column;gap:8px;padding:8px;justify-content:center}
+  .boardwrap{flex:none;container-type:inline-size;display:flex;justify-content:center}
+  .boardbox{width:min(100%,calc((100dvh - 300px) / 1.13));min-width:200px}
+  .side{width:auto;flex:none;overflow:visible;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .side>.st,.side>.rots,.side>.btns,.side>.note{grid-column:1/-1}
+  #status{min-height:0;font-size:.95rem}
+  .pcard{padding:6px 8px;gap:2px 8px}
+  .disc{width:24px;height:24px}
+  .note,.turnlbl{display:none}
+}
+@media (orientation:landscape) and (max-height:560px){.stage{padding:8px;gap:10px}.side{width:260px;gap:6px}.note{display:none}.card{padding:6px 10px}#status{min-height:0;font-size:.92rem}}
+@media (max-height:620px){.panel{padding:12px 14px;gap:8px}.panel .lead{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="bar">
+<h1 class="title">Tilt Four</h1>
+<div class="stats">
+<div class="stat"><b id="score">0–0</b><span>Score</span></div>
+<div class="stat"><b id="roundNo">1</b><span>Round</span></div>
+</div>
+<div class="tools">
+<button class="icon" id="menuBtn" type="button" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+<button class="icon" id="helpBtn" type="button" aria-label="How to play" aria-haspopup="dialog">?</button>
+<button class="icon" id="muteBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+</div>
+</header>
+<main class="stage" id="stage">
+  <div class="boardwrap"><div class="boardbox" id="box">
+    <canvas id="cv" aria-hidden="true"></canvas>
+    <div class="cols" id="cols" role="group" aria-label="Columns. Left and right arrows choose a column, Enter drops a disc."></div>
+    <div class="banner" id="banner" hidden></div>
+  </div></div>
+  <aside class="side">
+    <div class="card pcard" id="pc1"><span class="disc"></span><span class="pname"></span><span class="pwins"></span><span class="tokens"></span></div>
+    <div class="card pcard" id="pc2"><span class="disc"></span><span class="pname"></span><span class="pwins"></span><span class="tokens"></span></div>
+    <div class="card st"><p id="status"></p></div>
+    <div class="rots">
+      <button class="btn" id="rotL" type="button" aria-keyshortcuts="Q"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L4 8.5 9 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 8.5H13a6.5 6.5 0 0 1 0 13h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Tilt left</button>
+      <button class="btn" id="rotR" type="button" aria-keyshortcuts="E">Tilt right<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l5 4.5-5 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 8.5H11a6.5 6.5 0 0 0 0 13h3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    </div>
+    <div class="btns">
+      <button class="btn" id="undoBtn" type="button" aria-keyshortcuts="U">Undo</button>
+      <button class="btn" id="nextBtn" type="button">Restart</button>
+    </div>
+    <p class="note"><kbd>←</kbd> <kbd>→</kbd> choose a column, <kbd>Enter</kbd> drops, <kbd>Q</kbd> / <kbd>E</kbd> tilt the board, <kbd>U</kbd> undoes.</p>
+  </aside>
+  <div class="overlay" id="ov">
+    <div class="panel" id="pStart">
+      <h2>Tilt Four</h2>
+      <p class="lead">Drop a disc, or tilt the whole board a quarter turn and watch everything fall. Four in a row wins.</p>
+      <button class="btn primary" id="contBtn" type="button" hidden>Continue round</button>
+      <div class="modes">
+        <button type="button" class="mode" id="pvpBtn"><b>Two players</b><span>Pass and play</span></button>
+        <button type="button" class="mode" id="cpuBtn"><b>Computer</b><span>Normal</span></button>
+      </div>
+      <div class="lvrow"><span id="lvLbl">Computer level</span><div class="seg" id="levels" role="group" aria-labelledby="lvLbl"><button type="button" data-l="easy">Easy</button><button type="button" data-l="normal">Normal</button><button type="button" data-l="hard">Hard</button></div></div>
+      <button class="btn" id="whoBtn" type="button" aria-haspopup="dialog">Names and colours</button>
+    </div>
+  </div>
+</main>
+</div>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<dialog id="who" aria-labelledby="whoTitle">
+<h2 id="whoTitle" tabindex="-1">Names and colours</h2>
+<div class="who">
+<fieldset><legend>Player 1</legend><label class="nm">Name<input type="text" id="n1" maxlength="14" autocomplete="off" spellcheck="false"></label><div class="sw" id="sw1" role="radiogroup" aria-label="Player 1 colour"></div></fieldset>
+<fieldset><legend>Player 2</legend><label class="nm">Name (in two-player games)<input type="text" id="n2" maxlength="14" autocomplete="off" spellcheck="false"></label><div class="sw" id="sw2" role="radiogroup" aria-label="Player 2 colour"></div></fieldset>
+</div>
+<p class="row" style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap"><button class="btn" id="resetScore" type="button">Reset scores</button><button class="btn primary" id="whoDone" type="button">Done</button></p>
+</dialog>
+<dialog id="help" aria-labelledby="helpTitle">
+<h2 id="helpTitle" tabindex="-1">How to play Tilt Four</h2>
+<p>Take turns. On your turn, do <b>one</b> of these:</p>
+<ul>
+<li><b>Drop</b> a disc into a column. It falls to the lowest empty hole.</li>
+<li><b>Tilt</b> the whole board a quarter turn left or right. Then every disc falls straight down to the new bottom.</li>
+</ul>
+<p>Get <b>four of your discs in a row</b> across, up and down, or on a diagonal to win the round.</p>
+<ul>
+<li>Each player has <b>3 tilts</b> per round, shown as arrows by your name.</li>
+<li>You cannot tilt straight after your opponent tilted, and you cannot tilt an empty board.</li>
+<li>If a tilt makes four in a row only for your opponent, your opponent wins.</li>
+<li>If a tilt makes four in a row for <b>both</b> players at once, the round is a <b>draw</b>.</li>
+<li>If the board fills up with no four in a row, the round is a draw.</li>
+</ul>
+<p>Player 1's discs carry a ring and Player 2's a diamond, so you can tell them apart without colour. Who goes first swaps every round, and the score is kept across rounds.</p>
+<p><b>Controls:</b> tap or click a column to drop. <kbd>←</kbd> <kbd>→</kbd> choose a column and <kbd>Enter</kbd> or <kbd>Space</kbd> drops. <kbd>Q</kbd> tilts left, <kbd>E</kbd> tilts right, <kbd>U</kbd> undoes.</p>
+<p>Play a friend on one device, or the computer at Easy, Normal or Hard.</p>
+<p style="text-align:right;margin-top:14px"><button class="btn primary" id="helpClose" type="button">Got it</button></p>
+</dialog>
+<script>
+'use strict';
+const G = (() => {
+  const SLUG = document.documentElement.dataset.slug;
+  const SL = window.SL;
+  const $ = (s) => document.querySelector(s);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(SLUG + ':' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(SLUG + ':' + k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
+  };
+  const rmq = matchMedia('(prefers-reduced-motion: reduce)');
+  const live = $('#live'); let liveT = 0;
+  function say(msg) { clearTimeout(liveT); live.textContent = ''; liveT = setTimeout(() => { live.textContent = msg; }, 50); }
+
+  // Sound: Web Audio only, created after the first user gesture.
+  let ac = null, muted = !!store.get('muted', false);
+  const muteBtn = $('#muteBtn');
+  function unlock() {
+    if (ac) { if (ac.state === 'suspended' && !paused()) ac.resume().catch(() => {}); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try { ac = new AC(); } catch (e) { ac = null; }
+  }
+  addEventListener('pointerdown', unlock, true);
+  addEventListener('keydown', e => { if (e.key !== 'Escape') unlock(); }, true);
+  function tone(freq, dur, type, vol, delay, to) {
+    if (muted || !ac || paused()) return;
+    try {
+      const t = ac.currentTime + (delay || 0), d = dur || 0.12;
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t); o.stop(t + d + 0.03);
+    } catch (e) { /* ignore audio errors */ }
+  }
+  function renderMute() {
+    muteBtn.setAttribute('aria-pressed', String(muted));
+    muteBtn.setAttribute('aria-label', 'Mute sound');
+    muteBtn.title = muted ? 'Sound off' : 'Sound on';
+  }
+  muteBtn.addEventListener('click', () => { muted = !muted; store.set('muted', muted); renderMute(); say(muted ? 'Sound off' : 'Sound on'); });
+  renderMute();
+
+  // Pausing: portal shim, hidden tab, help dialog.
+  const reasons = new Set(), onP = [], onR = [];
+  function paused() { return reasons.size > 0; }
+  function pause(r) { const was = paused(); reasons.add(r); if (!was) onP.forEach(f => f(r)); }
+  function resume(r) { const was = paused(); reasons.delete(r); if (was && !paused()) onR.forEach(f => f(r)); }
+  if (SL) { try { SL.onPause(() => pause('portal')); SL.onResume(() => resume('portal')); } catch (e) { /* no shim */ } }
+  addEventListener('sl:pause', () => pause('portal'));
+  addEventListener('sl:resume', () => resume('portal'));
+  document.addEventListener('visibilitychange', () => { document.hidden ? pause('hidden') : resume('hidden'); });
+
+  const help = $('#help'), helpBtn = $('#helpBtn');
+  function openHelp() {
+    if (help.open) return;
+    if (typeof help.showModal === 'function') help.showModal(); else help.setAttribute('open', '');
+    help.scrollTop = 0; $('#helpTitle').focus();
+    pause('help');
+  }
+  helpBtn.addEventListener('click', openHelp);
+  $('#helpClose').addEventListener('click', () => { help.close ? help.close() : help.removeAttribute('open'); });
+  help.addEventListener('close', () => { resume('help'); helpBtn.focus(); });
+
+  function onKey(fn, up) {
+    addEventListener('keydown', e => {
+      if (help.open || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      const onCtl = !!(t && t.closest && t.closest('button,select,input,a'));
+      if (onCtl && (e.key === ' ' || e.key === 'Enter')) return;
+      fn(e);
+    });
+    addEventListener('keyup', up);
+  }
+  let readied = false;
+  function ready() { if (readied) return; readied = true; try { if (SL && SL.ready) SL.ready(); } catch (e) { /* ignore */ } }
+  return { $, store, say, tone, onKey, ready, onPause: f => onP.push(f), onResume: f => onR.push(f), paused, get reduced() { return rmq.matches; } };
+})();
+const TF = (() => {
+  const N = 7, NN = 49, ROT_L = 7, ROT_R = 8, WIN = 1000000;
+  // every line of four cells: rows, columns, both diagonals
+  const WINS = [];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+    const er = r + 3 * dr, ec = c + 3 * dc;
+    if (er < 0 || er >= N || ec < 0 || ec >= N) continue;
+    WINS.push([0, 1, 2, 3].map(k => (r + k * dr) * N + c + k * dc));
+  }
+  const W0 = new Int8Array(WINS.length * 4); WINS.forEach((w, i) => w.forEach((c, k) => { W0[i * 4 + k] = c; }));
+  const CELLW = []; for (let c = 0; c < NN; c++) CELLW.push([]); WINS.forEach((w, i) => w.forEach(c => CELLW[c].push(i)));
+  function newGame(o) {
+    o = o || {};
+    return { b: new Int8Array(NN), turn: o.first === 2 ? 2 : 1, rot: [0, o.rotations == null ? 3 : o.rotations, o.rotations == null ? 3 : o.rotations], lastRot: false, n: 0, ply: 0, result: null };
+  }
+  const clone = s => ({ b: s.b.slice(), turn: s.turn, rot: s.rot.slice(), lastRot: s.lastRot, n: s.n, ply: s.ply, result: s.result });
+  // rotate the board a quarter turn (dir -1 = left/anticlockwise, 1 = right/clockwise), then let everything fall
+  function rotate(b, dir) {
+    const o = new Int8Array(NN);
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) o[r * N + c] = dir > 0 ? b[(N - 1 - c) * N + r] : b[c * N + (N - 1 - r)];
+    return o;
+  }
+  function gravity(b) {
+    // returns the falls as [fromCell, toCell] pairs, bottom first
+    const falls = [];
+    for (let c = 0; c < N; c++) {
+      let w = N - 1;
+      for (let r = N - 1; r >= 0; r--) {
+        const v = b[r * N + c]; if (!v) continue;
+        if (w !== r) { b[w * N + c] = v; b[r * N + c] = 0; falls.push([r * N + c, w * N + c]); }
+        w--;
+      }
+    }
+    return falls;
+  }
+  const dropRow = (b, c) => { for (let r = N - 1; r >= 0; r--) if (!b[r * N + c]) return r; return -1; };
+  function fours(b, p) {
+    const cells = new Set();
+    for (let i = 0; i < WINS.length; i++) { const k = i * 4; if (b[W0[k]] === p && b[W0[k + 1]] === p && b[W0[k + 2]] === p && b[W0[k + 3]] === p) for (let j = 0; j < 4; j++) cells.add(W0[k + j]); }
+    return [...cells];
+  }
+  function hasFour(b, p) { for (let i = 0; i < WINS.length; i++) { const k = i * 4; if (b[W0[k]] === p && b[W0[k + 1]] === p && b[W0[k + 2]] === p && b[W0[k + 3]] === p) return true; } return false; }
+  function fourAt(b, cell, p) { for (const i of CELLW[cell]) { const k = i * 4; if (b[W0[k]] === p && b[W0[k + 1]] === p && b[W0[k + 2]] === p && b[W0[k + 3]] === p) return true; } return false; }
+  const canRotate = s => !s.result && s.rot[s.turn] > 0 && !s.lastRot && s.n > 0;
+  function legalMoves(s) {
+    if (s.result) return [];
+    const m = [];
+    for (let c = 0; c < N; c++) if (!s.b[c]) m.push(c);
+    if (canRotate(s)) m.push(ROT_L, ROT_R);
+    return m;
+  }
+  function isLegal(s, m) { return legalMoves(s).includes(m); }
+  // apply a legal move; returns the new state (the old one is untouched)
+  function apply(s, m, info) {
+    const t = s.turn, o = clone(s);
+    if (m >= 0 && m < N) {
+      const r = dropRow(o.b, m); if (r < 0 || s.result) throw new Error('illegal drop ' + m);
+      const cell = r * N + m; o.b[cell] = t; o.n++; o.lastRot = false;
+      if (info) info.cell = cell;
+      if (fourAt(o.b, cell, t)) o.result = { winner: t, how: 'four', by: t };
+      else if (o.n === NN) o.result = { winner: 0, how: 'full', by: t };
+    } else if (m === ROT_L || m === ROT_R) {
+      if (!canRotate(s)) throw new Error('illegal rotation');
+      o.b = rotate(o.b, m === ROT_R ? 1 : -1); const falls = gravity(o.b);
+      if (info) info.falls = falls;
+      o.rot[t]--; o.lastRot = true;
+      const f1 = hasFour(o.b, 1), f2 = hasFour(o.b, 2);
+      if (f1 && f2) o.result = { winner: 0, how: 'shared', by: t };
+      else if (f1 || f2) o.result = { winner: f1 ? 1 : 2, how: 'tilt', by: t };
+    } else throw new Error('bad move ' + m);
+    o.turn = 3 - t; o.ply++;
+    return o;
+  }
+  const winner = s => s.result;
+  function winLine(s) { return s.result && s.result.winner ? fours(s.b, s.result.winner) : s.result && s.result.how === 'shared' ? fours(s.b, 1).concat(fours(s.b, 2)) : []; }
+
+  // ---- computer player: negamax with alpha-beta over drops and rotations ----
+  const VAL = [0, 1, 8, 60];
+  const CENTRE = new Int8Array(NN); for (let c = 0; c < NN; c++) { const x = c % N, y = (c / N) | 0; CENTRE[c] = 3 - Math.max(Math.abs(x - 3), Math.abs(y - 3)); }
+  function evaluate(s, p) {
+    const b = s.b; let sc = (s.rot[p] - s.rot[3 - p]) * 7;
+    for (let i = 0; i < WINS.length; i++) {
+      const k = i * 4; let a = 0, o = 0;
+      for (let j = 0; j < 4; j++) { const v = b[W0[k + j]]; if (v === p) a++; else if (v) o++; }
+      if (a && !o) sc += VAL[a]; else if (o && !a) sc -= VAL[o] * 1.15;
+    }
+    for (let c = 0; c < NN; c++) { const v = b[c]; if (v) sc += v === p ? CENTRE[c] : -CENTRE[c]; }
+    return sc;
+  }
+  const ORDER = [3, 2, 4, 1, 5, 0, 6, ROT_L, ROT_R];
+  let nodes = 0, deadline = 0, aborted = false;
+  function search(s, depth, alpha, beta, ply) {
+    nodes++;
+    if (s.result) return s.result.winner === 0 ? 0 : s.result.winner === s.turn ? WIN - ply : -(WIN - ply);
+    if (depth === 0) return evaluate(s, s.turn);
+    if ((nodes & 255) === 0 && deadline && performance.now() > deadline) { aborted = true; return 0; }
+    let best = -Infinity, any = false;
+    const rot = canRotate(s);
+    for (const m of ORDER) {
+      if (m < N ? s.b[m] : !rot) continue;
+      any = true;
+      const v = -search(apply(s, m), depth - 1, -beta, -alpha, ply + 1);
+      if (aborted) return 0;
+      if (v > best) best = v;
+      if (v > alpha) alpha = v;
+      if (alpha >= beta) break;
+    }
+    return any ? best : 0;
+  }
+  const LEVELS = { easy: { depth: 1, noise: 40, random: 0.3, ms: 0 }, normal: { depth: 4, noise: 5, random: 0, ms: 0 }, hard: { depth: 8, noise: 0, random: 0, ms: 450 } };
+  // returns { move, score, depth, nodes, ms }
+  function ai(s, level, opt) {
+    opt = opt || {};
+    const L = Object.assign({}, LEVELS[level] || LEVELS.normal, opt), R = opt.rand || Math.random, t0 = performance.now();
+    const moves = legalMoves(s);
+    if (!moves.length) return null;
+    nodes = 0; aborted = false;
+    // always take a win in one, and (except on Easy) always block a drop that would win at once
+    for (const m of moves) { const n = apply(s, m); if (n.result && n.result.winner === s.turn) return { move: m, score: WIN, depth: 1, nodes: moves.length, ms: performance.now() - t0 }; }
+    if (L.random && R() < L.random) { const m = moves[Math.floor(R() * moves.length)]; return { move: m, score: 0, depth: 0, nodes: 0, ms: performance.now() - t0 }; }
+    let order = ORDER.filter(m => moves.includes(m)), bestMove = order[0], bestScore = -Infinity, done = 0;
+    deadline = L.ms ? t0 + L.ms : 0;
+    for (let d = 1; d <= L.depth; d++) {
+      let alpha = -Infinity, scores = [];
+      for (const m of order) {
+        let v = -search(apply(s, m), d - 1, -Infinity, -alpha + (L.noise ? L.noise : 1), 1);
+        if (aborted) break;
+        if (L.noise) v += (R() - 0.5) * 2 * L.noise;
+        scores.push([m, v]);
+        if (v > alpha) alpha = v;
+      }
+      if (aborted) break;
+      scores.sort((a, b) => b[1] - a[1]);
+      // keep ties random so the computer does not always play the same game
+      const top = scores.filter(x => x[1] >= scores[0][1] - 1e-9);
+      bestMove = top[Math.floor(R() * top.length)][0]; bestScore = scores[0][1]; done = d;
+      order = scores.map(x => x[0]);
+      if (Math.abs(bestScore) >= WIN - 100) break;
+    }
+    return { move: bestMove, score: bestScore, depth: done, nodes, ms: performance.now() - t0 };
+  }
+  return { N, ROT_L, ROT_R, WINS, newGame, clone, rotate, gravity, dropRow, fours, hasFour, legalMoves, isLegal, canRotate, apply, winner, winLine, evaluate, ai, LEVELS };
+})();
+
+// ---- Tilt Four ----
+(() => {
+  const DEBUG = /[?&]debug\b/.test(location.search);
+  const N = TF.N, cv = G.$('#cv'), cx = cv.getContext('2d'), box = G.$('#box'), colsEl = G.$('#cols');
+  const ov = G.$('#ov'), banner = G.$('#banner'), statusEl = G.$('#status');
+  const COLORS = [['Coral', '#E4572E'], ['Sun', '#F2B30C'], ['Teal', '#14A69C'], ['Violet', '#7C5CD9'], ['Sky', '#2F80ED'], ['Rose', '#E0518F']];
+  const LV = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+  const set0 = G.store.get('settings', null) || {};
+  const settings = {
+    mode: set0.mode === 'cpu' ? 'cpu' : 'pvp', level: LV[set0.level] ? set0.level : 'normal',
+    names: Array.isArray(set0.names) ? set0.names.slice(0, 2) : ['Player 1', 'Player 2'],
+    colors: Array.isArray(set0.colors) && set0.colors.length === 2 && set0.colors[0] !== set0.colors[1] ? set0.colors.map(c => Math.max(0, Math.min(5, c | 0))) : [0, 1]
+  };
+  const saveSettings = () => G.store.set('settings', settings);
+  const key = () => settings.mode === 'pvp' ? 'pvp' : 'cpu-' + settings.level;
+  const tallies = () => G.store.get('tallies', {}) || {};
+  const tally = () => tallies()[key()] || [0, 0, 0];
+  const name = p => settings.mode === 'cpu' && p === 2 ? 'Computer' : (settings.names[p - 1] || 'Player ' + p).trim() || 'Player ' + p;
+  const colorOf = p => COLORS[settings.colors[p - 1]][1];
+
+  // ---------- Round state ----------
+  let state = TF.newGame(), moves = [], hist = [], first = 1, busy = false, over = false, aiTimer = 0, hoverCol = 3, lastCell = -1, winCells = [], winT = 0;
+  let viewB = new Int8Array(N * N), moving = [], rotAnim = null;
+  const cpuTurn = () => settings.mode === 'cpu' && state.turn === 2 && !state.result;
+  const canAct = () => !busy && !over && !cpuTurn() && ov.hidden;
+
+  function startRound(resume) {
+    clearTimeout(aiTimer); busy = false; over = false; banner.hidden = true; winCells = []; lastCell = -1;
+    const saved = (G.store.get('rounds', {}) || {})[key()];
+    if (resume && saved && Array.isArray(saved.moves)) {
+      first = saved.first === 2 ? 2 : 1; state = TF.newGame({ first }); moves = []; hist = [];
+      for (const m of saved.moves) { if (!TF.isLegal(state, m)) break; hist.push(state); const info = {}; state = TF.apply(state, m, info); moves.push(m); if (m < N) lastCell = info.cell; else lastCell = -1; }
+      if (state.result) { state = TF.newGame({ first }); moves = []; hist = []; lastCell = -1; }
+    } else {
+      first = (G.store.get('firsts', {}) || {})[key()] === 2 ? 2 : 1;
+      state = TF.newGame({ first }); moves = []; hist = [];
+    }
+    viewB = state.b.slice(); moving = []; rotAnim = null;
+    saveRound(); ui(); draw();
+    G.say('Round ' + roundNo() + '. ' + turnText());
+    maybeAI();
+  }
+  const roundNo = () => { const t = tally(); return t[0] + t[1] + t[2] + 1; };
+  function saveRound() {
+    const r = G.store.get('rounds', {}) || {};
+    if (over) delete r[key()]; else r[key()] = { first, moves };
+    G.store.set('rounds', r);
+  }
+  function turnText() {
+    if (state.result) return '';
+    const p = state.turn, nm = name(p);
+    if (cpuTurn()) return 'The computer is thinking.';
+    let t = settings.mode === 'cpu' ? 'Your turn: drop a disc' : nm + "'s turn: drop a disc";
+    if (TF.canRotate(state)) t += ' or tilt the board.';
+    else t += state.rot[p] <= 0 ? '. No tilts left.' : state.lastRot ? '. No tilt straight after a tilt.' : '.';
+    return t;
+  }
+
+  // ---------- Playing a move ----------
+  async function play(m, fromAI) {
+    if (!fromAI && !canAct()) return false;
+    if (!TF.isLegal(state, m)) { if (m >= N) G.tone(150, 0.08, 'sine', 0.05); return false; }
+    busy = true; ui();
+    const before = state, info = {}, p = before.turn;
+    hist.push(before); state = TF.apply(before, m, info); moves.push(m);
+    if (state.result) over = true;
+    saveRound();
+    if (m < N) {
+      lastCell = info.cell;
+      G.say(name(p) + ' drops in column ' + (m + 1) + '.'); statusEl.textContent = name(p) + ' drops in column ' + (m + 1) + '.'; statusEl.classList.remove('think');
+      await animDrop(info.cell, p);
+    } else {
+      lastCell = -1;
+      const dir = m === TF.ROT_R ? 1 : -1;
+      G.tone(210, 0.42, 'triangle', 0.05, 0, 420);
+      G.say(name(p) + ' tilts the board ' + (dir > 0 ? 'right' : 'left') + '. ' + (info.falls.length ? info.falls.length + (info.falls.length === 1 ? ' disc falls.' : ' discs fall.') : 'Nothing falls.'));
+      statusEl.textContent = name(p) + ' tilts the board ' + (dir > 0 ? 'right' : 'left') + '.'; statusEl.classList.remove('think');
+      await animRotate(dir);
+      viewB = TF.rotate(before.b, dir);
+      await animFalls(info.falls);
+    }
+    viewB = state.b.slice(); moving = [];
+    busy = false;
+    if (state.result) endRound(); else { ui(); setTimeout(() => { if (!over && !busy) G.say(turnText()); }, 400); maybeAI(); }
+    draw();
+    return true;
+  }
+  function maybeAI() {
+    if (!cpuTurn() || busy || !ov.hidden) return;
+    busy = true; ui();
+    aiTimer = setTimeout(() => {
+      const r = TF.ai(state, settings.level);
+      busy = false;
+      if (r) play(r.move, true);
+    }, G.reduced ? 150 : 420);
+  }
+  function endRound() {
+    const r = state.result, t = tallies(), k = key(), a = t[k] || [0, 0, 0];
+    if (r.winner) a[r.winner - 1]++; else a[2]++;
+    t[k] = a; G.store.set('tallies', t);
+    const f = G.store.get('firsts', {}) || {}; f[k] = 3 - first; G.store.set('firsts', f);
+    over = true; saveRound();
+    winCells = TF.winLine(state); winT = performance.now();
+    let msg, ban;
+    if (r.how === 'four') { msg = name(r.winner) + ' wins with four in a row!'; ban = name(r.winner) + ' wins!'; }
+    else if (r.how === 'tilt') { msg = r.by === r.winner ? name(r.winner) + ' tilts into four in a row and wins!' : name(r.by) + "'s tilt gives " + name(r.winner) + ' four in a row. ' + name(r.winner) + ' wins!'; ban = name(r.winner) + ' wins!'; }
+    else if (r.how === 'shared') { msg = 'The tilt makes four in a row for both players: a draw.'; ban = 'Draw: shared four'; }
+    else { msg = 'The board is full with no four in a row: a draw.'; ban = 'Draw: board full'; }
+    if (settings.mode === 'cpu' && r.winner) ban = r.winner === 1 ? 'You win!' : 'The computer wins';
+    banner.textContent = ban; banner.hidden = false;
+    statusEl.textContent = msg; statusEl.classList.remove('think');
+    if (r.winner) [523, 659, 784, 1047].forEach((fq, k2) => G.tone(fq, 0.32, 'sine', 0.06, 0.05 + k2 * 0.1));
+    else { G.tone(440, 0.3, 'sine', 0.05); G.tone(392, 0.4, 'sine', 0.05, 0.2); }
+    ui(); statusEl.textContent = msg;
+    G.say(msg + ' Score ' + name(1) + ' ' + a[0] + ', ' + name(2) + ' ' + a[1] + (a[2] ? ', draws ' + a[2] : '') + '.');
+    loop();
+    setTimeout(() => { if (over && ov.hidden && document.activeElement === document.body) G.$('#nextBtn').focus(); }, 300);
+  }
+  function undo() {
+    if (busy && !cpuTurn()) return;
+    if (over || !hist.length) return;
+    clearTimeout(aiTimer); busy = false;
+    if (settings.mode === 'cpu') {
+      // back to the human's previous turn
+      let k = hist.length - 1; while (k >= 0 && hist[k].turn !== 1) k--;
+      if (k < 0) return;
+      state = hist[k]; hist.length = k; moves.length = k;
+    } else { state = hist.pop(); moves.pop(); }
+    lastCell = -1; viewB = state.b.slice(); moving = []; rotAnim = null;
+    saveRound(); G.tone(440, 0.06, 'triangle', 0.04, 0, 300);
+    ui(); draw(); G.say('Undone. ' + turnText());
+    maybeAI();
+  }
+
+  // ---------- Animation ----------
+  let raf = 0, waiters = [];
+  function loop() { if (!raf) raf = requestAnimationFrame(frame); }
+  function frame(now) {
+    raf = 0;
+    let busyAnim = false;
+    if (rotAnim) { busyAnim = true; if (now - rotAnim.t0 >= rotAnim.dur) { const r = rotAnim; rotAnim = null; r.done(); } }
+    for (const d of moving) {
+      if (d.landed) continue;
+      busyAnim = true;
+      const t = (now - d.t0) / 1000; if (t < 0) continue;
+      d.y = d.from + 0.5 * 62 * t * t;
+      if (d.y >= d.to) { d.y = d.to; d.landed = true; clack(d); }
+    }
+    if (moving.length && moving.every(d => d.landed)) { const w = waiters; waiters = []; w.forEach(f => f()); }
+    if (winCells.length && now - winT < 3000) busyAnim = true;
+    draw(now);
+    if (busyAnim) loop();
+  }
+  let clacks = 0;
+  function clack(d) {
+    if (clacks++ > 8) return;
+    G.tone(1500 - d.to * 60, 0.025, 'square', 0.025); G.tone(250 - d.to * 8, 0.08, 'triangle', 0.09, 0, 140);
+  }
+  function animDrop(cell, p) {
+    clacks = 0;
+    const r = Math.floor(cell / N), c = cell % N;
+    if (G.reduced) { clack({ to: r }); return Promise.resolve(); }
+    moving = [{ p, c, from: -1.2, y: -1.2, to: r, t0: performance.now() }];
+    return new Promise(res => { waiters.push(res); loop(); });
+  }
+  function animFalls(falls) {
+    clacks = 0;
+    if (!falls.length || G.reduced) { if (falls.length) clack({ to: 6 }); return Promise.resolve(); }
+    const t0 = performance.now(); moving = [];
+    for (const [from, to] of falls) { moving.push({ p: viewB[from], c: from % N, from: Math.floor(from / N), y: Math.floor(from / N), to: Math.floor(to / N), t0 }); viewB[from] = 0; }
+    return new Promise(res => { waiters.push(res); loop(); });
+  }
+  function animRotate(dir) {
+    if (G.reduced) return Promise.resolve();
+    return new Promise(res => { rotAnim = { dir, t0: performance.now(), dur: 520, done: res }; loop(); });
+  }
+
+  // ---------- Drawing ----------
+  let BW = 1, BH = 1, dpr = 1, P = 1, X0 = 0, Y0 = 0, M = 0, CS = 1, plate = null, back = null, sprites = {};
+  function resize() {
+    const r = box.getBoundingClientRect(); BW = Math.max(1, r.width); BH = Math.max(1, r.height); dpr = Math.min(window.devicePixelRatio || 1, 3);
+    cv.width = Math.round(BW * dpr); cv.height = Math.round(BH * dpr);
+    P = Math.min(BW, BH / 1.13) * 0.94; X0 = (BW - P) / 2; Y0 = BH - P - BW * 0.035; M = P * 0.05; CS = (P - 2 * M) / N;
+    plate = makePlate(); back = null; sprites = {};
+    [...colsEl.children].forEach((b, c) => { b.style.left = (X0 + M + c * CS) / BW * 100 + '%'; b.style.width = CS / BW * 100 + '%'; b.style.height = (Y0 + P - M) / BH * 100 + '%'; });
+    draw();
+  }
+  new ResizeObserver(resize).observe(box);
+  function offscreen(w, h) { const c = document.createElement('canvas'); c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr); const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [c, g]; }
+  function rr(g, x, y, w, h, r) { g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function makePlate() {
+    const [c, g] = offscreen(P, P), R = CS * 0.4;
+    g.beginPath(); rr(g, 0, 0, P, P, CS * 0.42);
+    for (let r = 0; r < N; r++) for (let k = 0; k < N; k++) { const x = M + (k + 0.5) * CS, y = M + (r + 0.5) * CS; g.moveTo(x + R, y); g.arc(x, y, R, 0, Math.PI * 2, true); }
+    let gr = g.createLinearGradient(0, 0, P * 0.3, P);
+    gr.addColorStop(0, '#2A7FA6'); gr.addColorStop(0.55, '#1C5F82'); gr.addColorStop(1, '#14445F');
+    g.fillStyle = gr; g.fill('evenodd');
+    // enamel sheen and hole bevels
+    g.save(); g.clip('evenodd');
+    gr = g.createLinearGradient(0, 0, 0, P); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(0.18, 'rgba(255,255,255,.04)'); gr.addColorStop(1, 'rgba(0,0,0,.12)');
+    g.fillStyle = gr; g.fillRect(0, 0, P, P);
+    for (let r = 0; r < N; r++) for (let k = 0; k < N; k++) {
+      const x = M + (k + 0.5) * CS, y = M + (r + 0.5) * CS;
+      g.lineWidth = CS * 0.05;
+      g.strokeStyle = 'rgba(0,20,35,.5)'; g.beginPath(); g.arc(x, y, R + CS * 0.02, 0, 7); g.stroke();
+      g.lineWidth = CS * 0.035;
+      g.strokeStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.arc(x, y, R + CS * 0.055, Math.PI * 0.2, Math.PI * 0.8); g.stroke();
+    }
+    g.restore();
+    g.lineWidth = Math.max(1.5, P * 0.006); g.strokeStyle = 'rgba(8,30,45,.8)'; g.beginPath(); rr(g, 1, 1, P - 2, P - 2, CS * 0.42); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 1.2; g.beginPath(); rr(g, P * 0.012, P * 0.012, P * 0.976, P * 0.976, CS * 0.38); g.stroke();
+    return c;
+  }
+  function shade(hex, k) { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')'; }
+  function sprite(p) {
+    const col = colorOf(p), id = p + col; if (sprites[id]) return sprites[id];
+    const R = CS * 0.44, [c, g] = offscreen(2 * R + 2, 2 * R + 2), x = R + 1, y = R + 1;
+    let gr = g.createRadialGradient(x - R * 0.35, y - R * 0.4, R * 0.1, x, y, R);
+    gr.addColorStop(0, shade(col, 0.45)); gr.addColorStop(0.55, col); gr.addColorStop(1, shade(col, -0.35));
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill();
+    g.lineWidth = R * 0.08; g.strokeStyle = shade(col, -0.45); g.beginPath(); g.arc(x, y, R * 0.95, 0, 7); g.stroke();
+    g.lineWidth = R * 0.07; g.strokeStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.arc(x + R * 0.03, y + R * 0.04, R * 0.66, 0, 7); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.arc(x - R * 0.02, y - R * 0.03, R * 0.66, 0, 7); g.stroke();
+    // player mark: ring or diamond, so the discs differ without colour
+    g.fillStyle = g.strokeStyle = 'rgba(255,255,255,.82)';
+    if (p === 1) { g.lineWidth = R * 0.13; g.beginPath(); g.arc(x, y, R * 0.3, 0, 7); g.stroke(); }
+    else { const s = R * 0.34; g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s, y); g.lineTo(x, y + s); g.lineTo(x - s, y); g.closePath(); g.fill(); }
+    g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.ellipse(x - R * 0.32, y - R * 0.42, R * 0.32, R * 0.16, -0.6, 0, 7); g.fill();
+    return (sprites[id] = c);
+  }
+  const cxy = (r, c) => [X0 + M + (c + 0.5) * CS, Y0 + M + (r + 0.5) * CS];
+  function disc(p, r, c, a) { const s = sprite(p), R = CS * 0.44 + 1, [x, y] = cxy(r, c); if (a != null) cx.globalAlpha = a; cx.drawImage(s, x - R, y - R, 2 * R, 2 * R); cx.globalAlpha = 1; }
+  function draw(now) {
+    now = now || performance.now();
+    if (!plate) return;
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, BW, BH);
+    const pcx = X0 + P / 2, pcy = Y0 + P / 2;
+    cx.save();
+    if (rotAnim) {
+      let t = Math.min(1, (now - rotAnim.t0) / rotAnim.dur); t = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const a = rotAnim.dir * t * Math.PI / 2, sc = 1 / (Math.abs(Math.cos(a)) + Math.abs(Math.sin(a)));
+      cx.translate(pcx, pcy); cx.rotate(a); cx.scale(sc, sc); cx.translate(-pcx, -pcy);
+    }
+    // shadow and the dark well behind the holes
+    cx.save(); cx.shadowColor = 'rgba(0,0,0,.35)'; cx.shadowBlur = P * 0.03 * dpr; cx.shadowOffsetY = P * 0.012 * dpr;
+    cx.fillStyle = '#0B2230'; cx.beginPath(); rr(cx, X0, Y0, P, P, CS * 0.42); cx.fill(); cx.restore();
+    const gr = cx.createRadialGradient(pcx, pcy - P * 0.2, P * 0.1, pcx, pcy, P * 0.75); gr.addColorStop(0, '#173C52'); gr.addColorStop(1, '#071823');
+    cx.fillStyle = gr; cx.fillRect(X0 + M * 0.6, Y0 + M * 0.6, P - M * 1.2, P - M * 1.2);
+    for (let i = 0; i < N * N; i++) if (viewB[i]) disc(viewB[i], Math.floor(i / N), i % N);
+    for (const d of moving) disc(d.p, d.y, d.c);
+    cx.drawImage(plate, X0, Y0, P, P);
+    // last drop and winning fours
+    if (lastCell >= 0 && !moving.length && !rotAnim && !winCells.length) {
+      const [x, y] = cxy(Math.floor(lastCell / N), lastCell % N);
+      cx.strokeStyle = 'rgba(255,255,255,.8)'; cx.lineWidth = Math.max(2, CS * 0.045); cx.beginPath(); cx.arc(x, y, CS * 0.46, 0, 7); cx.stroke();
+    }
+    if (winCells.length && !moving.length) {
+      const k = G.reduced ? 1 : 0.6 + 0.4 * Math.sin((now - winT) / 160);
+      cx.save(); cx.shadowColor = 'rgba(255,240,170,.95)'; cx.shadowBlur = CS * 0.35 * k;
+      cx.strokeStyle = '#FFF3B8'; cx.lineWidth = Math.max(3, CS * 0.09);
+      for (const i of winCells) { const [x, y] = cxy(Math.floor(i / N), i % N); cx.beginPath(); cx.arc(x, y, CS * 0.46, 0, 7); cx.stroke(); }
+      cx.restore();
+    }
+    cx.restore();
+    // the disc waiting above the board
+    if (!over && !rotAnim && !moving.length && ov.hidden && !cpuTurn()) {
+      const [x] = cxy(0, hoverCol), y = Y0 - CS * 0.62, can = !state.b[hoverCol];
+      cx.globalAlpha = can ? 1 : 0.35; const s = sprite(state.turn), R = CS * 0.44 + 1; cx.drawImage(s, x - R, y - R, 2 * R, 2 * R); cx.globalAlpha = 1;
+    }
+  }
+
+  // ---------- Side panel ----------
+  const TOK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 8.5H11a6.5 6.5 0 0 0 0 13h3M15 4l5 4.5-5 4.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function ui() {
+    const t = tally();
+    G.$('#score').textContent = t[0] + '–' + t[1];
+    G.$('#roundNo').textContent = over ? t[0] + t[1] + t[2] : roundNo();
+    for (const p of [1, 2]) {
+      const el = G.$('#pc' + p), turn = !over && state.turn === p;
+      el.classList.toggle('turn', turn);
+      el.querySelector('.disc').style.background = colorOf(p);
+      const nm = el.querySelector('.pname'); nm.textContent = name(p) + (settings.mode === 'cpu' && p === 2 ? ' · ' + LV[settings.level] : '');
+      if (turn) { const s = document.createElement('span'); s.className = 'turnlbl'; s.textContent = settings.mode === 'cpu' && p === 1 ? 'Your turn' : 'To play'; nm.appendChild(s); }
+      el.querySelector('.pwins').innerHTML = t[p - 1] + '<small>' + (t[p - 1] === 1 ? 'win' : 'wins') + '</small>';
+      const left = state.rot[p], tk = el.querySelector('.tokens');
+      tk.innerHTML = [0, 1, 2].map(k => TOK.replace('<svg', '<svg class="' + (k >= left ? 'used' : '') + '"')).join('') + ' ' + left + (left === 1 ? ' tilt' : ' tilts');
+      el.setAttribute('aria-label', name(p) + ', ' + t[p - 1] + ' wins, ' + left + ' tilts left' + (turn ? ', to play' : ''));
+    }
+    if (!over) { statusEl.textContent = turnText(); statusEl.classList.toggle('think', cpuTurn()); }
+    const act = canAct(), rot = act && TF.canRotate(state);
+    for (const b of [G.$('#rotL'), G.$('#rotR')]) { b.disabled = !rot; b.title = rot ? '' : over ? '' : state.rot[state.turn] <= 0 ? 'No tilts left' : state.lastRot ? 'No tilt straight after a tilt' : state.n === 0 ? 'The board is empty' : ''; }
+    G.$('#undoBtn').disabled = over || busy && !cpuTurn() || !hist.length || (settings.mode === 'cpu' && !hist.some(s => s.turn === 1));
+    const nb = G.$('#nextBtn'); nb.textContent = over ? 'Next round' : 'Restart'; nb.classList.toggle('primary', over);
+    [...colsEl.children].forEach((b, c) => {
+      const full = !!state.b[c];
+      b.disabled = !act; b.tabIndex = c === hoverCol ? 0 : -1;
+      b.setAttribute('aria-label', 'Column ' + (c + 1) + (full ? ', full' : ', ' + freeIn(c) + ' free'));
+    });
+    if (G.$('#ov').hidden) draw();
+  }
+  const freeIn = c => { let n = 0; for (let r = 0; r < N; r++) if (!state.b[r * N + c]) n++; return n; };
+
+  // ---------- Start panel and names ----------
+  function renderStart() {
+    const rounds = G.store.get('rounds', {}) || {};
+    const lbl = (k, sub) => rounds[k] && rounds[k].moves && rounds[k].moves.length ? 'Round in progress' : sub;
+    const ts = tallies(), pv = ts.pvp || [0, 0, 0];
+    G.$('#pvpBtn').lastElementChild.textContent = lbl('pvp', 'Pass and play' + (pv[0] + pv[1] + pv[2] ? ' · ' + pv[0] + '–' + pv[1] : ''));
+    const ck = 'cpu-' + settings.level, cp = ts[ck] || [0, 0, 0];
+    G.$('#cpuBtn').lastElementChild.textContent = lbl(ck, LV[settings.level] + (cp[0] + cp[1] + cp[2] ? ' · ' + cp[0] + '–' + cp[1] : ''));
+    G.$('#pvpBtn').classList.toggle('last', settings.mode === 'pvp'); G.$('#cpuBtn').classList.toggle('last', settings.mode === 'cpu');
+    for (const b of G.$('#levels').children) b.setAttribute('aria-pressed', String(b.dataset.l === settings.level));
+  }
+  function showStart() { clearTimeout(aiTimer); if (cpuTurn()) busy = false; renderStart(); ov.hidden = false; ui(); draw(); G.$(settings.mode === 'cpu' ? '#cpuBtn' : '#pvpBtn').focus(); }
+  function begin(mode) {
+    settings.mode = mode; saveSettings();
+    ov.hidden = true;
+    startRound(true);
+    const b = colsEl.children[hoverCol]; if (b) b.focus({ preventScroll: true });
+  }
+  G.$('#pvpBtn').addEventListener('click', () => begin('pvp'));
+  G.$('#cpuBtn').addEventListener('click', () => begin('cpu'));
+  G.$('#levels').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; settings.level = b.dataset.l; saveSettings(); renderStart(); G.say('Computer level ' + LV[settings.level]); });
+  const who = G.$('#who');
+  function buildSwatches() {
+    for (const p of [1, 2]) {
+      const sw = G.$('#sw' + p); sw.innerHTML = '';
+      COLORS.forEach(([nm, col], i) => {
+        const l = document.createElement('label'); l.title = nm;
+        l.innerHTML = '<input type="radio" name="c' + p + '"><span></span>';
+        const inp = l.firstChild; inp.value = i; inp.checked = settings.colors[p - 1] === i; inp.disabled = settings.colors[2 - p] === i; inp.setAttribute('aria-label', nm);
+        l.lastChild.style.background = col;
+        inp.addEventListener('change', () => { settings.colors[p - 1] = i; saveSettings(); sprites = {}; buildSwatches(); ui(); G.$('#sw' + p).querySelector('input:checked').focus(); });
+        sw.appendChild(l);
+      });
+    }
+  }
+  G.$('#whoBtn').addEventListener('click', () => {
+    G.$('#n1').value = settings.names[0] || ''; G.$('#n2').value = settings.names[1] || ''; buildSwatches();
+    if (typeof who.showModal === 'function') who.showModal(); else who.setAttribute('open', '');
+    G.$('#whoTitle').focus();
+  });
+  const saveNames = () => { settings.names = [G.$('#n1').value.trim().slice(0, 14) || 'Player 1', G.$('#n2').value.trim().slice(0, 14) || 'Player 2']; saveSettings(); ui(); };
+  G.$('#n1').addEventListener('input', saveNames); G.$('#n2').addEventListener('input', saveNames);
+  G.$('#whoDone').addEventListener('click', () => { saveNames(); who.close ? who.close() : who.removeAttribute('open'); });
+  who.addEventListener('close', () => { saveNames(); renderStart(); G.$('#whoBtn').focus(); });
+  G.$('#resetScore').addEventListener('click', () => { G.store.set('tallies', {}); G.store.set('firsts', {}); renderStart(); ui(); G.say('Scores reset.'); });
+
+  // ---------- Input ----------
+  for (let c = 0; c < N; c++) {
+    const b = document.createElement('button'); b.type = 'button';
+    b.addEventListener('click', () => { hoverCol = c; play(c); });
+    b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && hoverCol !== c) { hoverCol = c; draw(); } });
+    b.addEventListener('focus', () => { if (hoverCol !== c) { hoverCol = c; ui(); } });
+    colsEl.appendChild(b);
+  }
+  function moveCol(d) {
+    hoverCol = (hoverCol + d + N) % N; G.tone(700, 0.02, 'sine', 0.02);
+    const inCols = colsEl.contains(document.activeElement);
+    ui(); if (inCols) colsEl.children[hoverCol].focus();
+    G.say('Column ' + (hoverCol + 1) + (state.b[hoverCol] ? ', full' : ''));
+  }
+  G.onKey(e => {
+    if (who.open || (e.target && e.target.tagName === 'INPUT')) return;
+    const k = e.key;
+    if (!ov.hidden) { if ((k === 'Enter' || k === ' ') && document.activeElement === document.body) { e.preventDefault(); begin(settings.mode); } return; }
+    if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); if (!over) moveCol(k === 'ArrowLeft' ? -1 : 1); return; }
+    if (k === 'Enter' || k === ' ') { e.preventDefault(); if (over) nextRound(); else play(hoverCol); return; }
+    if (e.code === 'KeyQ') { play(TF.ROT_L); return; }
+    if (e.code === 'KeyE') { play(TF.ROT_R); return; }
+    if (e.code === 'KeyU' || e.code === 'KeyZ' || k === 'Backspace') { e.preventDefault(); undo(); return; }
+    if (k >= '1' && k <= '7') { hoverCol = +k - 1; ui(); }
+  });
+  G.$('#rotL').addEventListener('click', () => play(TF.ROT_L));
+  G.$('#rotR').addEventListener('click', () => play(TF.ROT_R));
+  G.$('#undoBtn').addEventListener('click', undo);
+  function nextRound() {
+    if (!over && moves.length) { const r = G.store.get('rounds', {}) || {}; delete r[key()]; G.store.set('rounds', r); }
+    startRound(false);
+    const b = colsEl.children[hoverCol]; if (b && !cpuTurn()) b.focus({ preventScroll: true });
+  }
+  G.$('#nextBtn').addEventListener('click', nextRound);
+  G.$('#menuBtn').addEventListener('click', showStart);
+  G.onResume && G.onResume(() => { if (ov.hidden) maybeAI(); });
+
+  if (DEBUG) {
+    window.__tf4 = Object.assign({}, TF, {
+      new: TF.newGame,
+      ui: {
+        get state() { return state; }, get busy() { return busy || !!rotAnim || moving.some(d => !d.landed); }, get over() { return over; }, get moves() { return moves.slice(); },
+        get settings() { return settings; }, get hoverCol() { return hoverCol; }, tally, play, begin, showStart, nextRound,
+        colPoint(c) { const r = box.getBoundingClientRect(), [x, y] = cxy(3, c); return { x: r.left + x * r.width / BW, y: r.top + y * r.height / BH }; }
+      }
+    });
+  }
+  ui(); renderStart(); resize();
+  G.ready();
+})();
+</script>
+</body>
+</html>

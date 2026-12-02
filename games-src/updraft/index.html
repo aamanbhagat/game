@@ -1,0 +1,1620 @@
+<!doctype html>
+<html lang="en" data-slug="updraft">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Updraft</title>
+<style>
+:root{--surface:#F6F8FA;--raised:#FFFFFF;--text:#14181F;--muted:#55606E;--accent:#0B7A70;--on-accent:#FFFFFF;--focus:#1D4ED8;--line:rgba(20,24,31,.14);--sunken:#ECEFF3;--soft:rgba(11,122,112,.12);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--surface:#0F1217;--raised:#181C23;--text:#ECEEF1;--muted:#A4ABB6;--accent:#3FD6C4;--on-accent:#04201C;--focus:#8AB4FF;--line:rgba(236,238,241,.16);--sunken:#0B0D11;--soft:rgba(63,214,196,.16)}}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--surface);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.bar{flex:none;display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 6px 6px 14px;background:var(--raised);border-bottom:1px solid var(--line)}
+.title{margin:0;font-size:1.05rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.stats{display:flex;gap:14px;margin-left:auto;font-variant-numeric:tabular-nums}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;min-width:2.2em}
+.stat b{font-size:1.1rem;font-weight:700}
+.stat span{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.tools{display:flex;gap:2px}
+button{font:inherit;color:inherit;cursor:pointer}
+.icon{width:44px;height:44px;border:0;border-radius:10px;background:transparent;display:grid;place-items:center;padding:0;font-weight:700;font-size:1.15rem}
+.icon:hover{background:var(--sunken)}
+.icon:disabled{opacity:.45;cursor:default}
+.icon .x{display:none}.icon[aria-pressed=true] .x{display:inline}.icon[aria-pressed=true] .w{display:none}
+.btn{min-height:44px;min-width:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--raised);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:12px;background:color-mix(in srgb,var(--surface) 10%,transparent);z-index:5;overflow:auto}
+.panel{background:var(--raised);border:1px solid var(--line);border-radius:16px;padding:18px 20px;max-width:min(100%,440px);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:10px;align-items:center}
+.panel h2{margin:0;font-size:1.35rem}
+.panel p{margin:0;color:var(--muted)}
+.panel .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.big{font-size:2rem;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;line-height:1.1}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--raised);color:var(--text);padding:18px 22px;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{margin:0 0 8px;font-size:1.2rem}
+dialog ul{margin:.3em 0 .8em;padding-left:1.2em}
+dialog li{margin:.25em 0}
+dialog p{margin:.4em 0}
+kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--surface)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}}
+@media (max-width:429px){.title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar{padding-left:10px}.stats{gap:10px}}
+
+/* ---- Updraft ---- */
+.stage{flex:1;min-height:0;min-width:0;position:relative;display:grid;grid-template:"view" minmax(0,1fr)/minmax(0,1fr);padding:10px}
+.view{grid-area:view;position:relative;min-height:0;min-width:0;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#8fd0f2;touch-action:none}
+#cv{display:block;width:100%;height:100%;image-rendering:pixelated}
+.tui{display:none}
+.touch .tui{display:block}
+.tb{position:absolute;bottom:14px;width:78px;height:78px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(20,28,48,.28);color:#fff;display:grid;place-items:center;padding:0;touch-action:none;z-index:2}
+.tb svg{width:34px;height:34px;fill:currentColor;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+.tb.on{background:rgba(255,255,255,.42)}
+#tL{left:14px}#tR{left:104px}#tJ{right:16px;width:96px;height:96px}
+#tJ svg{width:40px;height:40px}
+@media (max-height:420px){.tb{width:66px;height:66px;bottom:10px}#tR{left:88px}#tJ{width:82px;height:82px}}
+.panel.side{max-width:360px}
+@media (min-width:580px){.overlay.left{justify-items:start;padding-left:22px}}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+.mode{min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--raised);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 8px;line-height:1.15}
+.mode b{font-size:.98rem}
+.mode span{font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.mode:hover{border-color:var(--muted)}
+.mode[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.mode[aria-pressed=true] span{color:inherit;opacity:.9}
+.lvl{display:flex;align-items:center;gap:10px;justify-content:center}
+.lvl .btn{padding:0;width:44px;font-size:1.3rem}
+.lvl output{min-width:7.5em;font-weight:700;font-size:1.1rem;font-variant-numeric:tabular-nums}
+.hint{font-size:.85rem}
+.panel .lead{max-width:36ch}
+progress{width:min(240px,100%);height:10px;accent-color:var(--accent)}
+.logo{display:block;width:72px;height:60px;image-rendering:pixelated;margin:-6px 0 -4px}
+@media (max-height:470px){.panel{padding:10px 14px;gap:7px}.panel .lead,.logo{display:none}.mode{min-height:44px}}
+@media (max-height:470px) and (min-width:800px){.panel.side{max-width:520px}.modes{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="bar">
+<h1 class="title">Updraft</h1>
+<div class="stats">
+<div class="stat"><b id="sLvl">1</b><span id="sMode">Normal</span></div>
+<div class="stat"><b id="sTime">0:00.0</b><span>Time</span></div>
+<div class="stat"><b id="sDeaths">0</b><span>Deaths</span></div>
+</div>
+<div class="tools">
+<button class="icon" id="pauseBtn" type="button" aria-label="Pause" aria-pressed="false" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path class="w" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/><path class="x" d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button>
+<button class="icon" id="helpBtn" type="button" aria-label="How to play" aria-haspopup="dialog">?</button>
+<button class="icon" id="muteBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+</div>
+</header>
+<main class="stage" id="stage">
+<div class="view" id="view"><canvas id="cv" role="img" aria-label="Updraft: Nim the fox cub in the sky ruins"></canvas>
+<div class="tui" id="tui">
+<button type="button" class="tb" id="tL" aria-label="Move left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4v16L5 12z"/></svg></button>
+<button type="button" class="tb" id="tR" aria-label="Move right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16l11-8z"/></svg></button>
+<button type="button" class="tb" id="tJ" aria-label="Jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 10h-5v8H8v-8H3z"/></svg></button>
+</div>
+</div>
+<div class="overlay left" id="ov">
+  <div class="panel side" id="pStart">
+    <canvas class="logo" id="logo" width="24" height="20" aria-hidden="true"></canvas>
+    <h2>Updraft</h2>
+    <p class="lead">Help Nim the fox cub run, wall-jump and climb through the sky ruins to each glowing kite. The levels never run out.</p>
+    <div class="modes" id="modes" role="group" aria-label="Mode">
+      <button type="button" class="mode" data-mode="normal" aria-pressed="false"><b>Normal</b><span>Level 1</span></button>
+      <button type="button" class="mode" data-mode="hard" aria-pressed="false"><b>Hard</b><span>Level 1</span></button>
+      <button type="button" class="mode" data-mode="super" aria-pressed="false"><b>Super Hard</b><span>Level 1</span></button>
+      <button type="button" class="mode" data-mode="ultra" aria-pressed="false"><b>Ultra</b><span>Level 1</span></button>
+    </div>
+    <div class="lvl"><button type="button" class="btn" id="lvDown" aria-label="Previous level">&minus;</button><output id="lvOut" aria-live="polite">Level 1</output><button type="button" class="btn" id="lvUp" aria-label="Next level">+</button></div>
+    <p class="hint" id="lvInfo">Run stage</p>
+    <button type="button" class="btn primary" id="playBtn">Play level 1</button>
+  </div>
+  <div class="panel" id="pWon" hidden>
+    <h2 id="wonTitle">Level cleared!</h2>
+    <div class="big" id="wonTime">0:00.0</div>
+    <p id="wonInfo">Best 0:00.0</p>
+    <div class="row">
+      <button class="btn primary" id="nextBtn" type="button">Next level</button>
+      <button class="btn" id="replayBtn" type="button">Replay</button>
+      <button class="btn" id="menuBtn" type="button">Menu</button>
+    </div>
+  </div>
+  <div class="panel" id="pLoad" hidden>
+    <h2 id="loadTitle">Scouting level 1…</h2>
+    <p>A little robot is trying every jump, so you know this level can be finished.</p>
+    <progress id="loadBar" max="1" value="0"></progress>
+  </div>
+  <div class="panel" id="pPause" hidden>
+    <h2>Paused</h2>
+    <p>Nim is catching its breath.</p>
+    <div class="row">
+      <button class="btn primary" id="resumeBtn" type="button">Resume</button>
+      <button class="btn" id="restartBtn" type="button">Restart level</button>
+      <button class="btn" id="menu2Btn" type="button">Menu</button>
+    </div>
+  </div>
+</div>
+</main>
+</div>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<dialog id="help" aria-labelledby="helpTitle">
+<h2 id="helpTitle" tabindex="-1">How to play Updraft</h2>
+<p>Guide Nim to the glowing kite at the end of each level. Odd levels are runs from left to right; even levels are climbs, measured in metres.</p>
+<ul>
+<li><b>Move:</b> <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd>. <b>Jump:</b> <kbd>Space</kbd>, <kbd>↑</kbd>, <kbd>W</kbd> or <kbd>Z</kbd>. Hold for a higher jump.</li>
+<li><b>Wall-jump:</b> jump towards a wall, then press jump again while touching it. Hold towards the wall to slide down slowly.</li>
+<li><kbd>P</kbd> pauses, <kbd>R</kbd> restarts the level. A gamepad works too. On a touch screen, use the arrow and jump buttons.</li>
+<li>Saw-gears, thorns, darts and falling icicles hurt. Crumbling blocks drop away, springs launch you, gusts of wind push you sideways.</li>
+<li>Light a lantern to make it your checkpoint. Gems are optional.</li>
+</ul>
+<p><b>Normal</b>: 3 hearts and a lantern every section. <b>Hard</b>: 2 hearts, fewer lanterns, faster hazards. <b>Super Hard</b>: 1 heart, one lantern halfway. <b>Ultra</b>: one hit restarts the level. Every level has been played through by a robot, so each one can be finished.</p>
+<p style="text-align:right;margin-top:14px"><button class="btn primary" id="helpClose" type="button">Got it</button></p>
+</dialog>
+<script>
+'use strict';
+const G = (() => {
+  const SLUG = document.documentElement.dataset.slug;
+  const SL = window.SL;
+  const $ = (s) => document.querySelector(s);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(SLUG + ':' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(SLUG + ':' + k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
+  };
+  const rmq = matchMedia('(prefers-reduced-motion: reduce)');
+  const live = $('#live'); let liveT = 0;
+  function say(msg) { clearTimeout(liveT); live.textContent = ''; liveT = setTimeout(() => { live.textContent = msg; }, 50); }
+
+  // Sound: Web Audio only, created after the first user gesture.
+  let ac = null, muted = !!store.get('muted', false);
+  const muteBtn = $('#muteBtn');
+  function unlock() {
+    if (ac) { if (ac.state === 'suspended' && !paused()) ac.resume().catch(() => {}); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try { ac = new AC(); } catch (e) { ac = null; }
+  }
+  addEventListener('pointerdown', unlock, true);
+  addEventListener('keydown', e => { if (e.key !== 'Escape') unlock(); }, true);
+  function tone(freq, dur, type, vol, delay, to) {
+    if (muted || !ac || paused()) return;
+    try {
+      const t = ac.currentTime + (delay || 0), d = dur || 0.12;
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t); o.stop(t + d + 0.03);
+    } catch (e) { /* ignore audio errors */ }
+  }
+  function renderMute() {
+    muteBtn.setAttribute('aria-pressed', String(muted));
+    muteBtn.setAttribute('aria-label', 'Mute sound');
+    muteBtn.title = muted ? 'Sound off' : 'Sound on';
+  }
+  muteBtn.addEventListener('click', () => { muted = !muted; store.set('muted', muted); renderMute(); say(muted ? 'Sound off' : 'Sound on'); });
+  renderMute();
+
+  // Pausing: portal shim, hidden tab, help dialog.
+  const reasons = new Set(), onP = [];
+  function paused() { return reasons.size > 0; }
+  function pause(r) { const was = paused(); reasons.add(r); if (!was) onP.forEach(f => f(r)); }
+  function resume(r) { reasons.delete(r); }
+  if (SL) { try { SL.onPause(() => pause('portal')); SL.onResume(() => resume('portal')); } catch (e) { /* no shim */ } }
+  addEventListener('sl:pause', () => pause('portal'));
+  addEventListener('sl:resume', () => resume('portal'));
+  document.addEventListener('visibilitychange', () => { document.hidden ? pause('hidden') : resume('hidden'); });
+
+  const help = $('#help'), helpBtn = $('#helpBtn');
+  function openHelp() {
+    if (help.open) return;
+    if (typeof help.showModal === 'function') help.showModal(); else help.setAttribute('open', '');
+    help.scrollTop = 0; $('#helpTitle').focus();
+    pause('help');
+  }
+  helpBtn.addEventListener('click', openHelp);
+  $('#helpClose').addEventListener('click', () => { help.close ? help.close() : help.removeAttribute('open'); });
+  help.addEventListener('close', () => { resume('help'); helpBtn.focus(); });
+
+  function onKey(fn, up) {
+    addEventListener('keydown', e => {
+      if (help.open || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      const onCtl = !!(t && t.closest && t.closest('button,select,input,a'));
+      if (onCtl && (e.key === ' ' || e.key === 'Enter')) return;
+      fn(e);
+    });
+    addEventListener('keyup', up);
+  }
+  let readied = false;
+  function ready() { if (readied) return; readied = true; try { if (SL && SL.ready) SL.ready(); } catch (e) { /* ignore */ } }
+  return { $, store, say, tone, onKey, ready, onPause: f => onP.push(f), paused, get reduced() { return rmq.matches; } };
+})();
+
+// ---- Updraft ----
+(() => {
+  const DEBUG = /[?&]debug\b/.test(location.search);
+  const TS = 16, DT = 1 / 120, PW = 10, PH = 12, TAU = Math.PI * 2;
+  // Movement, in pixels and seconds. One tile is 16 px, which the climb meter counts as 1 m.
+  const PHY = { acc: 1500, dec: 2000, aAcc: 1100, aDec: 650, max: 125, g: 1150, gH: 700, v0: 290, cut: 140, fall: 340, coy: 0.1, buf: 0.12, slide: 70, wjx: 165, wjy: 285, lock: 0.15, wcoy: 0.08, spring: 470 };
+  const MODES = {
+    normal: { name: 'Normal', hearts: 3, k: 1, dOff: 0, bonus: 0, extra: 0, cp: 1 },
+    hard: { name: 'Hard', hearts: 2, k: 1.25, dOff: 0.25, bonus: 4, extra: 1, cp: 2 },
+    super: { name: 'Super Hard', hearts: 1, k: 1.5, dOff: 0.5, bonus: 8, extra: 1, cp: 'mid' },
+    ultra: { name: 'Ultra', hearts: 1, k: 1.875, dOff: 0.72, bonus: 12, extra: 2, cp: 0 }
+  };
+  const MKEYS = Object.keys(MODES);
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const ci = (v, a, b) => clamp(Math.round(v), a, b);
+  function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function hash2(a, b) { let h = (Math.imul(a | 0, 0x9E3779B1) ^ Math.imul((b | 0) + 0x632BE5AB, 0x85EBCA77)) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D); h ^= h >>> 12; h = Math.imul(h, 0x297A2D39); h ^= h >>> 15; return h >>> 0; }
+
+  // ================= Simulation (pure; shared by the game, the level checker and the debug bot) =================
+  // Tiles: 0 air, 1 rock, 2 ledge (jump up through it), 3-6 thorns (up, down, pointing left, pointing right), 7 crumbling block, 9 dart launcher.
+  function newP(x, y, f, es) { return { wp: 0, x, y, ly: y, vx: 0, vy: 0, gr: 1, coy: 0, buf: 0, held: 0, jp: 0, wl: 0, wr: 0, wc: 0, wd: 0, lock: 0, ljd: 0, ride: -1, face: 1, f, es, own: 1, hit: 0, fell: 0, win: 0, ev: 0, sl: 0 }; }
+  function cloneS(s) { return { wp: s.wp, x: s.x, y: s.y, ly: s.ly, vx: s.vx, vy: s.vy, gr: s.gr, coy: s.coy, buf: s.buf, held: s.held, jp: s.jp, wl: s.wl, wr: s.wr, wc: s.wc, wd: s.wd, lock: s.lock, ljd: s.ljd, ride: s.ride, face: s.face, f: s.f, es: s.es, own: 0, hit: 0, fell: 0, win: 0, ev: 0, sl: 0 }; }
+  const esw = s => { if (!s.own) { s.es = s.es.slice(); s.own = 1; } };
+  function tAt(L, tx, ty) { if (tx < 0 || tx >= L.W) return 1; if (ty < 0 || ty >= L.H) return 0; return L.tiles[ty * L.W + tx]; }
+  function solidAt(L, s, tx, ty) {
+    if (tx < 0 || tx >= L.W) return true;
+    if (ty < 0 || ty >= L.H) return false;
+    const i = ty * L.W + tx, c = L.tiles[i];
+    return c === 1 || c === 9 || (c === 7 && s.es[L.ei[i]] < 2);
+  }
+  function moveX(L, s, dx) {
+    if (dx === 0) return 0;
+    const nx = s.x + dx, ty0 = Math.floor(s.y / TS), ty1 = Math.floor((s.y + PH - 0.01) / TS);
+    if (dx > 0) { const tx = Math.floor((nx + PW - 0.01) / TS); for (let ty = ty0; ty <= ty1; ty++) if (solidAt(L, s, tx, ty)) { s.x = tx * TS - PW; return 1; } }
+    else { const tx = Math.floor(nx / TS); for (let ty = ty0; ty <= ty1; ty++) if (solidAt(L, s, tx, ty)) { s.x = (tx + 1) * TS; return 1; } }
+    s.x = nx; return 0;
+  }
+  function ceilAt(L, s, ny) { const row = Math.floor(ny / TS), a = Math.floor(s.x / TS), b = Math.floor((s.x + PW - 0.01) / TS); for (let tx = a; tx <= b; tx++) if (solidAt(L, s, tx, row)) return true; return false; }
+  let MX = 0, MY = 0;
+  // Platforms pause at each end (a fifth of the cycle), then glide across.
+  function mpos(m, t) { let p = t / m.per + m.ph; p -= Math.floor(p); let u = clamp(((p < 0.5 ? 2 * p : 2 - 2 * p) - 0.2) / 0.6, 0, 1); u = u * u * (3 - 2 * u); MX = m.x0 + (m.x1 - m.x0) * u; MY = m.y0 + (m.y1 - m.y0) * u; }
+  function spos(w, t) { if (w.R) { const a = TAU * (t / w.per + w.ph); MX = w.x0 + Math.cos(a) * w.R; MY = w.y0 + Math.sin(a) * w.R; } else { const u = 0.5 - 0.5 * Math.cos(TAU * (t / w.per + w.ph)); MX = w.x0 + (w.x1 - w.x0) * u; MY = w.y0 + (w.y1 - w.y0) * u; } }
+  function windOn(w, t) { const u = t / w.per + w.ph; return u - Math.floor(u) < w.duty; }
+  function dartHit(d, t, x0, x1, y0, y1) {
+    if (y1 < d.y - 1.5 || y0 > d.y + 1.5) return 0;
+    const u = t / d.per - d.ph;
+    for (let j = Math.floor(u); ; j--) {
+      const dist = (u - j) * d.per * d.v;
+      if (dist - 8 > d.len) return 0;
+      const a = d.mx + d.dir * Math.max(0, dist - 8), b = d.mx + d.dir * Math.min(dist, d.len);
+      if (Math.max(a, b) > x0 && Math.min(a, b) < x1) return 1;
+    }
+  }
+  function segAt(L, s) {
+    let i;
+    if (L.run) { const tx = Math.floor((s.x + 5) / TS); i = tx < 0 ? 0 : tx >= L.W ? -1 : L.colSeg[tx]; }
+    else { const ty = Math.floor((s.y + 6) / TS); i = ty < 0 ? -1 : ty >= L.H ? 0 : L.rowSeg[ty]; }
+    return i < 0 ? L.segs.length - 1 : i;
+  }
+  // One fixed 1/120 s step. b: input bits 1 left, 2 right, 4 jump.
+  function physStep(L, s, b) {
+    s.hit = 0; s.ev = 0;
+    const t0 = s.f * DT, t1 = t0 + DT, nb = L.segs[segAt(L, s)].nb, k = L.k;
+    if (s.ride >= 0) {
+      const m = L.movers[s.ride]; mpos(m, t0); const ax = MX, ay = MY; mpos(m, t1);
+      moveX(L, s, MX - ax);
+      const dy = MY - ay;
+      if (dy < 0 && ceilAt(L, s, s.y + dy)) s.ride = -1; else s.y += dy;
+    }
+    let dir = (b & 2 ? 1 : 0) - (b & 1 ? 1 : 0);
+    if (s.lock > 0) { s.lock -= DT; if (dir === -s.ljd) dir = 0; }
+    if (dir) s.face = dir;
+    if (!(s.lock > 0 && !dir)) {
+      const tg = dir * PHY.max, a = s.gr ? (dir ? PHY.acc : PHY.dec) : (dir ? PHY.aAcc : PHY.aDec);
+      if (s.vx < tg) { s.vx += a * DT; if (s.vx > tg) s.vx = tg; } else if (s.vx > tg) { s.vx -= a * DT; if (s.vx < tg) s.vx = tg; }
+    }
+    const j = b & 4 ? 1 : 0;
+    if (j && !s.jp) s.buf = PHY.buf;
+    s.jp = j;
+    if (!j && s.held) { if (s.vy < -PHY.cut) s.vy = -PHY.cut; s.held = 0; }
+    if (s.gr) s.coy = PHY.coy; else if (s.coy > 0) s.coy -= DT;
+    if (!s.gr && (s.wl || s.wr)) { s.wd = s.wl ? -1 : 1; s.wc = PHY.wcoy; } else if (s.wc > 0) s.wc -= DT;
+    if (s.buf > 0) {
+      if (s.gr || s.coy > 0) { s.vy = -PHY.v0; s.held = 1; s.gr = 0; s.coy = 0; s.buf = 0; s.wc = 0; s.ride = -1; s.ev |= 1; }
+      else if (s.wc > 0) { s.vx = -s.wd * PHY.wjx; s.vy = -PHY.wjy; s.held = 1; s.lock = PHY.lock; s.ljd = -s.wd; s.face = -s.wd; s.wc = 0; s.buf = 0; s.ev |= 2; }
+      else s.buf -= DT;
+    }
+    s.sl = 0;
+    if (s.gr) s.vy += PHY.g * DT;
+    else {
+      s.vy += (s.held && s.vy < 0 ? PHY.gH : PHY.g) * DT;
+      if (s.vy > PHY.slide && ((s.wl && dir < 0) || (s.wr && dir > 0))) { s.vy = PHY.slide; s.sl = dir; }
+      if (s.vy > PHY.fall) s.vy = PHY.fall;
+    }
+    let wx = 0;
+    const wl = nb.winds;
+    for (let i = 0; i < wl.length; i++) {
+      const w = L.winds[wl[i]], px = s.x + 5, py = s.y + 6;
+      if (px > w.x && px < w.x + w.w && py > w.y && py < w.y + w.h && windOn(w, t0)) wx += w.dir * w.v * DT;
+    }
+    const dx = s.vx * DT + wx;
+    if (moveX(L, s, dx) && dx * s.vx > 0) s.vx = 0;
+    const ob = s.y + PH; let ny = s.y + s.vy * DT, land = 0;
+    if (s.vy >= 0) {
+      const nbm = ny + PH, row = Math.floor(nbm / TS), top = row * TS;
+      if (top >= ob - 1.5) {
+        const tx0 = Math.floor(s.x / TS), tx1 = Math.floor((s.x + PW - 0.01) / TS);
+        for (let tx = tx0; tx <= tx1; tx++) if (tAt(L, tx, row) === 2 || solidAt(L, s, tx, row)) { land = 1; break; }
+        if (land) ny = top - PH;
+      }
+      if (!land) {
+        const ml = nb.movers;
+        for (let i = 0; i < ml.length; i++) {
+          const m = L.movers[ml[i]]; mpos(m, t0); const yp = MY; mpos(m, t1);
+          if (s.x + PW > MX && s.x < MX + m.w && ob <= Math.max(yp, MY) + 4 && nbm >= MY) { ny = MY - PH; land = 2; s.ride = ml[i]; break; }
+        }
+      }
+    } else if (ceilAt(L, s, ny)) { ny = (Math.floor(ny / TS) + 1) * TS; s.vy = 0; }
+    s.y = ny;
+    if (land) {
+      s.vy = 0; if (!s.gr) s.ev |= 8; s.gr = 1;
+      if (land === 1) {
+        s.ride = -1;
+        const row = Math.round((s.y + PH) / TS), tx0 = Math.floor(s.x / TS), tx1 = Math.floor((s.x + PW - 0.01) / TS);
+        for (let tx = tx0; tx <= tx1; tx++) {
+          const ii = row * L.W + tx;
+          if (tx >= 0 && tx < L.W && row < L.H && L.tiles[ii] === 7 && s.es[L.ei[ii]] === 0) { esw(s); s.es[L.ei[ii]] = 1; s.es[L.ei[ii] + 1] = 0.5 / k; s.ev |= 16; }
+        }
+      }
+    } else { s.gr = 0; s.ride = -1; }
+    if (s.vy >= 0) {
+      const sp = nb.springs;
+      for (let i = 0; i < sp.length; i++) {
+        const q = L.springs[sp[i]], fb = s.y + PH;
+        if (s.x + PW > q.x && s.x < q.x + q.w && fb >= q.y - 2 && fb <= q.y + 8) { s.y = q.y - PH; s.vy = -PHY.spring; s.gr = 0; s.ride = -1; s.held = 0; s.coy = 0; s.ev |= 4; q.hitF = s.f; break; }
+      }
+    }
+    // wall contact (used next step)
+    s.wl = 0; s.wr = 0;
+    const ty0 = Math.floor((s.y + 2) / TS), ty1 = Math.floor((s.y + PH - 2) / TS), lx = Math.floor((s.x - 0.5) / TS), rx = Math.floor((s.x + PW + 0.5) / TS);
+    for (let ty = ty0; ty <= ty1; ty++) { if (solidAt(L, s, lx, ty)) s.wl = 1; if (solidAt(L, s, rx, ty)) s.wr = 1; }
+    // hazards
+    const hx0 = s.x + 1.5, hx1 = s.x + PW - 1.5, hy0 = s.y + 2, hy1 = s.y + PH - 0.5;
+    for (let ty = Math.floor(hy0 / TS); ty <= Math.floor(hy1 / TS); ty++) for (let tx = Math.floor(hx0 / TS); tx <= Math.floor(hx1 / TS); tx++) {
+      const c = tAt(L, tx, ty); if (c < 3 || c > 6) continue;
+      let ax = tx * TS, ay = ty * TS, bx = ax + TS, by = ay + TS;
+      if (c === 3) { ay += 9; ax += 2; bx -= 2; } else if (c === 4) { by -= 9; ax += 2; bx -= 2; } else if (c === 5) { ax += 9; ay += 2; by -= 2; } else { bx -= 9; ay += 2; by -= 2; }
+      if (hx1 > ax && hx0 < bx && hy1 > ay && hy0 < by) s.hit = 1;
+    }
+    const sw = nb.saws;
+    for (let i = 0; i < sw.length; i++) {
+      const w = L.saws[sw[i]]; spos(w, t1);
+      const nx = clamp(MX, hx0, hx1) - MX, nyy = clamp(MY, hy0, hy1) - MY, r = w.r - 1.5;
+      if (nx * nx + nyy * nyy < r * r) s.hit = 1;
+    }
+    const dl = nb.darts;
+    for (let i = 0; i < dl.length; i++) if (dartHit(L.darts[dl[i]], t1, hx0, hx1, hy0, hy1)) s.hit = 1;
+    // icicles and crumbling blocks
+    const es = L.icis;
+    for (let i = 0; i < es.length; i++) {
+      const ic = es[i], e = ic.e, st = s.es[e];
+      if (st === 0) {
+        const pc = s.x + 5;
+        if (pc > ic.x - 20 && pc < ic.x + 20 && s.y > ic.y && s.y < ic.y + 160 && s.y + PH <= ic.fy + 1) { esw(s); s.es[e] = 1; s.es[e + 1] = 0.32 / k; }
+      } else if (st === 1) { esw(s); if ((s.es[e + 1] -= DT) <= 0) { s.es[e] = 2; s.es[e + 2] = 0; s.es[e + 3] = 0; } }
+      else if (st === 2) {
+        esw(s); const v = Math.min(460, s.es[e + 3] + 1500 * DT); s.es[e + 3] = v; s.es[e + 2] += v * DT;
+        if (ic.y + s.es[e + 2] + 12 >= ic.fy) { s.es[e] = 3; s.es[e + 1] = 2; s.ev |= 32; }
+      } else { esw(s); if ((s.es[e + 1] -= DT) <= 0) { s.es[e] = 0; s.es[e + 2] = 0; } }
+      if (s.es[e] < 3) { const iy = ic.y + s.es[e + 2]; if (hx1 > ic.x - 2.5 && hx0 < ic.x + 2.5 && hy1 > iy && hy0 < iy + 11) s.hit = 1; }
+    }
+    const cr = L.crum;
+    for (let i = 0; i < cr.length; i++) {
+      const q = cr[i], e = q.e, st = s.es[e];
+      if (st === 1) { esw(s); if ((s.es[e + 1] -= DT) <= 0) { s.es[e] = 2; s.es[e + 1] = 2.2; } }
+      else if (st === 2) {
+        esw(s);
+        if ((s.es[e + 1] -= DT) <= 0) {
+          const qx = q.c * TS, qy = q.r * TS;
+          if (s.x + PW > qx && s.x < qx + TS && s.y + PH > qy && s.y < qy + TS) s.es[e + 1] = 0.1; else s.es[e] = 0;
+        }
+      }
+    }
+    if (s.gr || s.wl || s.wr) s.ly = s.y;
+    if (s.y > L.H * TS + 8) s.fell = 1;
+    const gl = L.goal;
+    if (gl && s.x + PW > gl.x && s.x < gl.x + gl.w && s.y + PH > gl.y && s.y < gl.y + gl.h) s.win = 1;
+    s.f++;
+  }
+
+  // ================= Level generator =================
+  const RUNT = {
+    rest(B) { B.ground(B.c, 3); },
+    flat(B, d, R) { B.ground(B.c, 3 + (R() * 3 | 0)); },
+    pit(B, d, R) {
+      const g = ci(2 + d * 2 + R() * 1.5, 2, 5), r = R(), old = B.gy;
+      let up = 0;
+      if (r < 0.35) up = g <= 3 ? 1 + (R() < d ? 1 : 0) : 1; else if (r < 0.6) up = -(1 + (R() * 2 | 0));
+      const c = B.c; B.c += g; B.setGy(B.gy - up);
+      if (d > 0.25 && g >= 3 && R() < 0.3 + d * 0.45) B.saw({ x0: (c + g / 2) * TS, y0: (Math.max(old, B.gy) + 2) * TS, x1: (c + g / 2) * TS, y1: (Math.min(old, B.gy) - 3) * TS, r: 7, per: B.per(R), ph: R() });
+      B.ground(B.c, 2);
+    },
+    pillars(B, d, R) {
+      const n = 2 + (R() * (1.5 + d * 1.5) | 0);
+      for (let i = 0; i < n; i++) { B.c += ci(1 + R() * (1 + d * 2), 1, 4); B.setGy(B.gy + [-1, 0, 0, 1][R() * 4 | 0]); B.ground(B.c, R() < 0.8 - d * 0.4 ? 2 : 1); }
+      B.c += 1 + (R() * 2 | 0);
+    },
+    thorns(B, d, R) {
+      B.ground(B.c, 1);
+      const reps = 1 + (d > 0.4 && R() < 0.6 ? 1 : 0);
+      for (let k = 0; k < reps; k++) {
+        const w = ci(2 + d * 2 + R(), 2, 4);
+        for (let i = 0; i < w; i++) { B.col(B.c + i, B.gy); B.set(B.c + i, B.gy - 1, 3); }
+        B.c += w; B.ground(B.c, 1 + (R() * 2 | 0));
+      }
+    },
+    sawRoll(B, d, R) {
+      const n = 7 + (R() * 3 | 0), c = B.c; B.ground(c, n);
+      B.saw({ x0: (c + 1.5) * TS, x1: (c + n - 1.5) * TS, y0: B.gy * TS - 6, y1: B.gy * TS - 6, r: 7, per: B.per(R), ph: R() });
+      if (d > 0.6 && R() < 0.5) B.saw({ x0: (c + n / 2) * TS, y0: (B.gy - 3) * TS, R: 24, r: 7, per: B.L.Pk, ph: R() });
+    },
+    darts(B, d, R) {
+      const n = 6 + (R() * 3 | 0), c = B.c; B.ground(c, n);
+      const old = B.gy, wc = B.c; B.setGy(old - 2);
+      B.col(wc, B.gy); B.set(wc, old - 1, 9); B.dart(wc, old - 1, -1, R);
+      if (d > 0.5 && R() < 0.6) { B.set(wc, old - 2, 9); B.dart(wc, old - 2, -1, R); }
+      B.ground(wc, 2);
+    },
+    crumble(B, d, R) {
+      B.ground(B.c, 1);
+      const g = ci(4 + d * 3 + R() * 1.5, 4, 8), c = B.c, hole = d > 0.5 && R() < 0.5 ? c + 2 + (R() * (g - 4) | 0) : -1;
+      for (let i = 0; i < g; i++) if (c + i !== hole) B.set(c + i, B.gy, 7);
+      B.c += g; B.ground(B.c, 1);
+    },
+    mover(B, d, R) {
+      B.ground(B.c, 1);
+      const g = ci(6 + d * 2 + R() * 1.5, 6, 9), c = B.c, w = d > 0.6 && R() < 0.5 ? 2 : 3;
+      B.mover({ x0: c * TS + 2, x1: (c + g - w) * TS - 2, y0: B.gy * TS, y1: B.gy * TS - (R() < 0.4 ? 24 : 0), w: w * TS, per: B.L.Pk, ph: R() });
+      if (d > 0.55 && R() < 0.5) B.saw({ x0: (c + g / 2) * TS, y0: (B.gy - 4) * TS, x1: (c + g / 2) * TS, y1: (B.gy - 2) * TS, r: 7, per: B.per(R), ph: R() });
+      B.c += g; B.ground(B.c, 1);
+    },
+    lift(B, d, R) {
+      const up = Math.min(4 + (R() < d ? 1 : 0), B.gy - 5);
+      if (up < 3) return RUNT.mover(B, d, R);
+      B.ground(B.c, 1); const c = B.c;
+      B.mover({ x0: c * TS + 8, x1: c * TS + 8, y0: B.gy * TS, y1: (B.gy - up) * TS, w: 2 * TS, per: B.L.Pk, ph: R() });
+      B.c += 3; B.setGy(B.gy - up); B.ground(B.c, 2);
+    },
+    spring(B, d, R) {
+      const h = Math.min(4 + (R() < d ? 1 : 0), B.gy - 5);
+      if (h < 3) return RUNT.pit(B, d, R);
+      B.ground(B.c, 2); B.spring((B.c - 1) * TS + 2, B.gy * TS - 6);
+      B.setGy(B.gy - h); B.ground(B.c, 2);
+      if (d > 0.5 && R() < 0.5) B.set(B.c - 1, B.gy - 1, 3);
+    },
+    shaft(B, d, R) {
+      const h = Math.min(5 + Math.round(d * 2 + R()), B.gy - 4);
+      if (h < 5) return RUNT.spring(B, d, R);
+      const gy = B.gy, c = B.c;
+      B.ground(c, 1); B.col(c + 1, gy);
+      for (let r = gy - h + 1; r <= gy - 3; r++) B.set(c + 1, r, 1);
+      B.ground(c + 2, 3);
+      if (d > 0.35) { const n = 1 + (d > 0.7 ? 1 : 0); for (let i = 0; i < n; i++) { const r = gy - 4 - (R() * (h - 4) | 0); if (R() < 0.5) B.set(c + 2, r, 6); else B.set(c + 4, r, 5); } }
+      B.setGy(gy - h); B.ground(c + 5, 2);
+    },
+    icicles(B, d, R) {
+      const n = 6 + (R() * 4 | 0), c = B.c; B.ground(c, n);
+      const cr = B.gy - 4;
+      for (let i = 1; i < n - 1; i++) B.set(c + i, cr, 1);
+      for (let i = 2; i < n - 1; i += 2 + (R() * (2 - d) | 0)) B.icicle((c + i) * TS + 8, (cr + 1) * TS);
+    },
+    wind(B, d, R) {
+      B.ground(B.c, 1);
+      const g = 5 + (R() * 3 | 0), c = B.c, mid = c + (g >> 1);
+      B.col(mid, B.gy - (R() < 0.5 ? 1 : 0));
+      B.wind({ x: c * TS, y: (B.gy - 6) * TS, w: g * TS, h: 7 * TS, dir: R() < 0.6 ? -1 : 1, v: Math.min(95, 48 * B.L.k + d * 14), per: B.L.Pk, ph: R(), duty: 0.5 });
+      B.c += g; B.ground(B.c, 1);
+    },
+    drop(B, d, R) {
+      const dn = Math.min(2 + (R() * 3 | 0), 15 - B.gy);
+      if (dn < 2) return RUNT.pit(B, d, R);
+      B.ground(B.c, 1); B.setGy(B.gy + dn);
+      const c = B.c; B.ground(c, 3 + (R() * 2 | 0));
+      if (d > 0.3 && R() < 0.6) B.set(c, B.gy - 1, 3);
+    }
+  };
+  const RUN_W = [['pit', 1, 3], ['pillars', 1, 2], ['flat', 1, 0.4], ['thorns', 1, 2], ['drop', 3, 0.8], ['spring', 3, 1.5], ['crumble', 3, 1.4], ['shaft', 5, 1.6], ['sawRoll', 5, 1.5], ['darts', 7, 1.5], ['icicles', 7, 1.2], ['mover', 9, 1.4], ['lift', 9, 1], ['wind', 11, 1.2]];
+
+  function freeRow(B, r, a, b) { const L = B.L; for (let c = a; c <= b; c++) { const i = r * L.W + c; if (r < 0 || c < 1 || c > L.W - 2 || L.res[i] || L.tiles[i] || L.own[i] >= 0) return false; } return true; }
+  function freeCol(B, c, r0, r1) { for (let r = r0; r <= r1; r++) if (!freeRow(B, r, c, c)) return false; return true; }
+  function hopT(B, d, R, hz, o) {
+    o = o || {};
+    const dy = o.dy || 2 + (R() < 0.3 + d * 0.45 ? 1 : 0), w = o.w || ci(4 - d * 2 - R() * 0.9, 2, 4);
+    const gap = o.gap != null ? o.gap : ci(-1 + R() * (2.2 + d * 2.6), -1, 4);
+    const dir = R() < 0.5 ? -1 : 1;
+    const place = (q, gp) => q > 0 ? B.c1 + 1 + gp : B.c0 - gp - w;
+    // the first nearby spot that is clear of rock and of the route that leads here
+    let nc = -1, ddy = dy;
+    if (o.at != null) nc = ci(o.at, 1, 19 - w);
+    else for (const tdy of [dy, dy === 3 ? 2 : 3]) { for (const gp of [gap, gap - 1, gap + 1, gap - 2, gap + 2]) { for (const q of [dir, -dir]) { const c = place(q, clamp(gp, -w, 4)); if (c >= 1 && c + w - 1 <= 18 && freeRow(B, B.r - tdy, c, c + w - 1)) { nc = c; break; } } if (nc >= 0) break; } if (nc >= 0) { ddy = tdy; break; } }
+    if (nc < 0) nc = ci(place(dir, gap), 1, 19 - w);
+    const nr = B.r - ddy, or = B.r, oc0 = B.c0, oc1 = B.c1;
+    for (let i = 0; i < w; i++) B.set(nc + i, nr, hz === 'crum' ? 7 : 2);
+    B.ledge(nr, nc, nc + w - 1);
+    if (hz === 'saw') {
+      if (R() < 0.5) B.saw({ x0: (nc + w / 2) * TS, y0: nr * TS - 6, R: 26 + (R() * 6 | 0), r: 7, per: B.L.Pk, ph: R() });
+      else { const a = Math.min(oc0, nc), b = Math.max(oc1, nc + w - 1) + 1; B.saw({ x0: a * TS + 4, x1: b * TS - 4, y0: (nr - 1.6) * TS, y1: (nr - 1.6) * TS, r: 7, per: B.per(R), ph: R() }); }
+    } else if (hz === 'dart') {
+      const ty = ddy === 3 ? nr + 1 : nr - 2, left = R() < 0.5;
+      B.wallT(left ? 0 : 19, ty, 9); B.dart(left ? 0 : 19, ty, left ? 1 : -1, R);
+    } else if (hz === 'ice') {
+      const cr = nr - 4;
+      if (freeRow(B, cr, Math.max(1, nc - 1), Math.min(18, nc + w)) && freeRow(B, cr + 1, nc, nc + w - 1)) { for (let c = nc - 1; c <= nc + w; c++) B.set(c, cr, 1); B.icicle((nc + w / 2) * TS, (cr + 1) * TS); }
+    } else if (hz === 'wind') {
+      B.wind({ x: TS, y: (nr - 3) * TS, w: 18 * TS, h: (or - nr + 3) * TS, dir: R() < 0.5 ? -1 : 1, v: Math.min(90, 45 * B.L.k + d * 12), per: B.L.Pk, ph: R(), duty: 0.5 });
+    }
+  }
+  const CLIMBT = {
+    rest(B, d, R) {
+      const L = B.L, cand = [];
+      for (const dy of [2, 3]) for (let nc = 1; nc <= 16; nc++) {
+        let ok = 1; const nr = B.r - dy;
+        for (let i = 0; i < 3; i++) { const ix = nr * L.W + nc + i; if (L.res[ix] || L.tiles[ix] || L.own[ix] >= 0) ok = 0; }
+        if (ok) cand.push([Math.abs(nc + 1.5 - (B.c0 + B.c1 + 1) / 2) + (dy - 2) * 3, dy, nc]);
+      }
+      cand.sort((a, b) => a[0] - b[0]);
+      const c = cand[Math.min(cand.length - 1, B.att & 1)] || [0, 2, ci((B.c0 + B.c1) / 2 - 1, 1, 16)];
+      hopT(B, 0, R, null, { dy: c[1], w: 3, at: c[2] });
+    },
+    hop(B, d, R) { hopT(B, d, R, null); },
+    zig(B, d, R) { hopT(B, d, R, null); hopT(B, d * 0.8, R, null); },
+    chimney(B, d, R, thorn) {
+      let h = ci(5 + d * 3 + R() * 2, 5, 10), r0 = B.r;
+      let s = ci(B.c0 + R() * Math.max(1, B.c1 - B.c0 - 1), 2, 15);
+      const okAt = (q, hh) => freeCol(B, q - 1, r0 - hh, r0 - 2) && freeCol(B, q + 3, r0 - hh, r0 - 2);
+      search: for (const hh of [h, h - 1, h + 1, 5]) for (const dq of [0, 1, -1, 2, -2, 3, -3]) { const q = clamp(s + dq, 2, 15); if (hh >= 5 && okAt(q, hh)) { s = q; h = hh; break search; } }
+      for (let r = r0 - h; r <= r0 - 2; r++) { B.set(s - 1, r, 1); B.set(s + 3, r, 1); }
+      if (thorn) {
+        const n = 1 + (d > 0.6 ? 1 : 0) + (R() < 0.4 ? 1 : 0);
+        for (let i = 0; i < n; i++) { const r = r0 - 3 - (R() * (h - 4) | 0); if (R() < 0.5) B.set(s, r, 6); else B.set(s + 2, r, 5); }
+      }
+      const er = r0 - h, right = s + 5 <= 18 && (R() < 0.5 || s - 3 < 1);
+      if (right) { B.set(s + 4, er, 2); B.set(s + 5, er, 2); B.ledge(er, s + 3, s + 5); }
+      else { B.set(s - 2, er, 2); B.set(s - 3, er, 2); B.ledge(er, s - 3, s - 1); }
+    },
+    thornChimney(B, d, R) { CLIMBT.chimney(B, d, R, 1); },
+    spring(B, d, R) {
+      const sc = B.c0 + (R() * (B.c1 - B.c0 + 1) | 0);
+      B.spring(sc * TS + 2, B.r * TS - 6);
+      const dy = 4 + (R() < 0.4 + d * 0.4 ? 1 : 0), w = 2 + (R() < 0.5 ? 1 : 0);
+      hopT(B, d, R, d > 0.5 && R() < 0.4 ? 'saw' : null, { dy, w, gap: -w + (R() * 2 | 0), at: ci(sc - 1 + (R() * 3 | 0) - 1, 1, 19 - w) });
+    },
+    elevator(B, d, R) {
+      const dy = 5 + (R() * 3 | 0) + (d > 0.5 ? 1 : 0);
+      let right = B.c1 + 4 <= 18 && (R() < 0.5 || B.c0 - 4 < 1);
+      const shaftOk = rt => { const p = rt ? B.c1 + 1 : B.c0 - 2, a = rt ? p + 2 : p - 2; if (p < 1 || p + 1 > 18 || a < 1 || a + 1 > 18) return false; for (let r = B.r - dy; r < B.r; r++) if (!freeRow(B, r, p, p + 1)) return false; return freeRow(B, B.r - dy, a, a + 1); };
+      if (!shaftOk(right) && shaftOk(!right)) right = !right;
+      const pc = right ? B.c1 + 1 : B.c0 - 2;
+      B.mover({ x0: pc * TS, x1: pc * TS, y0: B.r * TS, y1: (B.r - dy) * TS, w: 2 * TS, per: B.L.Pk, ph: R() });
+      const nr = B.r - dy, a = right ? pc + 2 : pc - 2;
+      B.set(a, nr, 2); B.set(a + 1, nr, 2);
+      B.ledge(nr, a, a + 1);
+    },
+    crumble(B, d, R) { hopT(B, d, R, 'crum', { w: 2 }); hopT(B, d, R, 'crum', { w: 2 }); hopT(B, 0, R, null, { dy: 2, w: 3 }); },
+    sawHop(B, d, R) { hopT(B, d, R, 'saw'); },
+    dartHop(B, d, R) { hopT(B, d, R, 'dart'); },
+    iceHop(B, d, R) { hopT(B, d, R, 'ice'); },
+    windHop(B, d, R) { hopT(B, d, R, 'wind', { gap: ci(2 + R() * 2.5, 2, 4) }); }
+  };
+  const CLIMB_W = [['hop', 1, 2], ['zig', 1, 2], ['chimney', 2, 2.2], ['spring', 2, 1.3], ['crumble', 4, 1.2], ['sawHop', 5, 1.5], ['elevator', 6, 1.2], ['thornChimney', 6, 1.3], ['dartHop', 8, 1.5], ['iceHop', 8, 1.1], ['windHop', 10, 1.2]];
+
+  function builder(L) {
+    const B = { L, c: 0, gy: 12, r: 0, c0: 1, c1: 18, si: 0, lo: 0, hi: 0, e: null, w: [], ds: [], is: [] };
+    B.set = (c, r, v) => {
+      if (c < 0 || c >= L.W || r < 0 || r >= L.H) return;
+      if (L.run ? c < B.lo : (r >= B.lo || c < 1 || c > L.W - 2)) return;
+      const i = r * L.W + c;
+      if ((L.own[i] >= 0 && L.own[i] !== B.si) || L.res[i]) return;
+      B.w.push(i, L.tiles[i], L.ei[i], L.own[i]);
+      L.tiles[i] = v; L.ei[i] = -1; L.own[i] = B.si;
+      if (v === 7) { L.ei[i] = L.esLen; L.crum.push({ c, r, e: L.esLen, sg: B.si }); B.e.sts.push(L.esLen); L.esLen += 2; }
+    };
+    B.wallT = (c, r, v) => { const i = r * L.W + c; B.w.push(i, L.tiles[i], L.ei[i], L.own[i]); L.tiles[i] = v; L.own[i] = B.si; };
+    B.col = (c, top) => { for (let r = top; r < L.H; r++) B.set(c, r, 1); };
+    B.ground = (c, n) => { for (let i = 0; i < n; i++) B.col(c + i, B.gy); B.c = c + n; };
+    B.setGy = v => (B.gy = ci(v, 5, 15));
+    B.ledge = (r, a, b) => { B.r = r; B.c0 = a; B.c1 = b; if (B.wps) B.wps.push([r, a, b]); };
+    B.per = R => R() < 0.5 ? L.Pk : L.Pk / 2;
+    const add = (arr, key, o, st) => { o.sg = B.si; B.e[key].push(arr.length); arr.push(o); if (!st) B.e.td = 1; return o; };
+    B.saw = o => add(L.saws, 'saws', o);
+    B.mover = o => add(L.movers, 'movers', o);
+    B.wind = o => add(L.winds, 'winds', o);
+    B.spring = (x, y) => add(L.springs, 'springs', { x, y, w: 12 }, 1);
+    B.dart = (tx, ty, dir, R) => B.ds.push(add(L.darts, 'darts', { tx, ty, dir, mx: dir < 0 ? tx * TS : (tx + 1) * TS, y: ty * TS + 8, per: B.per(R), ph: R(), v: 70 + 36 * L.k, len: 0 }));
+    B.icicle = (x, y) => { const o = { x, y, e: L.esLen, sg: B.si, fy: 0 }; L.esLen += 4; L.icis.push(o); B.e.sts.push(o.e); B.is.push(o); };
+    B.finish = () => {
+      for (const d of B.ds) {
+        let len = 0, c = d.tx + d.dir;
+        while (c >= 0 && c < L.W && len < 26 * TS) { const v = L.tiles[d.ty * L.W + c]; if (v === 1 || v === 9 || v === 7 || (L.run && c < B.lo)) break; len += TS; c += d.dir; }
+        d.len = len;
+      }
+      for (const o of B.is) {
+        const tx = Math.floor(o.x / TS); let r = Math.floor(o.y / TS);
+        while (r < L.H && r < o.y / TS + 12) { const v = L.tiles[r * L.W + tx]; if (v === 1 || v === 2 || v === 7) break; r++; }
+        o.fy = r * TS;
+      }
+    };
+    return B;
+  }
+  function link(L) {
+    const n = L.segs.length;
+    for (let i = Math.max(0, n - 2); i < n; i++) {
+      const nb = { saws: [], movers: [], darts: [], winds: [], springs: [] };
+      for (let j = Math.max(0, i - 1); j <= Math.min(n - 1, i + 1); j++) for (const k in nb) nb[k].push(...L.segs[j].e[k]);
+      L.segs[i].nb = nb;
+    }
+  }
+  function pickT(table, eff, R) {
+    let sum = 0; const o = [];
+    for (const [n, at, w] of table) if (eff >= at) { sum += w; o.push([n, sum]); }
+    const r = R() * sum; for (const [n, s] of o) if (r < s) return n;
+    return o[0][0];
+  }
+
+  // ---------- Search: weighted A* over short held inputs, using the real step ----------
+  const ACTS = [2, 6, 0, 4, 1, 5];
+  function Heap() { this.a = []; this.p = []; }
+  Heap.prototype.push = function (v, p) { const a = this.a, q = this.p; let i = a.length; a.push(v); q.push(p); while (i > 0) { const j = (i - 1) >> 1; if (q[j] <= p) break; a[i] = a[j]; q[i] = q[j]; i = j; } a[i] = v; q[i] = p; };
+  Heap.prototype.pop = function () {
+    const a = this.a, q = this.p, top = a[0], lv = a.pop(), lp = q.pop(), n = a.length;
+    if (n) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && q[c + 1] < q[c]) c++; if (q[c] >= lp) break; a[i] = a[c]; q[i] = q[c]; i = c; } a[i] = lv; q[i] = lp; }
+    return top;
+  };
+  const Q = { gx: 4, ax: 5, vx: 60, avx: 55, vy: 70, w: 2.2, air: 0.1, cv: 80, hmax: 0, lyw: 0.5, pr: 40 };
+  function keyOf(L, s, seg, F) {
+    const g = s.gr, qx = g ? Q.gx : Q.ax, qv = g ? Q.vx : Q.avx;
+    let k = (Math.round((s.x - seg.ox) / qx) & 1023) + 1024 * ((Math.round((s.y - seg.oy) / qx) & 1023) + 1024 * ((clamp(Math.round(s.vx / qv), -16, 15) + 16) + 32 * ((clamp(Math.round(s.vy / Q.vy), -20, 19) + 20) + 40 * (g + 2 * (s.wl | s.wr) + 4 * s.held + 8 * (s.lock > 0 ? 1 : 0) + 16 * (s.coy > 0 && !g ? 1 : 0)))));
+    if (seg.wpa) k = k * 4 + (s.wp & 3);
+    if (seg.td) k = k * 128 + Math.floor((s.f % L.Pf) / F) % 128;
+    const st = seg.sts;
+    if (st.length) { let h = 0; for (let i = 0; i < st.length; i++) h = (h * 7 + s.es[st[i]] * 3 + Math.min(9, Math.floor(s.es[st[i] + 1] * 8))) & 255; k = k * 256 + h; }
+    return k;
+  }
+  function runSync(g) { let r; do r = g.next(); while (!r.done); return r.value; }
+  const solve = (L, s0, seg, F, budget) => runSync(solveG(L, s0, seg, F, budget));
+  // Generators, so a level can be built a few milliseconds at a time without freezing the game.
+  function* solveG(L, s0, seg, F, budget) {
+    const heap = new Heap(), seen = new Set();
+    heap.push({ s: s0, par: null, a: 0, nf: 0, g: 0 }, 0);
+    let ex = 0;
+    while (heap.a.length && ex < budget) {
+      const n = heap.pop(); ex++;
+      if ((ex & 63) === 0) yield;
+      const na = seg.td ? 7 : 6;
+      for (let ai = 0; ai < na; ai++) {
+        const a = ai < 6 ? ACTS[ai] : 0, s = cloneS(n.s), FF = ai < 6 ? F : F * 4;
+        let ok = 1, win = 0, nf = 0;
+        while (nf < FF) { physStep(L, s, a); nf++; if (s.hit || s.fell) { ok = 0; break; } if (seg.goal(s)) { win = 1; break; } }
+        if (!ok || seg.prune(s)) continue;
+        if (seg.wpa) seg.wpa(s);
+        const node = { s, par: n, a, nf, g: n.g + nf * DT };
+        if (win) { const acts = [], nodes = []; for (let q = node; q.par; q = q.par) { acts.push(q.a | (q.nf << 4)); nodes.push(q.s); } acts.reverse(); nodes.reverse(); return { acts, nodes, s, ex }; }
+        const k = keyOf(L, s, seg, F);
+        if (seen.has(k)) continue; seen.add(k);
+        heap.push(node, node.g + Q.w * seg.heur(s) + (s.gr ? 0 : Q.air));
+      }
+    }
+    L.stat.fail++;
+    return null;
+  }
+  function* solveSegG(L, s, seg) {
+    const r = (yield* solveG(L, s, seg, 8, Q.b1 || 1800)) || (yield* solveG(L, s, seg, 4, Q.b2 || 3200));
+    if (r) L.stat.ex += r.ex;
+    if (!r && Q.big) { const r2 = yield* solveG(L, s, seg, 4, Q.big); const k = (r2 ? 'ok:' : 'no:') + (seg.tpl || 'goal'); L.stat[k] = (L.stat[k] || 0) + 1; }
+    return r;
+  }
+  function setGoal(L, seg, B, win) {
+    if (win) { seg.goal = s => s.win === 1; }
+    if (L.run) {
+      const ex = seg.exC, gy = seg.gy, c0 = seg.c0;
+      if (!win) seg.goal = s => s.gr === 1 && s.x >= ex * TS && Math.abs(s.y + PH - gy * TS) < 0.6;
+      const tx = win ? L.goal.x : ex * TS;
+      seg.heur = s => Math.max(0, tx - s.x) / 125 + Math.abs(s.y + PH - gy * TS) / 400;
+      seg.prune = s => s.x < seg.px0 - 48;
+      seg.ox = c0 * TS - 64; seg.oy = 0;
+    } else {
+      const r = seg.er, a = seg.ec0, b = seg.ec1;
+      if (!win) seg.goal = s => s.gr === 1 && Math.abs(s.y + PH - r * TS) < 0.6 && s.x + PW > a * TS + 3 && s.x < (b + 1) * TS - 3;
+      // waypoints: every ledge the template placed, in order; the search is guided to each in turn
+      const wps = (seg.wps || []).filter(w => w[0] !== r || w[1] !== a).concat([[r, a, b]]), rem = [];
+      const dd = (yf, ly, y, x, w) => { const mx = (w[1] + w[2] + 1) * 8, hw = (w[2] - w[1] + 1) * 8; return (Math.max(0, ly - w[0] * TS) * (1 - Q.lyw) + Math.max(0, yf - w[0] * TS) * Q.lyw) / Q.cv + Math.max(0, Math.abs(x - mx) - hw) / 125; };
+      rem[wps.length - 1] = 0;
+      for (let i = wps.length - 2; i >= 0; i--) rem[i] = rem[i + 1] + dd(wps[i][0] * TS, wps[i][0] * TS, 0, (wps[i][1] + wps[i][2] + 1) * 8, wps[i + 1]);
+      const last = wps.length - 1;
+      seg.wpa = last ? s => { while (s.wp < last && s.gr && Math.abs(s.y + PH - wps[s.wp][0] * TS) < 0.6 && s.x + PW > wps[s.wp][1] * TS && s.x < (wps[s.wp][2] + 1) * TS) s.wp++; } : null;
+      seg.heur = s => { const i = Math.min(s.wp, last); return dd(s.y + PH, s.ly + PH, 0, s.x + 5, wps[i]) + rem[i]; };
+      seg.prune = s => s.y > seg.py0 + Q.pr;
+      seg.ox = 0; seg.oy = r * TS - 200;
+    }
+  }
+
+  function* buildG(mode, n, seed, easy) {
+    const M = MODES[mode], run = n % 2 === 1, R = rng(seed);
+    const d = easy ? 0 : Math.min(1, M.dOff + (1 - M.dOff) * (1 - Math.exp(-(n - 1) / 28)));
+    const eff = easy ? 1 : n + M.bonus;
+    const W = run ? 720 : 20, H = run ? 18 : 440;
+    const L = {
+      mode, n, seed, run, W, H, k: M.k, d, Pf: Math.round(4 / M.k / DT), tiles: new Uint8Array(W * H), ei: new Int16Array(W * H).fill(-1), own: new Int16Array(W * H).fill(-1), res: new Uint8Array(W * H),
+      colSeg: new Int16Array(run ? W : 1).fill(-1), rowSeg: new Int16Array(run ? 1 : H).fill(-1), saws: [], movers: [], darts: [], winds: [], springs: [], icis: [], crum: [],
+      segs: [], gems: [], lanterns: [], goal: null, esLen: 0, sol: [], biome: ((n - 1) >> 1) % 4, stat: { ex: 0, fail: 0 }
+    };
+    L.Pk = L.Pf * DT;
+    const B = builder(L);
+    // start area
+    if (run) {
+      B.lo = 0; B.si = -1; B.gy = 12; B.ground(0, 6); B.col(0, 5); B.lo = 6;
+      L.sx = TS + 6; L.sy = B.gy * TS - PH;
+    } else {
+      for (let r = 0; r < H; r++) { L.tiles[r * W] = 1; L.tiles[r * W + W - 1] = 1; }
+      const fr = H - 3; for (let r = fr; r < H; r++) for (let c = 1; c < W - 1; c++) L.tiles[r * W + c] = 1;
+      B.ledge(fr, 1, 18); B.lo = fr;
+      L.sx = 9.5 * TS - 5; L.sy = fr * TS - PH;
+    }
+    L.startFeet = L.sy + PH;
+    let s = newP(L.sx, L.sy, 0, new Float64Array(0));
+    const nSec = 3 + Math.min(5, Math.floor((n - 1) / 12)) + M.extra;
+    let spawn = { x: L.sx, y: L.sy };
+    for (let sec = 0; sec <= nSec; sec++) {
+      const last = sec === nSec, per = last ? 1 : 2 + (R() < 0.25 + d * 0.4 ? 1 : 0);
+      for (let q = 0; q < per; q++) {
+        const tooFar = run ? B.c > W - 60 : B.r < 40;
+        const final = last || (tooFar && q === 0 && sec > 0);
+        let ok = null;
+        for (let att = 0; att < 6 && !ok; att++) {
+          const si = L.segs.length, mark = { c: B.c, gy: B.gy, r: B.r, c0: B.c0, c1: B.c1, es: L.esLen, n: [L.saws.length, L.movers.length, L.darts.length, L.winds.length, L.springs.length, L.icis.length, L.crum.length] };
+          const seg = { i: si, sec, first: q === 0, e: { saws: [], movers: [], darts: [], winds: [], springs: [], td: 0 }, sts: [], spawn, c0: B.c, sy: B.r * TS };
+          seg.e.sts = seg.sts;
+          B.si = si; B.e = seg.e; B.w = []; B.ds = []; B.is = []; B.wps = [];
+          B.lo = run ? B.c : B.r;
+          const dd = att >= 2 ? d * 0.55 : d; B.att = att;
+          if (final) {
+            if (run) { B.ground(B.c, 10); L.goal = { x: (B.c - 5) * TS + 2, y: (B.gy - 3) * TS, w: 12, h: 3 * TS }; seg.gy = B.gy; seg.exC = B.c - 5; }
+            else {
+              const w = 6, nc = ci((B.c0 + B.c1 + 1) / 2 - 3, 1, 13);
+              hopT(B, 0, R, null, { dy: 2, w, at: nc });
+              const gx = (B.c0 + B.c1) / 2 < 9.5 ? B.c0 + 1 : B.c1 - 1;
+              L.goal = { x: gx * TS + 2, y: (B.r - 3) * TS, w: 12, h: 3 * TS };
+              seg.er = B.r; seg.ec0 = B.c0; seg.ec1 = B.c1;
+            }
+          } else {
+            const name = att >= 4 || easy ? 'rest' : pickT(run ? RUN_W : CLIMB_W, eff, R);
+            seg.tpl = name;
+            if (run) { (RUNT[name])(B, dd, R); seg.exC = B.c; B.ground(B.c, 2); seg.gy = B.gy; }
+            else { (CLIMBT[name])(B, dd, R); seg.er = B.r; seg.ec0 = B.c0; seg.ec1 = B.c1; }
+          }
+          B.finish();
+          seg.td = seg.e.td;
+          if (run) for (let c = B.lo; c < B.c && c < W; c++) L.colSeg[c] = si;
+          else for (let r = B.r; r < B.lo; r++) L.rowSeg[r] = si;
+          L.segs.push(seg); link(L);
+          seg.wps = B.wps; setGoal(L, seg, B, final); seg.px0 = s.x; seg.py0 = s.y; s.wp = 0;
+          if (s.es.length < L.esLen) { const e2 = new Float64Array(L.esLen); e2.set(s.es); s.es = e2; }
+          seg.s0 = cloneS(s); seg.s0.es = s.es.slice(); seg.s0.own = 1;
+          const res = yield* solveSegG(L, s, seg);
+          if (res) {
+            seg.acts = res.acts; seg.s1 = res.s;
+            // the new segment must not disturb the routes already found before it
+            let good = true;
+            for (let j = Math.max(0, si - 2); j < si && good; j++) good = replaySeg(L, L.segs[j], 0);
+            if (good) { ok = res; replaySeg(L, seg, 1); break; }
+          }
+          // roll back this attempt
+          if (DEBUG) { const ft = L.stat.ft || (L.stat.ft = {}); ft[seg.tpl || 'goal'] = (ft[seg.tpl || 'goal'] || 0) + 1; }
+          for (let i = B.w.length - 4; i >= 0; i -= 4) { const ix = B.w[i]; L.tiles[ix] = B.w[i + 1]; L.ei[ix] = B.w[i + 2]; L.own[ix] = B.w[i + 3]; }
+          if (run) L.colSeg.fill(-1, mark.c); else for (let r = 0; r < mark.r; r++) L.rowSeg[r] = -1;
+          [L.saws.length, L.movers.length, L.darts.length, L.winds.length, L.springs.length, L.icis.length, L.crum.length] = mark.n;
+          L.esLen = mark.es; L.segs.pop(); if (L.segs.length) link(L);
+          if (final) L.goal = null;
+          B.c = mark.c; B.gy = mark.gy; B.ledge(mark.r, mark.c0, mark.c1);
+          if (s.es.length > L.esLen) s.es = s.es.slice(0, L.esLen);
+        }
+        if (!ok) { if (DEBUG) window.__fail = { seg: L.segs.length, sec, q, c: B.c, gy: B.gy, r: B.r, s: Object.assign({}, s, { es: null }), stat: L.stat }; return null; }
+        const seg = L.segs[L.segs.length - 1];
+        yield (sec + (q + 1) / per) / (nSec + 1);
+        seg.solStart = L.sol.length; seg.f0 = s.f;
+        for (const a of ok.acts) L.sol.push(a);
+        // gems along the route the checker found, so every gem can be reached
+        const nn = ok.nodes.length;
+        if (!final && nn > 8) for (const fr of [0.45, 0.8]) { const p = ok.nodes[Math.floor(nn * fr)]; if (!L.gems.some(g => Math.abs(g.x - p.x - 5) + Math.abs(g.y - p.y - 6) < 24)) L.gems.push({ x: p.x + 5, y: p.y + 5 }); }
+        s = cloneS(ok.s); s.es = s.es.slice(); s.own = 1;
+        spawn = run ? { x: seg.exC * TS + 3, y: seg.gy * TS - PH } : { x: (seg.ec0 + seg.ec1 + 1) * 8 - 5, y: seg.er * TS - PH };
+        if (final) break;
+        if (final || (run ? B.c > W - 40 : B.r < 30)) break;
+      }
+      if (L.goal && L.segs[L.segs.length - 1].goal(s)) break;
+    }
+    if (!L.goal) { if (DEBUG) window.__fail = 'nogoal'; return null; }
+    // bounds for the camera
+    if (run) { L.bx0 = 0; L.bx1 = (L.goal.x / TS + 7) * TS; L.by0 = -6 * TS; L.by1 = H * TS + 20; }
+    else { let top = L.segs[L.segs.length - 1].er - 8; L.bx0 = -2 * TS; L.bx1 = (W + 2) * TS; L.by0 = top * TS; L.by1 = H * TS; L.goalFeet = L.segs[L.segs.length - 1].er * TS; }
+    // lanterns (checkpoints) by mode
+    const starts = L.segs.filter(g => g.first && g.sec > 0 && g.i > 0);
+    let pick = [];
+    if (M.cp === 1) pick = starts; else if (M.cp === 2) pick = starts.filter((g, i) => i % 2 === 1);
+    else if (M.cp === 'mid' && starts.length) pick = [starts.reduce((a, g) => Math.abs(g.i - L.segs.length / 2) < Math.abs(a.i - L.segs.length / 2) ? g : a)];
+    for (const g of pick) L.lanterns.push({ x: g.spawn.x + 5, y: g.spawn.y + PH, seg: g.i, sx: g.spawn.x, sy: g.spawn.y });
+    L.es0 = new Float64Array(L.esLen);
+    L.sol = Int32Array.from(L.sol);
+    return L;
+  }
+  // Replays one segment's route from its saved start; mark=1 reserves the cells it passes through.
+  function replaySeg(L, seg, mark) {
+    const s = cloneS(seg.s0); s.es = seg.s0.es.slice(); s.own = 1;
+    for (const v of seg.acts) for (let k = 0; k < (v >> 4); k++) {
+      physStep(L, s, v & 15);
+      if (s.hit || s.fell) return false;
+      if (mark) { for (let ty = Math.floor((s.y - 1) / TS); ty <= Math.floor((s.y + PH + 1) / TS); ty++) for (let tx = Math.floor((s.x - 1) / TS); tx <= Math.floor((s.x + PW + 1) / TS); tx++) if (tx >= 0 && tx < L.W && ty >= 0 && ty < L.H) L.res[ty * L.W + tx] = 1; }
+    }
+    const e = seg.s1;
+    return s.x === e.x && s.y === e.y && s.vx === e.vx && s.vy === e.vy && s.f === e.f;
+  }
+  function verify(L) {
+    const s = newP(L.sx, L.sy, 0, L.es0.slice());
+    for (let i = 0; i < L.sol.length; i++) { const a = L.sol[i] & 15, nf = L.sol[i] >> 4; for (let k = 0; k < nf; k++) { physStep(L, s, a); if (s.hit || s.fell) return false; if (s.win) return true; } }
+    return !!s.win;
+  }
+  const cache = new Map(), lkey = (mode, n, seed) => mode + ':' + n + ':' + (seed == null ? '' : seed);
+  // Level N of a mode always comes from the same seed, so it is the same level every time.
+  function* generateG(mode, n, seedOpt, job) {
+    const t0 = performance.now(), base = seedOpt != null ? seedOpt >>> 0 : hash2(n, MKEYS.indexOf(mode) + 1);
+    let L = null, tries = 0;
+    for (; tries < 9 && !L; tries++) {
+      const g = buildG(mode, n, (base + tries * 7919) >>> 0, tries >= 5);
+      let r; do { r = g.next(); if (job && typeof r.value === 'number') job.prog = (tries + r.value) / (tries + 1); if (!r.done) yield; } while (!r.done);
+      if (r.value && verify(r.value)) L = r.value;
+    }
+    L.tries = tries; L.ms = performance.now() - t0;
+    if (cache.size > 12) cache.delete(cache.keys().next().value);
+    cache.set(lkey(mode, n, seedOpt), L);
+    return L;
+  }
+  const build = (mode, n, seed, easy) => runSync(buildG(mode, n, seed, easy));
+  function generate(mode, n, seedOpt) { return cache.get(lkey(mode, n, seedOpt)) || runSync(generateG(mode, n, seedOpt)); }
+  // One background job at a time; the frame loop gives it a few milliseconds each frame.
+  let job = null;
+  function want(mode, n, seed, cb) {
+    const k = lkey(mode, n, seed), c = cache.get(k);
+    if (c) { if (cb) cb(c); return c; }
+    if (job && job.k === k) { if (cb) job.cbs.push(cb); return null; }
+    job = { k, cbs: cb ? [cb] : [], prog: 0 }; job.g = generateG(mode, n, seed, job);
+    return null;
+  }
+  function runJob(ms) {
+    if (!job) return;
+    const t0 = performance.now(), j = job;
+    for (;;) {
+      const r = j.g.next();
+      if (r.done) { if (job === j) job = null; for (const f of j.cbs) f(r.value); return; }
+      if (performance.now() - t0 > ms) return;
+    }
+  }
+  function solveFrom(L, s0) {
+    // Find a route from any state (used by the bot after a respawn). If a segment cannot be
+    // done from where the last one ended (say a saw is just arriving), redo the last one so
+    // that it ends a quarter of a second later, and try again.
+    const cl = q => { const c = cloneS(q); c.es = q.es.slice(); c.own = 1; return c; };
+    const steps = [];
+    let s = cl(s0), i = segAt(L, s), minF = 0, back = 0, waitAt = -1;
+    if (i > 0 && L.segs[i - 1].goal(s)) waitAt = i - 1;
+    while (i < L.segs.length) {
+      const seg = L.segs[i];
+      if (!minF && seg.goal(s)) { waitAt = i; i++; continue; }
+      seg.px0 = Math.min(seg.px0, s.x); seg.py0 = Math.max(seg.py0, s.y); s.wp = 0;
+      const g0 = seg.goal, mf = minF; if (mf) seg.goal = q => g0(q) && q.f >= mf;
+      const r = solve(L, s, seg, 8, 6000) || solve(L, s, seg, 4, 12000);
+      seg.goal = g0;
+      if (r) { steps.push({ i, from: s, acts: r.acts, endF: r.s.f }); s = cl(r.s); i++; minF = 0; if (s.win) break; continue; }
+      if (back++ > 14) { if (DEBUG) window.__sf = { i, tpl: seg.tpl, x: s.x, y: s.y, f: s.f }; return null; }
+      if (steps.length) { const p = steps.pop(); s = cl(p.from); i = p.i; minF = p.endF + 30; }
+      else if (waitAt >= 0) { s = cl(s0); i = waitAt; minF = Math.max(minF, s0.f) + 30; }
+      else return null;
+    }
+    const out = [];
+    for (const st of steps) out.push(...st.acts);
+    return out;
+  }
+
+  // ================= Pixel art =================
+  const hexC = new Map();
+  const rgbOf = h => { let v = hexC.get(h); if (!v) { v = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; hexC.set(h, v); } return v; };
+  function pix(w, h, fn) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d'), im = x.createImageData(w, h), D = im.data;
+    const P = (px, py, col, al) => { px = Math.floor(px); py = Math.floor(py); if (px < 0 || py < 0 || px >= w || py >= h || !col) return; const i = (py * w + px) * 4, v = rgbOf(col); D[i] = v[0]; D[i + 1] = v[1]; D[i + 2] = v[2]; D[i + 3] = al == null ? 255 : al; };
+    fn(P, w, h);
+    x.putImageData(im, 0, 0); return c;
+  }
+  // Index-grid sprite with shape helpers and an automatic 1 px outline.
+  function grid(w, h, pal, draw, outline) {
+    let g = new Uint8Array(w * h);
+    const P = (x, y, c) => { x = Math.floor(x); y = Math.floor(y); if (x >= 0 && y >= 0 && x < w && y < h) g[y * w + x] = c; };
+    const disc = (cx, cy, rx, ry, c, f) => { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) { const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry; if (dx * dx + dy * dy <= 1) P(x, y, f ? f(x, y) : c); } };
+    const tri = (ax, ay, bx, by, cx, cy, c) => {
+      const s = (px, py, qx, qy, rx, ry) => (px - rx) * (qy - ry) - (qx - rx) * (py - ry);
+      for (let y = Math.floor(Math.min(ay, by, cy)); y <= Math.max(ay, by, cy); y++) for (let x = Math.floor(Math.min(ax, bx, cx)); x <= Math.max(ax, bx, cx); x++) {
+        const px = x + 0.5, py = y + 0.5, d1 = s(px, py, ax, ay, bx, by), d2 = s(px, py, bx, by, cx, cy), d3 = s(px, py, cx, cy, ax, ay);
+        if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) P(x, y, c);
+      }
+    };
+    draw(P, disc, tri);
+    if (outline) { const o = g.slice(); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (g[i]) continue; if ((x > 0 && g[i - 1]) || (x < w - 1 && g[i + 1]) || (y > 0 && g[i - w]) || (y < h - 1 && g[i + w])) o[i] = outline; } g = o; }
+    return pix(w, h, P2 => { for (let i = 0; i < w * h; i++) if (g[i]) P2(i % w, (i / w) | 0, pal[g[i]]); });
+  }
+  // Nim: a round cloud-white fox cub with a teal scarf (facing right; mirrored when facing left).
+  const NIM_PAL = [null, '#1c2042', '#f7f9ff', '#c5cfe9', '#ff9cb6', '#1c2042', '#ffffff', '#17c3b1', '#0c837e', '#5a628f', '#ffb2c6', '#a7cbff'];
+  function nimFrame(o) {
+    return grid(24, 22, NIM_PAL, (P, disc, tri) => {
+      const by = o.by || 0, hy = (o.hy || 0) + by, ty = o.tail === 'up' ? 11 : o.tail === 'down' ? 16 : 14;
+      disc(5, ty + by, 4.2, 3.1, 2, x => x < 3 ? 11 : 2);
+      disc(11, 16 + by, 5, 4, 2, (x, y) => y >= 18 + by && x < 13 ? 3 : 2);
+      for (const [lx, ly] of o.legs || [[7, 20], [13, 20]]) { P(lx, ly, 9); P(lx + 1, ly, 9); P(lx, ly - 1, 9); P(lx + 1, ly - 1, 9); }
+      disc(12.5, 10 + hy, 5.6, 4.9, 2, (x, y) => y >= 13 + hy && x < 11 ? 3 : 2);
+      disc(16.6, 11.6 + hy, 2.4, 1.8, 2);
+      const eb = o.ears === 'back' ? 2 : o.ears === 'down' ? 3 : 0, eu = o.ears === 'up' ? -1 : 0;
+      const et = 1.5 + hy + eu + (eb ? 2 : 0);
+      tri(6.6, 7.6 + hy, 7.8 - eb, et, 12, 5.4 + hy, 2);
+      tri(12.6, 5.4 + hy, 16.4 - eb, et - 0.6, 18.2, 7.4 + hy, 2);
+      P(8 - (eb >> 1), Math.ceil(et), 9); P(8 - (eb >> 1), Math.ceil(et) + 1, 9); P(16 - (eb >> 1), Math.ceil(et - 0.6), 9); P(16 - (eb >> 1), Math.ceil(et - 0.6) + 1, 9);
+      P(9, 4 + hy + (eb ? 1 : 0), 4); P(9, 5 + hy, 4); P(10, 5 + hy, 4); P(15, 4 + hy + (eb ? 1 : 0), 4); P(15, 5 + hy, 4); P(16, 5 + hy, 4);
+      P(19, 11 + hy, 5);
+      const e = o.eye;
+      if (e === 'x') { P(14, 8 + hy, 5); P(16, 8 + hy, 5); P(15, 9 + hy, 5); P(14, 10 + hy, 5); P(16, 10 + hy, 5); P(11, 9 + hy, 5); }
+      else if (e === 'blink') { P(14, 10 + hy, 5); P(15, 10 + hy, 5); P(11, 10 + hy, 5); }
+      else if (e === 'happy') { P(14, 9 + hy, 5); P(15, 8 + hy, 5); P(16, 9 + hy, 5); P(10, 9 + hy, 5); P(11, 8 + hy, 5); }
+      else { for (let y = 8; y <= 10; y++) { P(14, y + hy, 5); P(15, y + hy, 5); } P(14, 8 + hy, 6); P(11, 9 + hy, 5); P(11, 10 + hy, 5); }
+      P(12, 12 + hy, 10); P(13, 12 + hy, 10);
+      for (let x = 8; x <= 15; x++) { P(x, 13 + by, 7); P(x, 14 + by, x % 3 ? 7 : 8); }
+      P(7, 14 + by, 8); P(8, 15 + by, 7);
+    }, 1);
+  }
+  const NIM = {};
+  function makeNim() {
+    const RL = [[[6, 20], [14, 20]], [[7, 19], [13, 20]], [[8, 20], [12, 20]], [[7, 20], [13, 19]]];
+    NIM.idle = [nimFrame({}), nimFrame({ hy: 1 })];
+    NIM.blink = nimFrame({ eye: 'blink' });
+    NIM.run = RL.map((legs, i) => nimFrame({ legs, by: i % 2 ? -1 : 0, tail: i % 2 ? 'up' : null }));
+    NIM.jump = nimFrame({ legs: [[8, 18], [14, 18]], ears: 'back', tail: 'down' });
+    NIM.fall = nimFrame({ legs: [[6, 20], [15, 20]], ears: 'up', tail: 'up' });
+    NIM.wall = nimFrame({ legs: [[15, 16], [15, 20]], ears: 'back', tail: 'down', hy: 1 });
+    NIM.hurt = nimFrame({ eye: 'x', ears: 'down', legs: [[6, 20], [15, 20]], tail: 'up' });
+    NIM.win = nimFrame({ eye: 'happy', legs: [[8, 18], [14, 18]], tail: 'up', ears: 'up' });
+  }
+
+  const BIOMES = [
+    { sky: ['#4fa9e6', '#8fd0f2', '#dff4ff'], far: ['#a6cfe8', '#86b8d8'], rock: ['#5b6690', '#7a87b1', '#434a6e', '#2e3452'], cap: ['#a3ea6a', '#62c24c', '#3b8f40'], ow: ['#e3ad6c', '#b67b44', '#784b28'], th: ['#f3eee2', '#8a5aa0', '#4c2f5f'], cl: ['#ffffff', '#d8eaf7'], crum: ['#d9b77f', '#b48e55', '#7d5f35'] },
+    { sky: ['#ff8a6e', '#ffb487', '#ffe2ae'], far: ['#ef9a8e', '#d07c88'], rock: ['#e7bfb3', '#fbdccd', '#c0918d', '#8b5f70'], cap: ['#ffffff', '#efe6f6', '#c7b5da'], ow: ['#c98b4f', '#9d642e', '#68401f'], th: ['#fff3df', '#9a4467', '#5d2340'], cl: ['#fff6ec', '#f8cbbb'], crum: ['#f0d28f', '#c9a463', '#8a6a3a'] },
+    { sky: ['#110e30', '#271f5c', '#4a3986'], far: ['#2c2560', '#3b3176'], rock: ['#3e3567', '#5a4d8f', '#2a2349', '#1b1630'], cap: ['#7ff3ff', '#c38cff', '#45b4d6'], ow: ['#a4f6ff', '#4fc2df', '#2a7a9e'], th: ['#ecfbff', '#4fc4e0', '#25507a'], cl: ['#5d4d9c', '#4a3d86'], crum: ['#b9a6e8', '#8a76c4', '#5c4a90'], stars: 1 },
+    { sky: ['#86cbf4', '#bce5fb', '#f1fbff'], far: ['#b8d6ef', '#99bde0'], rock: ['#7c98c2', '#a8c1e5', '#5a759d', '#3e5579'], cap: ['#ffffff', '#e0edf9', '#b6cde7'], ow: ['#dcb68b', '#a98159', '#6c4e33'], th: ['#ffffff', '#86c9ec', '#3c7cab'], cl: ['#ffffff', '#e0eef9'], crum: ['#dfe9f6', '#b3c6df', '#7d93b3'] }
+  ];
+  const ART = {};
+  function hsh(x, y, z) { return hash2(x * 73 + (z || 0), y) / 4294967296; }
+  function makeArt(bi) {
+    if (ART[bi]) return ART[bi];
+    const B = BIOMES[bi], A = {}, [rb, rl, rd, rx] = B.rock;
+    A.rock = [0, 1, 2].map(v => pix(16, 16, P => {
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        let c = rb; const jx = y < 8 ? (v === 1 ? 5 : 11) : (v === 2 ? 3 : 7);
+        if (y === 7 || y === 15 || x === jx) c = rd;
+        else if (y === 0 || y === 8 || x === jx + 1) c = rl;
+        else { const q = hsh(x, y, v * 31 + bi); if (q < 0.08) c = rd; else if (q > 0.94) c = rl; }
+        P(x, y, c);
+      }
+      if (bi === 2) { P(4 + v * 3, 4, B.cap[0]); P(5 + v * 3, 5, B.cap[2]); P(12 - v, 11, B.cap[1]); }
+    }));
+    A.cap = [0, 1].map(v => pix(16, 22, P => {
+      const [a, b, c] = B.cap;
+      if (bi === 0) {
+        for (let x = 0; x < 16; x++) { const dr = hsh(x, v, 7) < 0.3 ? 2 + (hsh(x, v, 8) * 3 | 0) : 0; for (let y = 6; y < 10 + dr; y++) P(x, y, y === 6 ? a : y > 8 ? c : b); }
+        for (const tx of v ? [2, 7, 12] : [4, 10, 14]) { P(tx, 5, a); P(tx, 4, b); P(tx + 1, 5, b); }
+      } else if (bi === 1) {
+        for (let x = 0; x < 16; x++) for (let y = 6; y < 10; y++) P(x, y, y === 9 ? c : a);
+        for (const [cx, r] of v ? [[3, 3], [10, 2.5]] : [[6, 3.2], [13, 2.2]]) for (let y = 0; y < 8; y++) for (let x = 0; x < 16; x++) if ((x + 0.5 - cx) ** 2 + ((y + 0.5 - 6.5) * 1.3) ** 2 < r * r) P(x, y, y > 5 ? b : a);
+      } else if (bi === 2) {
+        for (let x = 0; x < 16; x++) { P(x, 6, rl); P(x, 7, rb); }
+        for (const [cx, hh, col] of v ? [[3, 5, b], [11, 4, a]] : [[6, 6, a], [13, 3, b]]) for (let y = 0; y < hh; y++) { const ww = Math.max(0, 1.5 - y * 0.3); for (let x = Math.floor(cx - ww); x <= cx + ww; x++) P(x, 6 - y, x <= cx ? col : c); }
+      } else {
+        for (let x = 0; x < 16; x++) { const dr = hsh(x, v, 9) < 0.25 ? 2 : 0; for (let y = 5; y < 10 + dr; y++) P(x, y, y < 7 ? a : y > 8 ? c : b); }
+        for (const tx of v ? [3, 11] : [7, 13]) { P(tx, 4, a); P(tx + 1, 4, a); P(tx - 1, 5, a); }
+      }
+    }));
+    A.ow = pix(16, 16, P => {
+      const [a, b, c] = B.ow;
+      for (let x = 0; x < 16; x++) { P(x, 0, a); P(x, 1, b); P(x, 2, b); P(x, 3, b); P(x, 4, c); }
+      for (const x of [0, 8]) { P(x + 2, 2, c); P(x + 3, 2, a); }
+      if (bi !== 2) for (let y = 5; y < 10; y++) { P(3 + y - 5, y, c); P(12 - (y - 5), y, c); }
+      else for (let y = 5; y < 8; y++) { P(7, y, b); P(8, y, c); }
+    });
+    A.crum = [0, 1].map(v => pix(16, 16, P => {
+      const [a, b, c] = B.crum;
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) P(x, y, y === 0 || x === 0 ? a : y === 15 || x === 15 ? c : hsh(x, y, 5) < 0.1 ? c : b);
+      const cr = [[4, 1], [5, 2], [5, 3], [6, 4], [6, 5], [7, 6], [10, 8], [11, 9], [11, 10], [12, 11]];
+      for (const [x, y] of cr) P(x, y, c);
+      if (v) for (const [x, y] of [[3, 9], [4, 10], [4, 11], [5, 12], [12, 3], [11, 4], [10, 5], [9, 13], [8, 12]]) P(x, y, c);
+    }));
+    const [ta, tb, tc] = B.th;
+    A.sp = pix(16, 16, P => {
+      for (const [ox, hh] of [[0, 8], [5, 10], [11, 8]]) for (let y = 0; y < hh; y++) {
+        const hw = (y + 1) * 2.6 / hh, cxp = ox + 2.5;
+        for (let x = Math.floor(cxp - hw); x <= cxp + hw; x++) { const edge = x <= cxp - hw + 1 || x >= cxp + hw - 1; P(x, 15 - hh + y, y < 2 ? '#ff5b6e' : edge ? tc : x < cxp ? ta : tb); }
+      }
+      for (let x = 0; x < 16; x++) { P(x, 15, tc); P(x, 14, (x + 1) % 5 ? tb : tc); }
+      P(4, 13, tb); P(10, 12, tb); P(15, 13, tb);
+    });
+    A.launch = pix(16, 16, P => {
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) P(x, y, (x === 0 || y === 0) ? rl : (x === 15 || y === 15) ? rx : rd);
+      for (let y = 3; y < 13; y++) for (let x = 3; x < 13; x++) P(x, y, rb);
+      for (let y = 6; y < 10; y++) for (let x = 0; x < 5; x++) P(x, y, '#1a1626');
+      P(9, 5, rx); P(10, 5, rx); P(9, 10, rx); P(10, 10, rx);
+    });
+    A.gem = [0, 1].map(v => pix(9, 9, P => {
+      const cols = bi === 2 ? ['#ffe6a8', '#ffc34d', '#c27a1d'] : ['#ffd6f5', '#ff6fc8', '#b22d86'];
+      for (let y = 0; y < 9; y++) { const hw = 4 - Math.abs(y - 4); for (let x = 4 - hw; x <= 4 + hw; x++) P(x, y, x === 4 - hw || x === 4 + hw || y === 0 || y === 8 ? '#3a1a3a' : x < 4 ? cols[0] : cols[1]); }
+      P(3, 2, '#ffffff'); if (v) { P(2, 3, '#ffffff'); P(3, 3, '#ffffff'); }
+    }));
+    // distant layer
+    A.far = pix(480, 150, P => {
+      const [f0, f1] = B.far;
+      for (let pass = 0; pass < 2; pass++) {
+        const col = pass ? f1 : f0;
+        for (let x = 0; x < 480; x++) {
+          const t = x / 480 * TAU;
+          let h = 60 + 22 * Math.sin(t * 2 + pass * 2) + 14 * Math.sin(t * 5 + 1 + pass) + 6 * Math.sin(t * 13 + pass * 3);
+          if (bi === 2) h += ((x * 7 + pass * 50) % 60 < 6) ? 30 : 0;
+          if (pass === 1) h -= 26;
+          const tower = (x + pass * 170) % 160;
+          if (bi !== 2 && tower > 20 && tower < 34) h = Math.max(h, 92 - pass * 20 + (tower % 6 === 0 ? 4 : 0));
+          for (let y = 150 - Math.floor(h); y < 150; y++) P(x, y, col);
+          if (bi === 3 && pass === 0) for (let y = 150 - Math.floor(h); y < 150 - h + 4; y++) P(x, y, '#ffffff');
+        }
+      }
+    });
+    A.cloud = [[34, 12], [22, 9], [48, 15]].map(([w, h], i) => pix(w, h, P => {
+      const [a, b] = B.cl;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const bumps = [[w * 0.3, h * 0.55, h * 0.45], [w * 0.55, h * 0.42, h * 0.55], [w * 0.78, h * 0.62, h * 0.38], [w * 0.5, h * 0.75, h * 0.3]];
+        let inn = false; for (const [cx, cy, r] of bumps) if (((x + 0.5 - cx) / (r * 1.6)) ** 2 + ((y + 0.5 - cy) / r) ** 2 < 1) inn = true;
+        if (inn) P(x, y, y > h * 0.7 ? b : a, bi === 2 ? 200 : 255);
+      }
+    }));
+    ART[bi] = A; return A;
+  }
+  const SPR = {};
+  function makeSprites() {
+    const gear = r => pix(r * 2 + 4, r * 2 + 4, P => {
+      const c = r + 2;
+      for (let y = 0; y < c * 2; y++) for (let x = 0; x < c * 2; x++) {
+        const dx = x + 0.5 - c, dy = y + 0.5 - c, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx), tooth = Math.cos(a * 8) > 0.2;
+        if (d < r - 1 || (tooth && d < r + 1.6)) P(x, y, d < 2.2 ? '#2b2f45' : d < 3.6 ? '#e8504f' : d > r - 2.5 ? '#6b7795' : (dx + dy < 0 ? '#e9eef9' : '#b4bfd6'));
+        else if (d < r + 2.6 && tooth) P(x, y, '#2b2f45');
+      }
+    });
+    SPR.gear = gear(7);
+    SPR.dart = pix(9, 3, P => { for (let x = 2; x < 8; x++) P(x, 1, '#efe7d3'); P(8, 1, '#9aa5be'); P(7, 0, '#9aa5be'); P(7, 2, '#9aa5be'); P(0, 0, '#ff5d6c'); P(1, 0, '#ff5d6c'); P(0, 2, '#ff5d6c'); P(1, 2, '#ff5d6c'); P(1, 1, '#c23347'); });
+    SPR.spring = [0, 1].map(v => pix(12, 8, P => {
+      const top = v ? 4 : 0;
+      for (let x = 0; x < 12; x++) { P(x, 7, '#3b3f5c'); P(x, top, '#ffe27a'); P(x, top + 1, '#f2a93b'); }
+      for (let y = top + 2; y < 7; y++) { P(2 + ((y + top) % 2) * 2, y, '#8d97b8'); P(7 + ((y + top) % 2) * 2, y, '#8d97b8'); }
+    }));
+    SPR.ice = pix(6, 12, P => { for (let y = 0; y < 12; y++) { const hw = 3 - y * 0.25; for (let x = Math.floor(3 - hw); x < 3 + hw; x++) P(x, y, x < 3 ? '#f2fbff' : '#9fd6f1'); } P(2, 1, '#ffffff'); });
+    SPR.heart = [0, 1].map(v => grid(11, 10, [null, '#2a1530', v ? '#ff4f6e' : '#7f7790', '#ffd2dc'], (P, disc, tri) => { disc(3.2, 3.2, 2.7, 2.7, 2); disc(7.8, 3.2, 2.7, 2.7, 2); tri(0.5, 4, 10.5, 4, 5.5, 9.2, 2); if (v) { P(2, 2, 3); P(3, 2, 3); } }, 1));
+    SPR.lantern = [0, 1].map(v => pix(10, 30, P => {
+      for (let y = 4; y < 30; y++) { P(4, y, '#5a3b2a'); P(5, y, '#7a5238'); }
+      for (let x = 1; x < 9; x++) P(x, 4, '#5a3b2a');
+      const a = v ? '#ffe08a' : '#a7abc0', b = v ? '#ffb347' : '#7d8199';
+      for (let y = 6; y < 15; y++) for (let x = 1; x < 9; x++) P(x, y, (y === 6 || y === 14) ? '#3a2a24' : x < 4 ? a : b);
+      P(4, 5, '#3a2a24'); P(5, 5, '#3a2a24');
+    }));
+    SPR.kite = pix(17, 21, P => {
+      for (let y = 0; y < 21; y++) { const hw = y < 8 ? y : (20 - y) * 0.62; for (let x = Math.floor(8 - hw); x <= 8 + hw; x++) P(x, y, Math.abs(x - 8) < 0.6 || y === 8 ? '#4a2440' : (x < 8) === (y < 8) ? '#ff6b5e' : '#ffd23f'); }
+    });
+    SPR.post = pix(6, 44, P => { for (let y = 0; y < 44; y++) { P(2, y, '#6e4a31'); P(3, y, '#8f6444'); } for (let x = 0; x < 6; x++) { P(x, 0, '#ffd23f'); P(x, 1, '#e0a42b'); } });
+  }
+
+  // ================= Game state =================
+  const cv = G.$('#cv'), cx = cv.getContext('2d'), view = G.$('#view');
+  const buf = document.createElement('canvas'), bx = buf.getContext('2d');
+  const ov = G.$('#ov'), pStart = G.$('#pStart'), pWon = G.$('#pWon'), pPause = G.$('#pPause'), pLoad = G.$('#pLoad'), pauseBtn = G.$('#pauseBtn');
+  const sLvl = G.$('#sLvl'), sMode = G.$('#sMode'), sTime = G.$('#sTime'), sDeaths = G.$('#sDeaths');
+  let modeKey = G.store.get('mode', 'normal'); if (!MODES[modeKey]) modeKey = 'normal';
+  let M = MODES[modeKey], L = null, P = null, state = 'menu', manual = false, levelN = 1;
+  let hearts = 3, inv = 0, deadT = 0, winT = 0, cpIdx = -1, deaths = 0, gemsGot = null, litL = null, sumT = 0;
+  let toast = '', toastT = 0, introT = 0, shake = 0, maxH = 0;
+  const top = m => Math.max(1, +G.store.get('top:' + m, 1) || 1);
+  const sel = m => clamp(+G.store.get('sel:' + m, top(m)) || 1, 1, top(m));
+  const times = m => G.store.get('times:' + m, {}) || {};
+  const fmt = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
+
+  function resetRun(full) {
+    P = newP(L.sx, L.sy, 0, L.es0.slice());
+    hearts = M.hearts; inv = 0; deadT = 0; winT = 0; cpIdx = -1; maxH = 0;
+    gemsGot = new Uint8Array(L.gems.length); litL = new Uint8Array(L.lanterns.length);
+    if (full) deaths = 0;
+    for (const q of L.springs) q.hitF = -99;
+    scarfInit();
+    camSnap = true;
+  }
+  function loadLevel(m, n, seed, lv) {
+    modeKey = m; M = MODES[m]; levelN = n;
+    L = lv || generate(m, n, seed);
+    makeArt(L.biome);
+    resetRun(true);
+    sLvl.textContent = n; sMode.textContent = M.name; sDeaths.textContent = '0'; sTime.textContent = fmt(0);
+  }
+  function startLevel(m, n, seed) {
+    G.store.set('mode', m); G.store.set('sel:' + m, n);
+    if (manual) return begin(m, n, seed, generate(m, n, seed));
+    const ready = want(m, n, seed, lv => { if (state === 'loading' && loadKey === m + n) begin(m, n, seed, lv); });
+    if (ready) begin(m, n, seed, ready);
+    else {
+      state = 'loading'; loadKey = m + n; pauseBtn.disabled = true;
+      G.$('#loadTitle').textContent = 'Scouting level ' + n + '…'; G.$('#loadBar').value = 0;
+      showPanel(pLoad); G.say('Building level ' + n);
+    }
+  }
+  let loadKey = '';
+  function begin(m, n, seed, lv) {
+    loadLevel(m, n, seed, lv);
+    state = 'play'; resize(); ov.hidden = true; G.$('#tui').hidden = false; pauseBtn.disabled = false; setPauseBtn();
+    if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur();
+    introT = 2.4;
+    toast = n === 1 ? 'Hold jump to jump higher' : n === 2 ? 'Jump at a wall, then jump again' : ''; toastT = toast ? 4 : 0;
+    G.say('Level ' + n + ', ' + (L.run ? 'run' : 'climb') + ', ' + M.name + '. Go!');
+    acc = 0;
+    if (!manual) setTimeout(() => want(m, n + 1, seed), 1500);
+  }
+  function setPauseBtn() { const p = state === 'paused'; pauseBtn.setAttribute('aria-pressed', String(p)); pauseBtn.setAttribute('aria-label', p ? 'Resume' : 'Pause'); }
+  function showPanel(p) { for (const q of [pStart, pWon, pPause, pLoad]) q.hidden = q !== p; ov.hidden = false; G.$('#tui').hidden = true; ov.classList.toggle('left', p === pStart); }
+  function pauseGame() { if (state !== 'play') return; state = 'paused'; setPauseBtn(); showPanel(pPause); G.say('Paused'); }
+  function resumeGame() { if (state !== 'paused' || G.paused()) return; state = 'play'; ov.hidden = true; G.$('#tui').hidden = false; setPauseBtn(); acc = 0; G.say('Resumed'); }
+  function toMenu() { state = 'menu'; pauseBtn.disabled = true; setPauseBtn(); renderMenu(); showPanel(pStart); resize(); }
+
+  function respawn() {
+    const f = P.f, es = P.es;
+    if (cpIdx >= 0) { const l = L.lanterns[cpIdx]; P = newP(l.sx, l.sy, f, es); } else P = newP(L.sx, L.sy, f, es);
+    hearts = M.hearts; inv = 0.5; scarfInit(); camSnap = true;
+  }
+  function die() {
+    deaths++; sDeaths.textContent = deaths;
+    G.store.set('deaths:' + modeKey, (+G.store.get('deaths:' + modeKey, 0) || 0) + 1);
+    deadT = M.cp === 0 ? 0.5 : 0.75; P.dead = 1; P.vy = -160;
+    G.tone(330, 0.25, 'triangle', 0.08, 0, 110); G.tone(180, 0.3, 'sine', 0.06, 0.12, 90);
+    burst(P.x + 5, P.y + 6, G.reduced ? 5 : 14, '#ffffff', 90);
+    if (!G.reduced) shake = 0.25;
+  }
+  function hurt() {
+    hearts--;
+    if (hearts <= 0 || M.cp === 0) { hearts = 0; die(); return; }
+    inv = 1.1; P.vy = -220; P.vx = -P.face * 110; P.gr = 0; P.held = 0; P.lock = 0.18; P.ljd = -P.face;
+    G.tone(240, 0.16, 'square', 0.04, 0, 120);
+    burst(P.x + 5, P.y + 6, G.reduced ? 3 : 8, '#ffd84a', 70);
+    if (!G.reduced) shake = 0.15;
+  }
+  function stepGame(bits) {
+    if (state !== 'play') return;
+    if (deadT > 0) {
+      P.f++; deadT -= DT; P.vy += 900 * DT; P.y += P.vy * DT;
+      if (deadT <= 0) { if (M.cp === 0) { resetRun(false); toast = 'Back to the start'; toastT = 1.2; } else respawn(); }
+      return;
+    }
+    if (winT > 0) { P.f++; winT -= DT; if (winT <= 0) finish(); return; }
+    physStep(L, P, bits);
+    const e = P.ev;
+    if (e & 1) { G.tone(520, 0.09, 'triangle', 0.05, 0, 760); dust(P.x + 5, P.y + PH, 3); }
+    if (e & 2) { G.tone(600, 0.1, 'triangle', 0.05, 0, 900); dust(P.x + (P.face > 0 ? 0 : PW), P.y + 8, 3); }
+    if (e & 4) { G.tone(300, 0.22, 'sine', 0.07, 0, 950); }
+    if (e & 8) { land = 1; dust(P.x + 5, P.y + PH, 4); G.tone(150, 0.05, 'triangle', 0.03); }
+    if (e & 16) G.tone(110, 0.06, 'square', 0.02);
+    if (P.sl && (P.f & 15) === 0) dust(P.x + (P.sl > 0 ? PW : 0), P.y + 6, 1);
+    if (inv > 0) inv -= DT;
+    if (P.fell) { die(); return; }
+    if (P.hit && inv <= 0) hurt();
+    if (deadT > 0) return;
+    for (let i = 0; i < L.lanterns.length; i++) {
+      const l = L.lanterns[i];
+      if (!litL[i] && Math.abs(P.x + 5 - l.x) < 14 && Math.abs(P.y + PH - l.y) < 24) {
+        litL[i] = 1; if (i > cpIdx) cpIdx = i; hearts = M.hearts;
+        G.tone(660, 0.12, 'sine', 0.06); G.tone(990, 0.2, 'sine', 0.05, 0.08);
+        burst(l.x, l.y - 22, G.reduced ? 3 : 10, '#ffd36b', 50); toast = 'Lantern lit'; toastT = 1.3;
+      }
+    }
+    for (let i = 0; i < L.gems.length; i++) {
+      const g = L.gems[i];
+      if (!gemsGot[i] && Math.abs(P.x + 5 - g.x) < 10 && Math.abs(P.y + 6 - g.y) < 11) { gemsGot[i] = 1; G.tone(1180, 0.07, 'sine', 0.05); G.tone(1570, 0.1, 'sine', 0.04, 0.05); burst(g.x, g.y, G.reduced ? 2 : 6, '#ff8ad8', 40); }
+    }
+    if (!L.run) maxH = Math.max(maxH, Math.floor((L.startFeet - P.y - PH) / TS));
+    if (P.win) { winT = 1.4; G.tone(523, 0.12, 'triangle', 0.06); G.tone(659, 0.12, 'triangle', 0.06, 0.1); G.tone(784, 0.12, 'triangle', 0.06, 0.2); G.tone(1047, 0.3, 'triangle', 0.06, 0.3); }
+  }
+  function finish() {
+    state = 'won'; pauseBtn.disabled = true; setPauseBtn();
+    const t = winTime = (P.f - Math.round(1.4 / DT)) * DT, tm = times(modeKey), prev = tm[levelN];
+    const best = prev == null || t < prev;
+    if (best) { tm[levelN] = Math.round(t * 10) / 10; G.store.set('times:' + modeKey, tm); }
+    if (levelN + 1 > top(modeKey)) G.store.set('top:' + modeKey, levelN + 1);
+    G.store.set('sel:' + modeKey, levelN + 1);
+    const got = gemsGot.reduce((a, b) => a + b, 0);
+    G.$('#wonTitle').textContent = 'Level ' + levelN + ' cleared!';
+    G.$('#wonTime').textContent = fmt(t);
+    G.$('#wonInfo').textContent = (best ? (prev == null ? 'First clear' : 'New best time!') : 'Best ' + fmt(prev)) + ' · ' + deaths + (deaths === 1 ? ' death' : ' deaths') + ' · ' + got + '/' + L.gems.length + ' gems';
+    showPanel(pWon);
+    G.say('Level ' + levelN + ' cleared in ' + fmt(t) + '. ' + G.$('#wonInfo').textContent);
+    if (!manual) G.$('#nextBtn').focus();
+  }
+  let winTime = 0;
+
+  // ================= Menu =================
+  function renderMenu() {
+    for (const b of G.$('#modes').children) {
+      const k = b.dataset.mode, on = k === modeKey;
+      b.setAttribute('aria-pressed', String(on));
+      b.lastElementChild.textContent = 'Reached ' + top(k);
+    }
+    const n = sel(modeKey), tm = times(modeKey)[n], dn = +G.store.get('deaths:' + modeKey, 0) || 0;
+    G.$('#lvOut').textContent = 'Level ' + n;
+    G.$('#lvDown').disabled = n <= 1; G.$('#lvUp').disabled = n >= top(modeKey);
+    G.$('#lvInfo').textContent = (n % 2 ? 'Run stage' : 'Climb stage') + (tm != null ? ' · best ' + fmt(tm) : '') + ' · ' + dn + ' deaths in ' + M.name;
+    G.$('#playBtn').textContent = 'Play level ' + n;
+  }
+  function menuShow() {
+    // the level behind the menu
+    const n = sel(modeKey), m = modeKey;
+    if (!L || L.mode !== m || L.n !== n) want(m, n, null, lv => { if (state === 'menu' && modeKey === m && sel(m) === n) loadLevel(m, n, null, lv); });
+    renderMenu();
+  }
+  function stepSel(dv) { const n = clamp(sel(modeKey) + dv, 1, top(modeKey)); G.store.set('sel:' + modeKey, n); menuShow(); }
+  G.$('#modes').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.mode === modeKey && e.detail === 0) { startLevel(modeKey, sel(modeKey)); return; }
+    modeKey = b.dataset.mode; M = MODES[modeKey]; G.store.set('mode', modeKey); menuShow();
+  });
+  G.$('#lvDown').addEventListener('click', () => stepSel(-1));
+  G.$('#lvUp').addEventListener('click', () => stepSel(1));
+  G.$('#playBtn').addEventListener('click', () => startLevel(modeKey, sel(modeKey)));
+  G.$('#nextBtn').addEventListener('click', () => startLevel(modeKey, levelN + 1));
+  G.$('#replayBtn').addEventListener('click', () => startLevel(modeKey, levelN));
+  G.$('#menuBtn').addEventListener('click', () => { toMenu(); menuShow(); });
+  G.$('#menu2Btn').addEventListener('click', () => { toMenu(); menuShow(); });
+  G.$('#resumeBtn').addEventListener('click', resumeGame);
+  G.$('#restartBtn').addEventListener('click', () => { startLevel(modeKey, levelN); });
+  pauseBtn.addEventListener('click', () => { state === 'play' ? pauseGame() : resumeGame(); });
+  G.onPause(() => pauseGame());
+
+  // ================= Input =================
+  const keys = { l: new Set(), r: new Set(), j: new Set() };
+  const LK = new Set(['ArrowLeft', 'KeyA']), RK = new Set(['ArrowRight', 'KeyD']), JK = new Set(['Space', 'ArrowUp', 'KeyW', 'KeyZ']);
+  let tapJ = false, tL = false, tR = false, tJ = false, padB = 0, padPrev = 0;
+  const dbgIn = { left: false, right: false, jump: false };
+  function bits() {
+    if (manual) return (dbgIn.left ? 1 : 0) | (dbgIn.right ? 2 : 0) | (dbgIn.jump ? 4 : 0);
+    let b = (keys.l.size || tL ? 1 : 0) | (keys.r.size || tR ? 2 : 0) | (keys.j.size || tJ || tapJ ? 4 : 0) | padB;
+    tapJ = false; return b;
+  }
+  G.onKey(e => {
+    const c = e.code;
+    if (LK.has(c) || RK.has(c) || JK.has(c) || c === 'ArrowDown') e.preventDefault();
+    if (state === 'menu') {
+      if (e.key === 'Enter' || (JK.has(c) && c !== 'ArrowUp' && c !== 'KeyW' && !e.repeat)) { e.preventDefault(); startLevel(modeKey, sel(modeKey)); }
+      else if (LK.has(c)) stepSel(-1); else if (RK.has(c)) stepSel(1);
+      return;
+    }
+    if (state === 'won') { if ((e.key === 'Enter' || c === 'Space') && !e.repeat) { e.preventDefault(); startLevel(modeKey, levelN + 1); } return; }
+    if (c === 'KeyP' || c === 'Escape') { e.preventDefault(); state === 'play' ? pauseGame() : resumeGame(); return; }
+    if (state === 'paused') { if (e.key === 'Enter') resumeGame(); if (c === 'KeyR') startLevel(modeKey, levelN); return; }
+    if (c === 'KeyR' && !e.repeat) { startLevel(modeKey, levelN); return; }
+    if (LK.has(c)) keys.l.add(c); if (RK.has(c)) keys.r.add(c);
+    if (JK.has(c)) { keys.j.add(c); if (!e.repeat) tapJ = true; }
+  }, e => { keys.l.delete(e.code); keys.r.delete(e.code); keys.j.delete(e.code); });
+  addEventListener('blur', () => { keys.l.clear(); keys.r.clear(); keys.j.clear(); tL = tR = tJ = false; });
+  // touch buttons: a thumb can slide between left and right
+  const bL = G.$('#tL'), bR = G.$('#tR'), bJ = G.$('#tJ');
+  let movePtr = null;
+  function setMove(x) { const rl = bL.getBoundingClientRect(), rr = bR.getBoundingClientRect(), mid = (rl.right + rr.left) / 2; tL = x != null && x < mid; tR = x != null && x >= mid; bL.classList.toggle('on', tL); bR.classList.toggle('on', tR); }
+  for (const btn of [bL, bR]) {
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); movePtr = e.pointerId; try { btn.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } setMove(e.clientX); });
+    btn.addEventListener('pointermove', e => { if (e.pointerId === movePtr) setMove(e.clientX); });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(ev, e => { if (e.pointerId === movePtr) { movePtr = null; setMove(null); } });
+    btn.addEventListener('click', e => { if (e.detail === 0) { const r = btn === bR; (r ? (tR = true) : (tL = true)); setTimeout(() => { tL = tR = false; }, 160); } });
+  }
+  bJ.addEventListener('pointerdown', e => { e.preventDefault(); tJ = true; tapJ = true; bJ.classList.add('on'); try { bJ.setPointerCapture(e.pointerId); } catch (er) { /* ignore */ } });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) bJ.addEventListener(ev, () => { tJ = false; bJ.classList.remove('on'); });
+  bJ.addEventListener('click', e => { if (e.detail === 0) { tapJ = true; } });
+  const isTouch = () => document.documentElement.classList.add('touch');
+  if (matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window) isTouch();
+  addEventListener('touchstart', isTouch, { once: true, passive: true });
+  let hasPad = false;
+  addEventListener('gamepadconnected', () => { hasPad = true; });
+  function pollPad() {
+    padB = 0; if (!hasPad || !navigator.getGamepads) return;
+    let start = 0;
+    for (const p of navigator.getGamepads()) {
+      if (!p) continue;
+      const bt = i => p.buttons[i] && p.buttons[i].pressed, ax = p.axes[0] || 0;
+      if (ax < -0.4 || bt(14)) padB |= 1; if (ax > 0.4 || bt(15)) padB |= 2;
+      if (bt(0) || bt(1) || bt(12)) padB |= 4; if (bt(9)) start = 1;
+    }
+    const edgeJ = (padB & 4) && !(padPrev & 4), edgeS = start && !(padPrev & 8);
+    padPrev = padB | (start ? 8 : 0);
+    if (edgeS) { if (state === 'play') pauseGame(); else if (state === 'paused') resumeGame(); else if (state === 'menu') startLevel(modeKey, sel(modeKey)); }
+    if (edgeJ) { if (state === 'menu') startLevel(modeKey, sel(modeKey)); else if (state === 'won') startLevel(modeKey, levelN + 1); else if (state === 'play') tapJ = true; }
+  }
+
+  // ================= Rendering =================
+  let cw = 0, ch = 0, dpr = 1, SC = 3, bw = 0, bh = 0, camX = 0, camY = 0, camSnap = true, look = 0, land = 0, animT = 0, blinkT = 3;
+  const parts = [];
+  function resize() {
+    const r = view.getBoundingClientRect();
+    cw = Math.max(1, r.width); ch = Math.max(1, r.height); dpr = Math.min(window.devicePixelRatio || 1, 3);
+    cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+    SC = Math.max(1, Math.floor(Math.min(cv.width, cv.height) / (state === 'menu' ? 176 : 232)));
+    if (cv.height > cv.width * 1.3) SC = Math.max(SC, Math.floor(cv.height / 440));
+    bw = Math.ceil(cv.width / SC); bh = Math.ceil(cv.height / SC);
+    buf.width = bw; buf.height = bh;
+    camSnap = true; draw();
+  }
+  function dust(x, y, n) { if (G.reduced) n = Math.min(n, 1); for (let i = 0; i < n; i++) parts.push({ x: x + (Math.random() - 0.5) * 6, y, vx: (Math.random() - 0.5) * 40, vy: -10 - Math.random() * 20, life: 0.35, age: 0, c: '#ffffff', g: 0 }); }
+  function burst(x, y, n, c, sp) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = sp * (0.4 + Math.random() * 0.6); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, life: 0.6, age: 0, c, g: 160 }); } }
+  // trailing scarf (visual only)
+  const scarf = []; let scarfP = null;
+  function scarfInit() { scarf.length = 0; scarfP = null; }
+  function anim(dt) {
+    animT += dt; if (toastT > 0) toastT -= dt; if (introT > 0) introT -= dt; if (shake > 0) shake -= dt; if (land > 0) land -= dt * 6;
+    for (const q of parts) { q.age += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += q.g * dt; }
+    for (let i = parts.length - 1; i >= 0; i--) if (parts[i].age >= parts[i].life) parts.splice(i, 1);
+    if (!L || !P) return;
+    // camera
+    const px = P.x + 5, py = P.y + 6;
+    look += ((state === 'menu' ? 0 : P.face * 34 + P.vx * 0.12) - look) * Math.min(1, dt * 2.5);
+    let tx = px - bw / 2 + (L.run ? look : look * 0.4), ty = L.run ? py - bh * 0.56 : py - bh * 0.52 - (P.vy < 0 ? 18 : 0);
+    const lx0 = L.bx0, lx1 = L.bx1, ly0 = L.by0, ly1 = L.by1 + (L.run ? Math.max(0, (bh - 300) * 0.45) : 0);
+    tx = lx1 - lx0 <= bw ? (lx0 + lx1 - bw) / 2 : clamp(tx, lx0, lx1 - bw);
+    ty = ly1 - ly0 <= bh ? ly1 - bh : clamp(ty, ly0, ly1 - bh);
+    if (state === 'menu') { tx = px - bw * (cw >= 560 ? 0.72 : 0.5); ty = clamp(py - bh * (ch > cw * 1.2 ? 0.84 : 0.62), ly0 - bh, ly1 - bh); }
+    if (camSnap) { camX = tx; camY = ty; camSnap = false; }
+    else { camX += (tx - camX) * (1 - Math.exp(-dt * 7)); camY += (ty - camY) * (1 - Math.exp(-dt * 5)); }
+    // scarf: a chain trailing from Nim's neck
+    const kx = P.x + 5 - P.face * 4, ky = P.y + 2 + (P.dead ? 0 : 0);
+    if (!scarfP) { scarfP = []; for (let i = 0; i < 7; i++) scarfP.push({ x: kx - P.face * i * 3, y: ky + i * 0.5 }); }
+    scarfP[0].x = kx; scarfP[0].y = ky;
+    const flow = G.reduced ? 0.5 : 1;
+    for (let i = 1; i < scarfP.length; i++) {
+      const a = scarfP[i], b = scarfP[i - 1];
+      a.x += (-P.face * 6 - P.vx * 0.02) * dt * flow; a.y += (14 + Math.sin(animT * 9 + i) * 10 * flow - P.vy * 0.04) * dt;
+      const dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy) || 1;
+      a.x = b.x + dx / d * 3; a.y = b.y + dy / d * 3;
+    }
+  }
+  function drawTiles(A, ox, oy) {
+    const tx0 = Math.floor(ox / TS) - 1, tx1 = Math.floor((ox + bw) / TS) + 1, ty0 = Math.floor(oy / TS) - 1, ty1 = Math.floor((oy + bh) / TS) + 1;
+    const sol = (tx, ty) => { if (L.run && tx < 0) return false; const c = tAt(L, tx, ty); return c === 1 || c === 9; };
+    for (let ty = ty0; ty <= ty1; ty++) {
+      if (ty < 0 || ty >= L.H) continue;
+      for (let tx = tx0; tx <= tx1; tx++) {
+        if (L.run && tx < 0) continue;
+        const c = tAt(L, tx, ty), x = tx * TS, y = ty * TS;
+        if (c === 1) {
+          bx.drawImage(A.rock[(hash2(tx, ty) >>> 3) % 3], x, y);
+          const l = !sol(tx - 1, ty), r = !sol(tx + 1, ty), bt = ty + 1 < L.H && !sol(tx, ty + 1);
+          if (l || r || bt) { bx.fillStyle = BIOMES[L.biome].rock[3]; if (l) bx.fillRect(x, y, 1, 16); if (r) bx.fillRect(x + 15, y, 1, 16); if (bt) bx.fillRect(x, y + 15, 16, 1); }
+          if (!sol(tx, ty - 1)) bx.drawImage(A.cap[(tx & 1)], x, y - 6);
+        } else if (c === 2) bx.drawImage(A.ow, x, y);
+        else if (c >= 3 && c <= 6) {
+          bx.save(); bx.translate(x + 8, y + 8); bx.rotate([0, 0, 0, 0, Math.PI, -Math.PI / 2, Math.PI / 2][c]); bx.drawImage(A.sp, -8, -8); bx.restore();
+        } else if (c === 7) {
+          const e = L.ei[ty * L.W + tx], st = P.es[e];
+          if (st < 2) { const sh = st === 1 && !G.reduced ? Math.round(Math.sin(animT * 60)) : 0; bx.drawImage(A.crum[st], x + sh, y); }
+          else if (P.es[e + 1] < 0.4) { bx.globalAlpha = 0.35; bx.drawImage(A.crum[0], x, y); bx.globalAlpha = 1; }
+        } else if (c === 9) {
+          const d = L.darts.find(q => q.tx === tx && q.ty === ty);
+          bx.save(); bx.translate(x + 8, y + 8); if (d && d.dir > 0) bx.scale(-1, 1); bx.drawImage(A.launch, -8, -8);
+          if (d) { const u = (P.f * DT) / d.per - d.ph, fr = u - Math.floor(u); if (fr > 0.75) { bx.fillStyle = 'rgba(255,110,60,' + ((fr - 0.75) * 4) + ')'; bx.fillRect(-8, -2, 4, 4); } }
+          bx.restore();
+        }
+      }
+    }
+  }
+  function draw() {
+    if (!bw || !L || !P) return;
+    const A = makeArt(L.biome), Bm = BIOMES[L.biome], t = P.f * DT, red = G.reduced;
+    let sx = 0, sy = 0; if (shake > 0 && !red) { sx = Math.round((Math.random() - 0.5) * 4); sy = Math.round((Math.random() - 0.5) * 4); }
+    const ox = Math.round(camX) + sx, oy = Math.round(camY) + sy;
+    bx.imageSmoothingEnabled = false;
+    // sky bands; climbs grow darker towards the top
+    const hf = L.run ? 0 : clamp((L.startFeet - (oy + bh / 2)) / (L.startFeet - L.goalFeet + 1), 0, 1);
+    const sk = Bm.sky.map(rgbOf), mixc = (a, b, k) => 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',') + ')';
+    for (let i = 0; i < 12; i++) { const k = i / 11; bx.fillStyle = k < 0.5 ? mixc(sk[0], sk[1], Math.min(1, k * 2 - hf * 0.6 * (1 - k))) : mixc(sk[1], sk[2], (k - 0.5) * 2 * (1 - hf * 0.5)); bx.fillRect(0, Math.floor(i * bh / 12), bw, Math.ceil(bh / 12) + 1); }
+    if (Bm.stars || hf > 0.5) { bx.fillStyle = '#ffffff'; for (let i = 0; i < 60; i++) { const x = (hash2(i, 3) % 997) / 997 * bw, y = (hash2(i, 5) % 991) / 991 * bh * 0.7; bx.globalAlpha = Bm.stars ? (0.4 + 0.6 * ((i * 7) % 5) / 5) : (hf - 0.5); bx.fillRect(Math.floor(x), Math.floor(y), 1, 1); } bx.globalAlpha = 1; }
+    // far hills: sit low and slip away as you climb
+    const camRest = L.run ? L.by1 - bh : L.H * TS - bh;
+    const fy = Math.round(bh * 0.95 - 150 + (camRest - oy) * (L.run ? 0.15 : 0.12));
+    if (fy < bh) { const fx = -Math.round(ox * (red ? 0.1 : 0.2)) % 480; for (let x = fx - 480; x < bw; x += 480) bx.drawImage(A.far, x, fy); if (fy + 150 < bh) { bx.fillStyle = Bm.far[1]; bx.fillRect(0, fy + 150, bw, bh - fy - 150); } }
+    // clouds
+    for (let i = 0; i < 9; i++) {
+      const c = A.cloud[i % 3], par = 0.25 + (i % 3) * 0.12, wx = (hash2(i, 11) % 700) - (red ? 0 : animT * (3 + i % 3 * 2)), wy = (hash2(i, 13) % 900) - 450;
+      let x = Math.round(((wx - ox * par) % 700 + 700) % 700 - 100), y = Math.round(((wy - oy * par * 0.7) % 900 + 900) % 900 - 200);
+      if (x < bw && y < bh && y > -20) bx.drawImage(c, x, y);
+    }
+    bx.save(); bx.translate(-ox, -oy);
+    drawTiles(A, ox, oy);
+    if (!L.run) { bx.fillStyle = 'rgba(10,8,30,.38)'; if (ox < 0) bx.fillRect(ox, oy, -ox, bh); if (ox + bw > L.W * TS) bx.fillRect(L.W * TS, oy, ox + bw - L.W * TS, bh); }
+    // movers
+    for (const m of L.movers) {
+      mpos(m, t); const x = Math.round(MX), y = Math.round(MY);
+      if (x > ox + bw || x + m.w < ox || y > oy + bh + 10 || y < oy - 20) continue;
+      for (let i = 0; i < m.w; i += 16) { const ww = Math.min(16, m.w - i); bx.drawImage(A.ow, 0, 0, ww, 8, x + i, y, ww, 8); }
+      bx.fillStyle = Bm.ow[2]; bx.fillRect(x + 3, y + 5, m.w - 6, 2);
+      bx.fillStyle = '#ffd23f'; bx.fillRect(x + 2, y + 1, 2, 2); bx.fillRect(x + m.w - 4, y + 1, 2, 2);
+    }
+    // springs
+    for (const q of L.springs) { const pressed = P.f - (q.hitF || -99) < 12; bx.drawImage(SPR.spring[pressed ? 1 : 0], Math.round(q.x), Math.round(q.y) - 2 + (pressed ? 0 : 0)); }
+    // wind
+    for (const w of L.winds) {
+      if (w.x > ox + bw || w.x + w.w < ox || w.y > oy + bh || w.y + w.h < oy) continue;
+      const u = t / w.per + w.ph, fr = u - Math.floor(u), on = fr < w.duty, soon = !on && fr > 0.85;
+      const n = red ? 6 : 14;
+      for (let i = 0; i < n; i++) {
+        const ry = w.y + 4 + (hash2(i, 17) % Math.max(1, w.h - 8)), sp = 140 + (i % 4) * 30;
+        let rx = (hash2(i, 19) % w.w) + w.dir * animT * sp; rx = ((rx % w.w) + w.w) % w.w;
+        bx.fillStyle = 'rgba(255,255,255,' + (on ? 0.55 : soon ? 0.25 : 0.08) + ')';
+        bx.fillRect(Math.round(w.x + rx), Math.round(ry), on ? 10 : 3, 1);
+      }
+    }
+    // lanterns, gems, goal
+    for (let i = 0; i < L.lanterns.length; i++) {
+      const l = L.lanterns[i], lit = litL[i];
+      if (lit) { const gr = bx.createRadialGradient(l.x, l.y - 20, 1, l.x, l.y - 20, 22); gr.addColorStop(0, 'rgba(255,214,120,.55)'); gr.addColorStop(1, 'rgba(255,214,120,0)'); bx.fillStyle = gr; bx.fillRect(l.x - 22, l.y - 42, 44, 44); }
+      bx.drawImage(SPR.lantern[lit ? 1 : 0], Math.round(l.x - 5), Math.round(l.y - 30));
+    }
+    for (let i = 0; i < L.gems.length; i++) { if (gemsGot[i]) continue; const g = L.gems[i]; bx.drawImage(A.gem[(Math.floor(animT * 3 + i) % 6 === 0) ? 1 : 0], Math.round(g.x - 4), Math.round(g.y - 4 + (red ? 0 : Math.sin(animT * 3 + i) * 1.5))); }
+    if (L.goal) {
+      const gx = L.goal.x + 4, gy = L.goal.y + L.goal.h;
+      const kx = gx + 10 + (red ? 0 : Math.sin(animT * 1.7) * 3), ky = gy - 70 + (red ? 0 : Math.sin(animT * 2.3) * 3) - (winT > 0 ? (1.4 - winT) * 60 : 0);
+      const gr = bx.createRadialGradient(kx, ky, 2, kx, ky, 34); gr.addColorStop(0, 'rgba(255,240,170,' + (0.5 + 0.15 * Math.sin(animT * 3)) + ')'); gr.addColorStop(1, 'rgba(255,240,170,0)');
+      bx.fillStyle = gr; bx.fillRect(kx - 34, ky - 34, 68, 68);
+      bx.drawImage(SPR.post, gx - 3, gy - 44);
+      bx.fillStyle = '#ffffff'; for (let i = 0; i <= 16; i++) { const k = i / 16; bx.fillRect(Math.round(gx + (kx - gx) * k + Math.sin(k * 3 + animT * 2) * 2 * k), Math.round(gy - 44 + (ky + 10 - gy + 44) * k + Math.sin(k * Math.PI) * 6), 1, 1); }
+      for (let i = 0; i < 5; i++) { bx.fillStyle = i % 2 ? '#ffd23f' : '#ff6b5e'; bx.fillRect(Math.round(kx - 2 - i * 3 + Math.sin(animT * 4 + i) * 2), Math.round(ky + 22 + i * 4), 3, 2); }
+      bx.drawImage(SPR.kite, Math.round(kx - 8), Math.round(ky - 10));
+    }
+    // saws, darts, icicles
+    for (const w of L.saws) { spos(w, t); if (MX < ox - 20 || MX > ox + bw + 20 || MY < oy - 20 || MY > oy + bh + 20) continue; bx.save(); bx.translate(Math.round(MX), Math.round(MY)); bx.rotate(red ? 0 : t * 9); bx.drawImage(SPR.gear, -9, -9); bx.restore(); }
+    for (const d of L.darts) {
+      if (d.y < oy - 8 || d.y > oy + bh + 8) continue;
+      const u = t / d.per - d.ph;
+      for (let j = Math.floor(u); ; j--) {
+        const dist = (u - j) * d.per * d.v; if (dist - 8 > d.len) break;
+        if (dist > d.len + 4) continue;
+        const tip = d.mx + d.dir * Math.min(dist, d.len), x0 = d.dir > 0 ? tip - 9 : tip;
+        bx.save(); bx.translate(Math.round(x0 + 4.5), Math.round(d.y)); if (d.dir < 0) bx.scale(-1, 1);
+        bx.drawImage(SPR.dart, -4.5, -1.5); bx.restore();
+      }
+    }
+    for (const ic of L.icis) {
+      const st = P.es[ic.e]; if (st === 3) continue;
+      const sh = st === 1 && !red ? Math.round(Math.sin(animT * 70)) : 0;
+      bx.drawImage(SPR.ice, Math.round(ic.x - 3 + sh), Math.round(ic.y + P.es[ic.e + 2]));
+    }
+    drawNim(t);
+    for (const q of parts) { bx.globalAlpha = 1 - q.age / q.life; bx.fillStyle = q.c; bx.fillRect(Math.round(q.x), Math.round(q.y), 2, 2); }
+    bx.globalAlpha = 1;
+    bx.restore();
+    // a sea of clouds under the run stages
+    if (L.run) {
+      const yy = L.H * TS - 22 - oy;
+      if (yy < bh) {
+        const c = A.cloud[2];
+        bx.fillStyle = Bm.cl[0]; bx.fillRect(0, yy + 12, bw, bh - yy);
+        for (let x = -((ox + (red ? 0 : animT * 6)) % 40) - 48; x < bw; x += 40) bx.drawImage(c, Math.round(x), yy);
+      }
+    }
+    cx.imageSmoothingEnabled = false;
+    cx.drawImage(buf, 0, 0, bw * SC, bh * SC);
+    hud();
+  }
+  function drawNim(t) {
+    const s = P, dead = s.dead, x = Math.round(s.x + 5), y = Math.round(s.y + PH);
+    if (inv > 0 && !dead && Math.floor(inv * 12) % 2 === 0 && state === 'play') return;
+    let f;
+    if (dead) f = NIM.hurt; else if (winT > 0 || state === 'won') f = NIM.win;
+    else if (!s.gr) f = s.sl ? NIM.wall : s.vy < -30 ? NIM.jump : NIM.fall;
+    else if (Math.abs(s.vx) > 15) f = NIM.run[Math.floor(animT * 12) % 4];
+    else f = (animT % blinkT) < 0.14 ? NIM.blink : NIM.idle[Math.floor(animT * 2) % 2];
+    const face = s.sl ? s.sl : s.face;
+    // scarf
+    if (scarfP && !dead) {
+      for (let i = 1; i < scarfP.length; i++) {
+        const a = scarfP[i - 1], c = scarfP[i];
+        for (let k = 0; k < 3; k++) { const x = Math.round(a.x + (c.x - a.x) * k / 3), y = Math.round(a.y + (c.y - a.y) * k / 3); bx.fillStyle = '#0c837e'; bx.fillRect(x - 1, y, 2, 2); bx.fillStyle = '#17c3b1'; bx.fillRect(x - 1, y - 1, 2, 2); }
+      }
+      const e = scarfP[scarfP.length - 1]; bx.fillStyle = '#7ff0dd'; bx.fillRect(Math.round(e.x) - 1, Math.round(e.y) - 1, 2, 1);
+    }
+    const q = Math.max(0, land) * (G.reduced ? 0.5 : 1), sxk = 1 + 0.18 * q, syk = 1 - 0.18 * q;
+    bx.save(); bx.translate(x, y - (winT > 0 ? (1.4 - winT) * 60 : 0)); if (face < 0) bx.scale(-1, 1); bx.scale(sxk, syk);
+    if (dead) bx.rotate(0.3);
+    bx.drawImage(f, -11, -22);
+    bx.restore();
+  }
+  function hud() {
+    const fs = Math.round(clamp(ch / 22, 13, 20) * dpr), pad = Math.round(10 * dpr);
+    cx.font = '700 ' + fs + 'px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif'; cx.textBaseline = 'top';
+    const txt = (s, x, y, al) => { cx.textAlign = al || 'left'; cx.lineWidth = Math.max(2, fs / 5); cx.strokeStyle = 'rgba(14,18,34,.85)'; cx.strokeText(s, x, y); cx.fillStyle = '#ffffff'; cx.fillText(s, x, y); };
+    if (state === 'menu' || state === 'loading') return;
+    const hs = Math.max(2, Math.round(fs / 9));
+    for (let i = 0; i < M.hearts; i++) cx.drawImage(SPR.heart[i < hearts ? 1 : 0], pad + i * 12 * hs, pad, 11 * hs, 10 * hs);
+    const got = gemsGot ? gemsGot.reduce((a, b) => a + b, 0) : 0;
+    const A = makeArt(L.biome), gx = pad + M.hearts * 12 * hs + 8 * dpr;
+    cx.drawImage(A.gem[0], gx, pad + hs, 9 * hs * 0.9, 9 * hs * 0.9); txt(got + '/' + L.gems.length, gx + 10 * hs, pad + hs * 0.5);
+    if (L.run) {
+      const p = clamp((P.x - L.sx) / (L.goal.x - L.sx), 0, 1), w = Math.round(Math.min(cv.width * 0.28, 160 * dpr)), x = cv.width - pad - w, y = pad + fs * 0.3;
+      cx.fillStyle = 'rgba(14,18,34,.55)'; cx.fillRect(x - 2 * dpr, y - 2 * dpr, w + 4 * dpr, 10 * dpr);
+      cx.fillStyle = '#7ff0dd'; cx.fillRect(x, y, Math.round(w * p), 6 * dpr);
+      cx.fillStyle = '#ffd23f'; cx.fillRect(x + w - 3 * dpr, y - 3 * dpr, 4 * dpr, 12 * dpr);
+      txt(Math.round(p * 100) + '%', x - 8 * dpr, y - fs * 0.3, 'right');
+    } else {
+      const h = Math.max(0, Math.floor((L.startFeet - P.y - PH) / TS)), goal = Math.round((L.startFeet - L.goalFeet) / TS);
+      txt(h + ' m', cv.width - pad, pad, 'right');
+      cx.font = '600 ' + Math.round(fs * 0.72) + 'px system-ui,sans-serif'; txt('goal ' + goal + ' m', cv.width - pad, pad + fs * 1.15, 'right');
+    }
+    cx.font = '700 ' + fs + 'px system-ui,sans-serif';
+    if (introT > 0) { cx.globalAlpha = Math.min(1, introT); txt('Level ' + levelN + ' · ' + (L.run ? 'Run' : 'Climb') + ' · ' + M.name, cv.width / 2, cv.height * 0.2, 'center'); cx.globalAlpha = 1; }
+    else if (toastT > 0 && toast) { cx.globalAlpha = Math.min(1, toastT * 2); txt(toast, cv.width / 2, cv.height * 0.2, 'center'); cx.globalAlpha = 1; }
+  }
+
+  // ================= Loop =================
+  let acc = 0, lastTs = 0, lastHud = 0;
+  function frame(ts) {
+    requestAnimationFrame(frame);
+    const dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.1) : 0; lastTs = ts;
+    pollPad();
+    if (!manual) { runJob(state === 'loading' || state === 'menu' || state === 'won' ? 28 : 3); if (state === 'loading' && job) G.$('#loadBar').value = job.prog; }
+    if (state === 'play' && !manual && !G.paused()) {
+      acc += dt; let n = 0;
+      while (acc >= DT && n < 24 && state === 'play') { acc -= DT; stepGame(bits()); n++; }
+      if (n >= 24) acc = 0;
+    }
+    anim(dt); draw();
+    if (P && ts - lastHud > 90 && (state === 'play')) { lastHud = ts; sTime.textContent = fmt(P.f * DT); }
+  }
+
+  if (DEBUG) {
+    window.__up = {
+      DT, PHY, MODES, TS, PW, PH,
+      start(mode, level, opt) { manual = !(opt && opt.manual === false); startLevel(mode, level, opt && opt.seed); return state; },
+      step(sec) { const n = Math.round(sec / DT); for (let i = 0; i < n && state === 'play'; i++) stepGame(bits()); return state; },
+      Q, input: dbgIn, physStep, newP, cloneS, generate, verify, build, solve, setGoal, solveFrom: () => solveFrom(L, P),
+      // replay a list of packed moves (input | frames << 4) through the real game step
+      play(list, stop) { const d0 = deaths; for (let i = 0; i < list.length; i++) { const v = list[i]; for (let k = 0; k < (v >> 4); k++) { if (state !== 'play') return state; stepGame(v & 15); if (stop === 'death' && deaths > d0) return 'died'; } if (stop === 'lantern' && cpIdx >= 0) return 'lit:' + (i + 1); } return state; },
+      fresh(m, n) { cache.delete(lkey(m, n)); return generate(m, n); },
+      hash(lv) { let h = 0; const mix = v => { h = (Math.imul(h ^ (v | 0), 0x01000193) + 0x9E37) | 0; }; lv.tiles.forEach(mix); lv.sol.forEach(mix); for (const q of [...lv.saws, ...lv.movers, ...lv.darts, ...lv.winds]) { mix(q.x0 || q.x || q.tx); mix(q.per * 1000); mix(q.ph * 1e6); } return (h >>> 0).toString(16) + ':' + lv.segs.length + ':' + lv.sol.length; },
+      settle() { let n = 0; while (state === 'play' && (deadT > 0 || winT > 0) && n++ < 1000) stepGame(0); return state; },
+      hurtNow() { if (state === 'play') { P.hit = 1; hurt(); } },
+      draw() { anim(0.016); draw(); },
+      menu() { manual = false; toMenu(); menuShow(); },
+      get level() { return L; }, get player() { return P; }, get state() { return state; }, get levelN() { return levelN; }, get mode() { return modeKey; },
+      get hearts() { return hearts; }, get deaths() { return deaths; }, get cp() { return cpIdx; }, get lit() { return litL; }, get winTime() { return winTime; }
+    };
+  }
+  makeNim(); makeSprites();
+  { const lg = G.$('#logo'), c = lg.getContext('2d'); c.drawImage(NIM.idle[0], 0, -1); }
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => draw());
+  new ResizeObserver(resize).observe(view);
+  menuShow(); showPanel(pStart); resize();
+  requestAnimationFrame(frame);
+  G.ready();
+})();
+</script>
+</body>
+</html>
