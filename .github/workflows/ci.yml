@@ -49,6 +49,8 @@ jobs:
         run: npm run test:chess
       - name: Mesa Dash is fair in every mode (bot, 2 minutes per mode)
         run: npm run test:dash
+      - name: Hedge Rush mazes are valid for levels 1-300 and every mode is playable (generator check and bot)
+        run: npm run test:maze
       - name: Sandbox test (hostile build)
         run: npm run test:sandbox
       - uses: actions/upload-artifact@v4

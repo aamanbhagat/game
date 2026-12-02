@@ -8,6 +8,8 @@ games:
     reason: A full 3D runner through four worlds that keeps getting faster.
   - slug: trick-floor
     reason: A floor that cheats, and new levels that never run out.
+  - slug: hedge-rush
+    reason: A maze chase with a hedgehog, four crafty foxes and a new maze every level.
   - slug: snake
     reason: The classic, with swipe controls that actually work on a phone.
   - slug: whack-a-mole
