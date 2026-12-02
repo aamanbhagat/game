@@ -36,7 +36,10 @@
     "test:rootwork": "node tools/rootwork-test.cjs",
     "test:deep-salvage": "node tools/deep-salvage-bot.cjs",
     "test:orbital-salvagers": "node tools/orbital-salvagers-bot.cjs",
-    "test:rally-sprint": "node tools/rally-sprint-bot.cjs"
+    "test:rally-sprint": "node tools/rally-sprint-bot.cjs",
+    "test:skyline-transit": "node tools/skyline-transit-bot.cjs",
+    "test:wildfire-command": "node tools/wildfire-command-bot.cjs",
+    "test:shadow-protocol": "node tools/shadow-protocol-bot.cjs"
   },
   "engines": {
     "node": ">=22"

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en" data-slug="skyline-transit">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Skyline Transit</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--ink:#1f2a3a;--panel:rgba(255,255,255,.88);--line:rgba(31,42,58,.12);--mute:#5d6b80;--sky:#2f8fde;--mint:#36b37e;--sun:#f5a623;--coral:#e8505b}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#dcecf2}
+body{color:var(--ink);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+:focus{outline:none}
+:focus-visible{outline:3px solid #2f6fe0;outline-offset:2px}
+.btn{font:inherit;font-weight:750;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);cursor:pointer;padding:0 14px;min-height:44px;line-height:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 2px 6px rgba(31,42,58,.08);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.btn:hover{background:#fff}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.cta{min-width:210px;min-height:58px;font-size:1.4rem;font-weight:850;border:0;background:linear-gradient(135deg,#3aa0ff,#2f6fe0);color:#fff;border-radius:16px;box-shadow:0 10px 26px rgba(47,111,224,.35)}
+.cta:hover{background:linear-gradient(135deg,#55adff,#3a7af0)}
+.ib{width:44px;height:44px;padding:0}
+.ib .x{display:none}.ib[aria-pressed=true] .x{display:inline}.ib[aria-pressed=true] .w{display:none}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center}
+#title{justify-content:flex-start;padding-top:max(4vh,12px);background:linear-gradient(rgba(240,248,252,.75),rgba(240,248,252,0) 32%,rgba(240,248,252,0) 58%,rgba(240,248,252,.85))}
+#logo{margin:0;font-size:clamp(2.1rem,7vw,4.2rem);line-height:.95;font-weight:900;letter-spacing:-.03em;color:var(--ink)}
+#logo span{background:linear-gradient(90deg,#2f8fde,#36b37e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{margin:0;font-size:clamp(.9rem,2.4vw,1.1rem);font-weight:650;color:var(--mute)}
+#play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#play:active{transform:translate(-50%,calc(-50% + 1px))}
+#scen{position:absolute;left:50%;top:calc(50% + 46px);transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:min(940px,calc(100vw - 24px))}
+.sc{flex-direction:column;align-items:flex-start;text-align:left;padding:7px 11px;min-width:0;gap:2px;line-height:1.2}
+.sc b{font-size:.92rem}.sc small{font-weight:600;color:var(--mute);font-size:.72rem}
+.sc[aria-pressed=true] small{color:#d7e3f4}
+.sc .done{color:var(--mint)}
+#scenInfo{position:absolute;left:0;right:0;top:calc(50% + 112px);margin:0 auto;max-width:560px;padding:6px 16px;font-size:.88rem;font-weight:650;color:var(--ink);text-shadow:0 1px 0 rgba(255,255,255,.8),0 0 12px rgba(255,255,255,.9)}
+.bottom{position:absolute;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;padding:0 12px}
+.keys{margin:0;width:100%;font-weight:650;font-size:.82rem;color:var(--mute)}
+kbd{font:inherit;font-size:.8em;padding:1px 6px;background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px}
+/* game HUD */
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud>*{pointer-events:auto}
+#top{position:absolute;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));display:flex;gap:8px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+#top>*{pointer-events:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px rgba(31,42,58,.1);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#stats{display:flex;gap:14px;align-items:center;padding:6px 12px;min-height:48px;flex-wrap:wrap}
+.st{display:flex;flex-direction:column;line-height:1.1}
+.st span{font-size:.66rem;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.st b{font-size:1.02rem;font-variant-numeric:tabular-nums}
+.st b.bad{color:var(--coral)}.st b.good{color:#1f9a62}
+#rci{display:flex;gap:3px;align-items:flex-end;height:30px}
+#rci i{display:block;width:8px;border-radius:3px;background:#ccd5e0;position:relative}
+#rci i::after{content:attr(data-l);position:absolute;bottom:-13px;left:0;right:0;font:800 9px/1 system-ui;color:var(--mute);text-align:center;font-style:normal}
+#ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+#viewBtn{display:none}
+.grp{display:flex;gap:2px;padding:2px;border-radius:13px}
+.grp .btn{min-height:40px;min-width:40px;padding:0 8px;box-shadow:none;border:0;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+.grp .btn[aria-pressed=true]{background:var(--ink);color:#fff}
+#goal{position:absolute;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 58px);padding:8px 12px;width:240px;font-size:.82rem;text-align:left}
+#goal h3{margin:0 0 4px;font-size:.86rem}
+#goal ul{margin:0;padding:0;list-style:none}
+#goal li{display:flex;justify-content:space-between;gap:8px;font-weight:650}
+#goal li.ok,#menuGoal li.ok{color:#1f9a62}
+#menuGoal{margin:0 auto;padding:0;list-style:none;width:min(100%,320px);font-size:.86rem}
+#menuGoal li{display:flex;justify-content:space-between;gap:8px;font-weight:650}
+#tools{position:absolute;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));display:flex;gap:4px;padding:5px;max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none}
+#tools::-webkit-scrollbar{display:none}
+.tool{flex:none;flex-direction:column;gap:2px;width:62px;min-height:58px;padding:4px 2px;font-size:.66rem;font-weight:800;border-radius:11px;box-shadow:none;border-color:transparent;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+.tool svg{width:24px;height:24px}
+.tool[aria-pressed=true]{background:var(--ink);color:#fff}
+.tool.locked{opacity:.45}
+.tool .sw{display:inline-block;width:18px;height:18px;border-radius:5px}
+.sep{flex:none;width:1px;background:var(--line);margin:6px 2px}
+#info{position:absolute;left:max(8px,env(safe-area-inset-left));bottom:calc(max(8px,env(safe-area-inset-bottom)) + 76px);padding:8px 12px;max-width:min(360px,calc(100vw - 16px));font-size:.84rem;text-align:left}
+#info b{font-weight:800}
+#info .row{display:flex;gap:6px;margin-top:6px}
+#info .row .btn{min-height:36px;font-size:.82rem}
+#toast{position:absolute;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 66px);transform:translateX(-50%);pointer-events:none!important;padding:10px 16px;font-weight:750;text-align:center;max-width:min(460px,calc(100vw - 24px))}
+#toast small{display:block;font-weight:600;color:var(--mute)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px;width:min(94vw,440px);max-height:calc(100dvh - 20px);overflow:auto;display:flex;flex-direction:column;align-items:stretch;gap:10px;box-shadow:0 24px 60px rgba(31,42,58,.25)}
+.panel h2{margin:0;font-size:1.3rem;text-align:center}
+.dim{background:rgba(31,42,58,.28)}
+.slots{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;text-align:left;font-size:.85rem}
+.slots .btn{min-height:38px}
+.big{font-size:2.4rem;font-weight:900;text-align:center;line-height:1}
+.sub{margin:0;font-weight:650;color:var(--mute);text-align:center}
+dialog{border:1px solid var(--line);border-radius:18px;background:#fff;color:var(--ink);padding:18px 22px;width:min(500px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;text-align:left;-webkit-user-select:text;user-select:text;box-shadow:0 24px 60px rgba(31,42,58,.3)}
+dialog::backdrop{background:rgba(31,42,58,.35)}
+dialog h2{margin:0 0 8px;font-size:1.25rem}
+dialog ul{margin:.3em 0 .8em;padding-left:1.2em}
+dialog li{margin:.3em 0}
+dialog p{margin:.5em 0}
+dialog .end{text-align:right;margin:14px 0 0}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+@media (max-width:760px){#stats{gap:9px;padding:5px 9px}.st b{font-size:.9rem}.st.hide-s{display:none}#goal{top:auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 70px);right:8px;width:200px}#info{max-width:calc(100vw - 226px);bottom:calc(max(8px,env(safe-area-inset-bottom)) + 70px)}.tool{width:52px;min-height:52px;font-size:.6rem}.tool svg{width:20px;height:20px}.grp .btn{min-width:36px;min-height:38px;padding:0 6px;font-size:.8rem}#toast{top:calc(max(8px,env(safe-area-inset-top)) + 112px)}#scen{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;padding:2px}#scen::-webkit-scrollbar{display:none}.sc{flex:none}}
+@media (max-height:520px){#title{padding-top:6px;gap:2px}#logo{font-size:clamp(1.7rem,5vw,2.6rem)}.tag{display:none}.cta{min-height:48px;min-width:180px;font-size:1.2rem}#scen{top:calc(50% + 34px);gap:5px}.sc{min-width:0;padding:5px 9px}.sc small{display:none}#scenInfo{display:none}.keys{display:none}.bottom{bottom:max(8px,env(safe-area-inset-bottom));left:auto;right:8px;padding:0}.tool{width:50px;min-height:48px}#goal{display:none}#info{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 62px)}#toast{top:calc(max(8px,env(safe-area-inset-top)) + 96px);padding:6px 12px}}
+@media (max-width:560px){#ctl .grp:nth-child(2){display:none}#viewBtn{display:inline-flex}#viewBtn[aria-pressed=true]{background:var(--ink);color:#fff}#stats .st:nth-child(n+4){display:none}#rci{display:none}#goal{display:none}#info{max-width:calc(100vw - 16px)}#scenInfo{top:calc(50% + 110px)}}
+@media (max-width:560px) and (min-height:521px){#play{top:46%}#scen{top:calc(46% + 44px)}#scenInfo{top:calc(46% + 116px)}}
+</style>
+</head>
+<body>
+<canvas id="cv" tabindex="-1" role="img" aria-label="Skyline Transit: a miniature city of towers, roads and rail lines"></canvas>
+
+<div id="hud" hidden>
+  <div id="top">
+    <div class="card" id="stats">
+      <div class="st"><span id="cityName">Day 1</span><b id="sPop">0</b></div>
+      <div class="st"><span>Money</span><b id="sMoney">$0</b></div>
+      <div class="st"><span>Commute</span><b id="sCommute">–</b></div>
+      <div class="st hide-s"><span>Transit</span><b id="sTransit">0%</b></div>
+      <div class="st hide-s"><span>Jams</span><b id="sJam">0%</b></div>
+      <div id="rci" title="Demand for homes, shops and industry"><i id="dR" data-l="R" style="background:#7cc46a"></i><i id="dC" data-l="C" style="background:#5ba4e8"></i><i id="dI" data-l="I" style="background:#e8b84a"></i></div>
+    </div>
+    <div id="ctl">
+      <div class="card grp" role="group" aria-label="Speed">
+        <button class="btn" type="button" data-speed="0" aria-pressed="false" aria-label="Pause" title="Pause (Space)"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg></button>
+        <button class="btn" type="button" data-speed="1" aria-pressed="true" aria-label="Normal speed" title="Normal speed"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button>
+        <button class="btn" type="button" data-speed="3" aria-pressed="false" aria-label="Fast speed" title="Three times as fast"><svg viewBox="0 0 24 24" width="20" height="18" aria-hidden="true"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z" fill="currentColor"/></svg></button>
+      </div>
+      <div class="card grp" role="group" aria-label="Map view">
+        <button class="btn" type="button" data-ov="traffic" aria-pressed="false" title="Traffic (1)">Traffic</button>
+        <button class="btn" type="button" data-ov="transit" aria-pressed="false" title="Transit coverage (2)">Transit</button>
+        <button class="btn" type="button" data-ov="value" aria-pressed="false" title="Land value (3)">Value</button>
+      </div>
+      <div class="card grp">
+        <button class="btn ib" type="button" id="viewBtn" aria-label="Map view: normal" title="Map view"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button>
+        <button class="btn ib" type="button" id="undoBtn" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -3)"/></svg></button>
+        <button class="btn ib" type="button" id="rotBtn" aria-label="Rotate view" title="Rotate (Q / E)"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M19 8a8 8 0 1 0 1 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 3v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="btn ib" type="button" data-mute aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <button class="btn ib" type="button" id="menuBtn" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <div class="card" id="goal" hidden><h3 id="goalName"></h3><ul id="goalList"></ul></div>
+  <div class="card" id="info" aria-live="polite"></div>
+  <div class="card" id="toast" hidden role="status"></div>
+  <div class="card" id="tools" role="toolbar" aria-label="Build tools"></div>
+</div>
+
+<div class="screen" id="title">
+  <h1 id="logo">Skyline <span>Transit</span></h1>
+  <p class="tag">Zone it, connect it, keep it moving. A miniature city that grows when commutes are short.</p>
+  <button class="btn cta" id="play" type="button">Play</button>
+  <div id="scen" role="group" aria-label="Choose a city"></div>
+  <p id="scenInfo"></p>
+  <div class="bottom">
+    <button class="btn" type="button" id="loadBtn">Load a city</button>
+    <button class="btn ib" type="button" id="helpBtn" aria-label="How to play" aria-haspopup="dialog">?</button>
+    <button class="btn ib" type="button" data-mute aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <p class="keys" id="keys">Drag to build · right-drag to pan · wheel to zoom · <kbd>Q</kbd> <kbd>E</kbd> rotate · <kbd>Space</kbd> pause</p>
+  </div>
+</div>
+
+<div class="screen dim" id="menu" hidden role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+  <div class="panel">
+    <h2 id="menuTitle">City menu</h2>
+    <p class="sub" id="menuInfo"></p>
+    <ul id="menuGoal" aria-label="Goal" hidden></ul>
+    <div class="slots" id="slots"></div>
+    <div class="row" style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><button class="btn" type="button" id="loanBtn">Borrow $25,000</button><button class="btn" type="button" id="repayBtn">Repay $25,000</button></div>
+    <div class="row" style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><button class="btn" type="button" id="menuHelp">How to play</button><button class="btn" type="button" id="toTitle">Quit to title</button></div>
+    <button class="btn cta" type="button" id="menuClose">Back to the city</button>
+  </div>
+</div>
+<div class="screen dim" id="loadScr" hidden role="dialog" aria-modal="true" aria-labelledby="loadTitle">
+  <div class="panel"><h2 id="loadTitle">Load a city</h2><div class="slots" id="loadSlots"></div><button class="btn cta" type="button" id="loadClose">Back</button></div>
+</div>
+<div class="screen dim" id="end" hidden>
+  <div class="panel"><h2 id="endTitle">Goal reached!</h2><div class="big" id="endBig"></div><p class="sub" id="endText"></p><button class="btn cta" type="button" id="endGo">Keep building</button><button class="btn" type="button" id="endTitleBtn">Back to the title</button></div>
+</div>
+<div class="screen" id="nogl" hidden><div class="panel"><h2>3D graphics are off</h2><p class="sub">Skyline Transit needs WebGL, which this browser or device has switched off.</p></div></div>
+
+<dialog id="help" aria-labelledby="helpTitle">
+<h2 id="helpTitle" tabindex="-1">How to play Skyline Transit</h2>
+<p>Build a city on a little island of tiles. People move in when there are jobs, homes and short commutes; the city grows and new tools unlock.</p>
+<ul>
+<li><b>Roads:</b> drag to lay a road. Homes, shops and industry only grow next to roads. Junctions get traffic lights.</li>
+<li><b>Zones:</b> drag a rectangle of <b>homes</b>, <b>shops and offices</b> or <b>industry</b>. Watch the R, C and I demand bars to see what the city wants.</li>
+<li><b>Parks and civic halls</b> raise land value, which lets buildings grow taller. Industry lowers it nearby.</li>
+<li><b>Transit:</b> pick bus, rail, metro or monorail, then click to place stops in order; press <kbd>Enter</kbd> or Finish to open the line. Buses run on your roads, rail runs on the ground, metro underground, and monorail on pillars above everything.</li>
+<li><b>Commutes:</b> everyone drives or rides to work, whichever is quicker. Busy roads slow down and turn red. A good line takes cars off the road, so the roads clear and the city grows.</li>
+<li><b>Money:</b> taxes and fares come in, upkeep goes out. You can borrow from the menu.</li>
+<li><b>Keys:</b> <kbd>R</kbd> road, <kbd>Z</kbd> homes, <kbd>C</kbd> shops, <kbd>I</kbd> industry, <kbd>K</kbd> park, <kbd>V</kbd> civic, <kbd>B</kbd> bus, <kbd>T</kbd> rail, <kbd>M</kbd> metro, <kbd>O</kbd> monorail, <kbd>X</kbd> bulldoze, <kbd>Esc</kbd> back to looking; <kbd>1</kbd>–<kbd>3</kbd> map views; <kbd>Space</kbd> pause; <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo; arrows or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> pan; <kbd>Q</kbd>/<kbd>E</kbd> rotate; <kbd>+</kbd>/<kbd>−</kbd> zoom.</li>
+<li><b>Touch:</b> tap a tool, then drag to build. Two fingers pan, pinch to zoom and twist to rotate.</li>
+</ul>
+<p>Your city saves itself every month, and you can keep three more saves from the menu. Everything is made in code.</p>
+<p class="end"><button class="btn cta" id="helpClose" type="button">Got it</button></p>
+</dialog>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<script src="game.js"></script>
+</body>
+</html>

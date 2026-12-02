@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en" data-slug="wildfire-command">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wildfire Command</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--ink:#14161f;--glass:rgba(18,20,30,.78);--glass2:rgba(28,31,44,.9);--line:rgba(255,255,255,.13);--cream:#f6efe2;--muted:#b9b3a8;--fire:#ff7a2a;--fire2:#e2531a;--gold:#ffd23f;--ok:#7cfc4a;--bad:#ff5a4a;--sky:#7fb2ff}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#26301f}
+body{color:var(--cream);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 58%,rgba(8,8,14,.42) 100%)}
+:focus{outline:none}
+:focus-visible{outline:3px solid #8AB4FF;outline-offset:2px}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{border:1px solid var(--line);border-radius:10px;background:var(--glass2);min-height:44px;padding:0 14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1}
+.btn:hover{background:#353a50}
+.btn:disabled{opacity:.42;cursor:default}
+.btn[aria-pressed=true]{background:var(--fire);border-color:#ffb27a;color:#1b0e05}
+.ib{width:44px;height:44px;padding:0;border-radius:12px;font-size:1.15rem}
+.ib svg{width:22px;height:22px}
+.ib .x{display:none}.ib[aria-pressed=true] .x{display:inline}.ib[aria-pressed=true] .w{display:none}
+.cta{min-width:200px;min-height:58px;padding:0 30px;border:0;border-radius:16px;background:linear-gradient(180deg,#ffb04a,var(--fire) 55%,var(--fire2));color:#2a1003;font-weight:900;font-size:1.4rem;letter-spacing:.01em;box-shadow:0 5px 0 #8a2d08,0 14px 30px rgba(0,0,0,.4)}
+.cta:hover{filter:brightness(1.06)}
+.cta:active{transform:translateY(3px);box-shadow:0 2px 0 #8a2d08}
+kbd{font:inherit;font-size:.82em;padding:1px 5px;border:1px solid rgba(255,255,255,.3);border-bottom-width:2px;border-radius:5px;background:rgba(255,255,255,.08)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:14px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+/* ---- HUD ---- */
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud>*{pointer-events:auto}
+#tl{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;align-items:flex-start;max-width:min(330px,48vw)}
+.mchip{padding:7px 12px 8px;display:flex;flex-direction:column;gap:1px}
+.mchip small{font-size:.66rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--fire)}
+.mchip b{font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.clockrow{display:flex;gap:10px;font-variant-numeric:tabular-nums;font-weight:700;font-size:.9rem;color:var(--muted)}
+.clockrow b{color:var(--cream)}
+#money b{color:var(--gold)}
+.speed{display:flex;padding:3px;gap:3px}
+.speed button{min-width:42px;min-height:38px;border:0;border-radius:9px;background:transparent;font-weight:800;font-size:.9rem;display:grid;place-items:center}
+.speed button[aria-pressed=true]{background:var(--fire);color:#1b0e05}
+.speed button svg{width:16px;height:16px}
+#goals{padding:8px 10px;display:flex;flex-direction:column;gap:4px;font-size:.84rem;min-width:180px}
+#goals .gh{display:flex;justify-content:space-between;align-items:center;font-size:.66rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:none;border:0;padding:0;min-height:22px;text-align:left;width:100%}
+#goals ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+#goals li{display:flex;gap:7px;align-items:flex-start}
+#goals li i{flex:none;width:15px;height:15px;margin-top:1px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center;font-style:normal;font-size:.62rem;font-weight:900}
+#goals li.ok i{border-color:var(--ok);background:var(--ok);color:var(--ink)}
+#goals li.fail i{border-color:var(--bad);background:var(--bad);color:var(--ink)}
+#goals li.bonus{color:var(--muted)}
+#goals li.bonus i{border-style:dashed}
+#goals .tally{display:flex;gap:12px;margin-top:3px;padding-top:5px;border-top:1px solid var(--line);font-weight:700;font-variant-numeric:tabular-nums}
+#goals .tally span{display:flex;align-items:center;gap:4px}
+#goals .tally svg{width:14px;height:14px}
+#goals.closed ul,#goals.closed .tally{display:none}
+#tr{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.btns{display:flex;gap:6px}
+.btns .ib{background:var(--glass);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#wx{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 6px}
+#dial{width:62px;height:62px;flex:none}
+#dial .arrow{transition:transform .5s;transform-origin:32px 32px}
+.wxt{display:flex;flex-direction:column;font-size:.8rem;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+.wxt b{font-size:1.15rem;color:var(--cream)}
+.wxt .rain{color:var(--sky)}
+#mini{width:132px;height:132px;border-radius:12px;border:1px solid var(--line);image-rendering:pixelated;cursor:pointer;background:#222;display:block}
+#log{position:absolute;left:0;right:0;margin:0 auto;top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;gap:5px;width:min(440px,max(240px,calc(100vw - 500px)));pointer-events:none}
+#log div{background:var(--glass);border:1px solid var(--line);border-left:4px solid var(--sky);border-radius:10px;padding:5px 10px;font-size:.82rem;font-weight:600;max-width:100%;transition:opacity .6s;pointer-events:auto;cursor:pointer;text-align:left}
+#log div.warn{border-left-color:var(--gold)}
+#log div.alert{border-left-color:var(--bad)}
+#log div.good{border-left-color:var(--ok)}
+#log div.fade{opacity:0}
+#tip{position:absolute;left:50%;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 150px);transform:translateX(-50%);padding:8px 14px;font-weight:700;font-size:.9rem;pointer-events:none;text-align:center;max-width:calc(100vw - 24px)}
+#paused{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-size:1.6rem;font-weight:900;letter-spacing:.2em;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.8);pointer-events:none;opacity:.85}
+#bottom{position:absolute;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;padding:0 max(8px,env(safe-area-inset-left))}
+#bottom>*{pointer-events:auto}
+#orders{display:flex;align-items:center;gap:6px;padding:5px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 16px)}
+#selInfo{display:flex;flex-direction:column;padding:0 8px;min-width:120px;max-width:220px}
+#selInfo b{font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#selInfo span{font-size:.75rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ob{min-height:44px;min-width:44px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:#2c3043;font-weight:800;font-size:.86rem;display:inline-flex;align-items:center;gap:6px}
+.ob kbd{font-size:.7rem;opacity:.75}
+body.touch .ob kbd{display:none}
+body.touch .ob{padding:0 12px}
+.ob:hover{background:#3a3f57}
+.ob[aria-pressed=true]{background:var(--gold);color:var(--ink);border-color:#fff3b0}
+#tray{display:flex;gap:6px;padding:5px;max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none}
+.card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:11px;background:#262a3b;overflow:hidden;flex:none;width:84px}
+.card .pick{border:0;background:transparent;min-height:46px;display:flex;align-items:center;gap:4px;padding:3px 6px;position:relative}
+.card .pick svg{width:32px;height:32px;flex:none}
+.card .pick span{display:flex;flex-direction:column;align-items:flex-start;line-height:1.05;min-width:0}
+.card .pick b{font-size:1.05rem;font-variant-numeric:tabular-nums}
+.card .pick small{font-size:.66rem;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:clip;max-width:46px}
+.card .pick:hover{background:#30354a}
+.card.sel{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.card .add{border:0;border-top:1px solid var(--line);background:#1d2030;min-height:30px;font-size:.78rem;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
+.card .add:hover:not(:disabled){background:#3a3420}
+.card .add:disabled{color:var(--muted);opacity:.6;cursor:default}
+.card .cd{position:absolute;left:0;bottom:0;height:3px;background:var(--fire);transition:width .3s}
+.card.armed{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
+#boxsel{position:fixed;border:1.5px solid var(--ok);background:rgba(124,252,74,.12);pointer-events:none;border-radius:3px}
+/* ---- screens ---- */
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center}
+.dim{background:rgba(8,9,16,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#title{justify-content:flex-start;padding-top:max(6vh,16px);background:linear-gradient(rgba(10,8,14,.55),transparent 38%,transparent 64%,rgba(10,8,14,.6))}
+.logo{margin:0;line-height:.9;font-weight:900;letter-spacing:-.02em;filter:drop-shadow(0 4px 0 rgba(60,14,0,.6)) drop-shadow(0 12px 26px rgba(0,0,0,.5))}
+.logo .l1{display:block;font-size:clamp(2.6rem,10vw,5.4rem);background:linear-gradient(180deg,#fff1b8 8%,#ffb347 45%,#ff6a1f 75%,#d9400f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo .l2{display:block;font-size:clamp(1.1rem,4.2vw,2.2rem);letter-spacing:.42em;margin-left:.42em;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+.tag{margin:6px 0 0;font-weight:700;font-size:clamp(.95rem,2.8vw,1.15rem);text-shadow:0 2px 10px rgba(0,0,0,.7);max-width:560px}
+#play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#play:active{transform:translate(-50%,calc(-50% + 3px))}
+#titleSub{position:absolute;left:0;right:0;top:calc(50% + 44px);margin:0;font-weight:700;text-shadow:0 2px 8px rgba(0,0,0,.8);font-size:.92rem;padding:0 16px}
+.trow{position:absolute;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:0 12px}
+.keys{width:100%;margin:0 0 4px;font-size:.85rem;font-weight:600;text-shadow:0 2px 6px rgba(0,0,0,.8);opacity:.92}
+.panel{background:rgba(22,24,36,.96);border:1px solid var(--line);border-radius:18px;padding:18px 20px;width:min(94vw,560px);max-height:calc(100dvh - 24px);overflow:auto;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.5);text-align:left}
+.panel h2{margin:0;font-size:1.45rem;line-height:1.1}
+.panel .eyebrow{margin:0;font-size:.7rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--fire)}
+.panel p{margin:0}
+.panel .muted{color:var(--muted)}
+.prow{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:4px}
+.prow .cta{min-width:150px;min-height:50px;font-size:1.15rem}
+.blist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.blist li{display:flex;gap:8px;align-items:flex-start}
+.blist li::before{content:"";flex:none;width:9px;height:9px;margin-top:5px;border-radius:50%;background:var(--fire)}
+.blist li.b::before{background:transparent;border:2px dashed var(--gold);width:10px;height:10px}
+#overGoals li::before{width:12px;height:12px;margin-top:3px;border:0}
+#overGoals li.ok::before{background:var(--ok)}
+#overGoals li.fail::before{background:var(--bad)}
+#overGoals li.fail{color:var(--muted)}
+.units{display:flex;flex-wrap:wrap;gap:6px}
+.units span{display:inline-flex;align-items:center;gap:3px;background:#2a2e40;border-radius:8px;padding:2px 8px 2px 3px;font-size:.82rem;font-weight:700}
+.units svg{width:24px;height:24px}
+.units span.res{background:#3a3420;color:var(--gold)}
+.tipbox{background:#2b2618;border:1px solid #5a4a22;border-radius:10px;padding:8px 10px;font-size:.88rem}
+.sec{font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.stars{display:flex;gap:6px;justify-content:center}
+.stars svg{width:44px;height:44px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stats div{background:#262a3b;border-radius:10px;padding:6px 8px}
+.stats span{display:block;font-size:.66rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.stats b{font-size:1.05rem;font-variant-numeric:tabular-nums}
+#mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mcard{border:1px solid var(--line);border-radius:12px;background:#262a3b;padding:8px 10px;min-height:64px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
+.mcard:hover:not(:disabled){background:#30354a}
+.mcard small{font-size:.66rem;font-weight:800;color:var(--fire);letter-spacing:.08em}
+.mcard b{font-size:.95rem}
+.mcard .st{font-size:.85rem;letter-spacing:.1em;color:var(--gold)}
+.mcard:disabled{opacity:.45}
+.mcard.season{background:linear-gradient(135deg,#3a2418,#262a3b);border-color:#6a3a1a;grid-column:1/-1}
+dialog{border:1px solid var(--line);border-radius:18px;background:#181a26;color:var(--cream);padding:18px 22px;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;text-align:left;-webkit-user-select:text;user-select:text}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{margin:0 0 8px;font-size:1.25rem}
+dialog h3{margin:12px 0 4px;font-size:1rem;color:var(--fire)}
+dialog ul{margin:.3em 0 .6em;padding-left:1.2em}
+dialog li{margin:.25em 0}
+dialog p{margin:.45em 0}
+dialog .end{text-align:right;margin:14px 0 0}
+dialog .cta{min-width:0;min-height:46px;font-size:1.05rem}
+@media (max-height:520px){
+  #tl{gap:5px}.mchip{padding:4px 10px 5px}.mchip b{font-size:.9rem}.speed button{min-height:34px;min-width:38px}
+  #goals{padding:6px 8px;font-size:.78rem;min-width:150px}
+  #mini{width:88px;height:88px}#dial{width:46px;height:46px}#wx{padding:4px 10px 4px 4px;gap:7px}.wxt b{font-size:1rem}
+  .card{width:76px}.card .pick{min-height:40px;padding:3px 4px}.card .pick svg{width:26px;height:26px}.card .pick small{font-size:.6rem;max-width:42px}.card .add{min-height:26px;font-size:.72rem}
+  #tip{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 128px)}
+  #log div:nth-child(n+3){display:none}#log div{font-size:.76rem;padding:4px 9px}
+  #orders{padding:3px;gap:4px}.ob{min-height:40px;font-size:.8rem}#selInfo{min-width:96px}
+  .logo .l1{font-size:clamp(2rem,12vh,3.6rem)}.logo .l2{font-size:clamp(.9rem,5vh,1.4rem)}#title{padding-top:10px}.tag{font-size:.9rem;margin-top:2px}.keys{display:none}
+  #titleSub{top:calc(50% + 38px)}.cta{min-height:50px}
+  .panel{padding:12px 14px;gap:7px}.panel h2{font-size:1.2rem}
+}
+@media (max-width:760px){#log{top:auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 150px);width:min(440px,calc(100vw - 24px))}}
+@media (max-width:620px){
+  #tl{max-width:56vw}#log{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 170px)}
+  #tray{flex-wrap:wrap;justify-content:center}.card{width:calc((100vw - 52px)/4);max-width:92px}
+  #wDir{display:none}#wx{gap:6px;padding:4px 8px 4px 4px}#dial{width:44px;height:44px}.mchip b{font-size:.92rem}
+  #log div:nth-child(n+3){display:none}
+  #mini{width:96px;height:96px}
+  #tip{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 210px)}
+  .stats{grid-template-columns:repeat(2,1fr)}
+}
+@media (prefers-reduced-motion:reduce){#dial .arrow,#log div{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="cv" tabindex="-1" role="img" aria-label="Wildfire Command: a 3D landscape where a wildfire is spreading"></canvas>
+<div class="vig"></div>
+
+<div id="hud" hidden>
+  <div id="tl">
+    <div class="mchip glass"><small id="mRegion">Mission</small><b id="mName">First Call</b>
+      <div class="clockrow"><span>Time <b id="mClock">0:00</b></span><span id="money">Budget <b id="mMoney">$0</b></span></div></div>
+    <div class="speed glass" role="group" aria-label="Game speed">
+      <button type="button" data-speed="0" aria-pressed="false" aria-label="Pause the fire (orders still work)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg></button>
+      <button type="button" data-speed="1" aria-pressed="true" aria-label="Normal speed">1×</button>
+      <button type="button" data-speed="2" aria-pressed="false" aria-label="Double speed">2×</button>
+      <button type="button" data-speed="4" aria-pressed="false" aria-label="Four times speed">4×</button>
+    </div>
+    <div id="goals" class="glass"><button type="button" class="gh" id="goalsToggle" aria-expanded="true">Objectives <span id="goalsCount"></span></button><ul id="goalList"></ul><div class="tally"><span title="Homes standing" id="tHomes"></span><span title="Residents still at home" id="tRes"></span><span title="Cells burning" id="tFire"></span></div></div>
+  </div>
+  <div id="tr">
+    <div class="btns">
+      <button class="btn ib" type="button" id="helpBtn2" aria-label="How to play" aria-haspopup="dialog">?</button>
+      <button class="btn ib" type="button" data-mute aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <button class="btn ib" type="button" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    </div>
+    <div id="wx" class="glass" role="img" aria-label="Wind">
+      <svg id="dial" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="rgba(0,0,0,.35)" stroke="rgba(255,255,255,.25)" stroke-width="2"/><g fill="#b9b3a8" font-size="9" font-weight="800" text-anchor="middle" font-family="system-ui,sans-serif"><text x="32" y="12">N</text><text x="56" y="35">E</text><text x="32" y="59">S</text><text x="8" y="35">W</text></g><g class="arrow" id="dialArrow"><path d="M32 12 L40 30 L34 28 L34 50 L30 50 L30 28 L24 30 Z" fill="#ffd23f" stroke="#14161f" stroke-width="1.5" stroke-linejoin="round"/></g></svg>
+      <div class="wxt"><span>Wind <b id="wSpd">0</b> m/s</span><span id="wDir">to the east</span><span id="wHum">Humidity 40%</span></div>
+    </div>
+    <canvas id="mini" aria-label="Map overview: click to look there"></canvas>
+  </div>
+  <div id="log" aria-hidden="true"></div>
+  <div id="tip" class="glass" hidden></div>
+  <div id="paused" hidden>PAUSED</div>
+  <div id="bottom">
+    <div id="orders" class="glass" hidden>
+      <div id="selInfo"><b id="selName"></b><span id="selState"></span></div>
+      <button class="ob" type="button" data-cmd="move" aria-pressed="false">Move <kbd>M</kbd></button>
+      <button class="ob" type="button" data-cmd="act" aria-pressed="false"><span id="actLabel">Spray</span> <kbd>F</kbd></button>
+      <button class="ob" type="button" data-cmd="line" aria-pressed="false">Cut line <kbd>L</kbd></button>
+      <button class="ob" type="button" data-cmd="refill">Refill <kbd>R</kbd></button>
+      <button class="ob" type="button" data-cmd="return">Recall <kbd>B</kbd></button>
+      <button class="ob" type="button" data-cmd="stop">Stop <kbd>H</kbd></button>
+    </div>
+    <div id="tray" class="glass" role="toolbar" aria-label="Units: select or dispatch"></div>
+  </div>
+</div>
+<div id="boxsel" hidden></div>
+
+<div class="screen" id="title">
+  <h1 class="logo" aria-label="Wildfire Command"><span class="l1">WILDFIRE</span><span class="l2">COMMAND</span></h1>
+  <p class="tag">Engines, crews, dozers and water bombers. One fire at a time.</p>
+  <button class="cta" id="play" type="button">Play</button>
+  <p id="titleSub"></p>
+  <div class="trow">
+    <p class="keys" id="keys">Click to select · right-click to order · <kbd>L</kbd> cut a firebreak · <kbd>Space</kbd> pause the fire</p>
+    <button class="btn" type="button" id="missionsBtn">Missions</button>
+    <button class="btn" type="button" id="seasonBtn">Fire Season</button>
+    <button class="btn ib" type="button" id="helpBtn" aria-label="How to play" aria-haspopup="dialog">?</button>
+    <button class="btn ib" type="button" data-mute aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </div>
+</div>
+
+<div class="screen dim" id="missions" hidden role="dialog" aria-modal="true" aria-labelledby="missionsTitle">
+  <div class="panel">
+    <p class="eyebrow">Campaign</p>
+    <h2 id="missionsTitle">Missions</h2>
+    <div id="mgrid"></div>
+    <div class="prow"><button class="btn" type="button" id="missionsClose">Back</button></div>
+  </div>
+</div>
+
+<div class="screen dim" id="brief" hidden role="dialog" aria-modal="true" aria-labelledby="briefTitle">
+  <div class="panel">
+    <p class="eyebrow" id="briefEye">Mission 1</p>
+    <h2 id="briefTitle">First Call</h2>
+    <p id="briefText"></p>
+    <div class="sec">Objectives</div>
+    <ul class="blist" id="briefGoals"></ul>
+    <div class="sec">Forecast</div>
+    <p class="muted" id="briefWx"></p>
+    <div class="sec">On scene and on call</div>
+    <div class="units" id="briefUnits"></div>
+    <p class="tipbox" id="briefTip"></p>
+    <div class="prow"><button class="btn" type="button" id="briefBack">Back</button><button class="cta" type="button" id="briefGo">Start</button></div>
+  </div>
+</div>
+
+<div class="screen dim" id="over" hidden role="dialog" aria-modal="true" aria-labelledby="overTitle">
+  <div class="panel">
+    <p class="eyebrow" id="overEye">After-action report</p>
+    <h2 id="overTitle">Fire out</h2>
+    <div class="stars" id="overStars"></div>
+    <p class="muted" id="overReason"></p>
+    <div class="stats" id="overStats"></div>
+    <ul class="blist" id="overGoals"></ul>
+    <div class="prow"><button class="btn" type="button" id="overMenu">Missions</button><button class="btn" type="button" id="overRetry">Retry</button><button class="cta" type="button" id="overNext">Next</button></div>
+  </div>
+</div>
+
+<div class="screen dim" id="menu" hidden role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+  <div class="panel" style="width:min(92vw,360px);text-align:center;align-items:stretch">
+    <h2 id="menuTitle">Paused</h2>
+    <p class="muted" id="menuSub">The fire is holding its breath.</p>
+    <button class="cta" type="button" id="resume">Resume</button>
+    <button class="btn" type="button" id="restart">Restart mission</button>
+    <button class="btn" type="button" id="quit">Quit to missions</button>
+  </div>
+</div>
+<div class="screen" id="nogl" hidden><div class="panel"><h2>3D graphics are off</h2><p class="muted">Wildfire Command needs WebGL, which this browser or device has switched off.</p></div></div>
+
+<dialog id="help" aria-labelledby="helpTitle">
+<h2 id="helpTitle" tabindex="-1">How to play Wildfire Command</h2>
+<p>You run the fire ground. Send engines, hand crews, bulldozers, helicopters, an air tanker, buses and police cars to stop each fire before it reaches the homes, and get people out of its way.</p>
+<h3>Giving orders</h3>
+<ul>
+<li><b>Select:</b> click a unit, drag a box round several, or tap a card in the tray to pick every unit of that kind. <kbd>Shift</kbd>-click adds to the selection. <kbd>Ctrl</kbd> or <kbd>Shift</kbd> + <kbd>1</kbd>–<kbd>9</kbd> saves a group; <kbd>1</kbd>–<kbd>9</kbd> picks it again.</li>
+<li><b>Order:</b> right-click (or tap, on a touch screen) where you want them. Each unit does the sensible thing there: engines spray flames, helicopters drop water, crews beat out small fires, buses and police collect people from a house, and anything else drives there.</li>
+<li><b>Order bar:</b> <kbd>M</kbd> move only, <kbd>F</kbd> spray or drop on a spot (even before the fire arrives, to soak it), <kbd>L</kbd> cut a firebreak (then drag a line), <kbd>R</kbd> refill water, <kbd>B</kbd> recall to the station, <kbd>H</kbd> stop.</li>
+<li><b>Dispatch:</b> the <b>+</b> on each card calls in another unit for its cost. The air tanker card arms a retardant drop: drag across the map where the red line should go.</li>
+<li><b>Camera:</b> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrows to pan, mouse wheel to zoom, right- or middle-drag to pan. On touch, drag with one finger to pan and pinch to zoom. Click the map overview to jump.</li>
+<li><b>Time:</b> <kbd>Space</kbd> pauses the fire (you can still give orders), <kbd>+</kbd> and <kbd>-</kbd> change the speed between 1×, 2× and 4×. <kbd>Esc</kbd> cancels, <kbd>P</kbd> opens the menu.</li>
+</ul>
+<h3>How fire behaves</h3>
+<ul>
+<li>Grass and crops burn fast but briefly. Brush burns longer. Forest burns slowly and hot, and in strong wind it can run through the treetops.</li>
+<li>Fire runs downwind and uphill. Watch the wind dial: the arrow points where the wind is blowing the fire, and forecasts on the radio warn you before it shifts.</li>
+<li>Strong wind throws embers ahead of the front and starts spot fires. Dry air makes everything worse; rain helps a lot.</li>
+<li>Roads, water, bare rock, burnt ground and firebreaks do not burn. A one-cell hand line stops grass and brush, but hot forest fire and strong wind can jump it. Dozer lines are two cells wide.</li>
+<li>Engines carry 100 units of water and refill at red hydrants, the station or any lake or river bank. Helicopters scoop from open water by themselves.</li>
+<li>Retardant from the air tanker slows the fire to a crawl for a few minutes. Back it up before it wears off.</li>
+<li>Flames hurt crews and vehicles caught in them; badly hurt units pull back to the station.</li>
+</ul>
+<h3>Missions</h3>
+<p>Each mission has objectives, and bonus goals for extra stars. A mission ends when the fire is out and everyone who had to leave is safe, or when an objective can no longer be met. Fire Season gives you a new seeded landscape every day of the season, harder as it goes on.</p>
+<p>Your stars, unlocked missions and Fire Season progress are saved on this device.</p>
+<p class="end"><button class="cta" id="helpClose" type="button">Got it</button></p>
+</dialog>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<script src="game.js"></script>
+</body>
+</html>

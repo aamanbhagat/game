@@ -255,24 +255,45 @@ import { onCLS, onINP, onLCP } from 'web-vitals';
   });
 
   // --------------------------------------------------------- Esc-hold exit
+  // A timer exits while Esc is still held. The key-up check uses the events'
+  // own timestamps, so a hold still counts when a busy game delays the timer.
   let escTimer = 0;
+  let escDown = -1; // timeStamp of the first Esc keydown, -1 when not held
+  let escSent = false; // exit already sent for this hold
   const escClear = () => {
     clearTimeout(escTimer);
     escTimer = 0;
+    escDown = -1;
+  };
+  const escExit = () => {
+    escClear();
+    escSent = true;
+    post('exit');
   };
   w.addEventListener(
     'keydown',
     (e) => {
-      if (e.key !== 'Escape' || escTimer) return;
-      escTimer = setTimeout(() => {
-        escTimer = 0;
-        post('exit');
-      }, 1000);
+      if (e.key !== 'Escape' || escSent || escDown >= 0) return;
+      escDown = e.timeStamp;
+      escTimer = setTimeout(escExit, 1000);
     },
     true,
   );
-  w.addEventListener('keyup', (e) => e.key === 'Escape' && escClear(), true);
-  w.addEventListener('blur', escClear);
+  w.addEventListener(
+    'keyup',
+    (e) => {
+      if (e.key !== 'Escape') return;
+      const held = !escSent && escDown >= 0 && e.timeStamp - escDown >= 1000;
+      escClear();
+      escSent = false;
+      if (held) post('exit');
+    },
+    true,
+  );
+  w.addEventListener('blur', () => {
+    escClear();
+    escSent = false;
+  });
 
   // ----------------------------------------------------------------- errors
   let errors = 0;

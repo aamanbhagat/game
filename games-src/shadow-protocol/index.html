@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en" data-slug="shadow-protocol">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shadow Protocol</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--ink:#0b0d14;--glass:rgba(12,15,26,.8);--glass2:rgba(22,26,42,.94);--line:rgba(255,255,255,.12);--text:#eef0f6;--muted:#a3a9bd;--teal:#2fd3c0;--gold:#ffd23f;--red:#ff4a3a;--blue:#4a8bff}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#0b0d14}
+body{color:var(--text);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 50%,rgba(0,0,0,.55) 100%)}
+#edge{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;box-shadow:inset 0 0 0 4px var(--c,#ff4a3a),inset 0 0 90px 10px var(--c,#ff4a3a)}
+:focus{outline:none}
+:focus-visible{outline:3px solid #8AB4FF;outline-offset:2px}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{border:1px solid var(--line);border-radius:10px;background:var(--glass2);min-height:44px;padding:0 14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1}
+.btn:hover{background:#2a3050}
+.btn:disabled{opacity:.42;cursor:default}
+.ib{width:44px;height:44px;padding:0;border-radius:12px;font-size:1.15rem}
+.ib svg{width:22px;height:22px}
+.ib .x{display:none}.ib[aria-pressed=true] .x{display:inline}.ib[aria-pressed=true] .w{display:none}
+.cta{min-width:200px;min-height:58px;padding:0 30px;border:0;border-radius:14px;background:linear-gradient(180deg,#5cf0dc,var(--teal) 55%,#1a9e8f);color:#04201c;font-weight:900;font-size:1.35rem;letter-spacing:.04em;box-shadow:0 5px 0 #0c5c53,0 14px 30px rgba(0,0,0,.5);text-transform:uppercase}
+.cta:hover{filter:brightness(1.06)}
+.cta:active{transform:translateY(3px);box-shadow:0 2px 0 #0c5c53}
+kbd{font:inherit;font-size:.8em;padding:1px 5px;border:1px solid rgba(255,255,255,.3);border-bottom-width:2px;border-radius:5px;background:rgba(255,255,255,.06)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:12px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+/* ---- HUD ---- */
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud>*{pointer-events:auto}
+#tl{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;max-width:min(320px,52vw)}
+.chip{padding:7px 12px 8px;display:flex;flex-direction:column;gap:2px}
+.chip small{font-size:.64rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--teal)}
+.chip b{font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:.84rem;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.row b{color:var(--text)}
+#status{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:rgba(47,211,192,.14);color:var(--teal);font-weight:800;font-size:.74rem;letter-spacing:.06em;text-transform:uppercase}
+#status.sus{background:rgba(255,210,63,.16);color:var(--gold)}
+#status.alarm{background:rgba(255,74,58,.22);color:#ff8a7a}
+#goals{padding:8px 10px;font-size:.82rem;display:flex;flex-direction:column;gap:3px}
+#goals .gh{font-size:.64rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:none;border:0;padding:0;text-align:left;min-height:20px;display:flex;justify-content:space-between}
+#goals ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+#goals li{display:flex;gap:7px;align-items:flex-start}
+#goals li i{flex:none;width:14px;height:14px;margin-top:1px;border-radius:4px;border:2px solid var(--muted);font-style:normal;font-size:.6rem;font-weight:900;display:grid;place-items:center}
+#goals li.ok i{border-color:var(--teal);background:var(--teal);color:var(--ink)}
+#goals li.bonus{color:var(--muted)}
+#goals li.bonus i{border-style:dashed}
+#goals.closed ul{display:none}
+#inv{display:flex;gap:6px;flex-wrap:wrap;padding:6px 8px}
+#inv span{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:.78rem;padding:3px 8px;border-radius:8px;background:rgba(255,255,255,.07)}
+#inv .key{width:18px;height:12px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.4)}
+#tr{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;gap:6px}
+#tr .ib{background:var(--glass);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#msgs{position:absolute;left:0;right:0;margin:0 auto;top:max(64px,calc(env(safe-area-inset-top) + 64px));width:min(440px,calc(100vw - 24px));display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+#msgs div{background:var(--glass);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:10px;padding:5px 10px;font-size:.84rem;font-weight:600;transition:opacity .5s}
+#msgs div.alert{border-left-color:var(--red)}
+#msgs div.warn{border-left-color:var(--gold)}
+#msgs div.fade{opacity:0}
+#prompt{position:absolute;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 8px);transform:translateX(-50%);padding:8px 14px;font-weight:800;font-size:.95rem;display:flex;gap:8px;align-items:center;pointer-events:none;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis}
+#prompt kbd{background:var(--teal);color:var(--ink);border-color:var(--teal)}
+#prompt.passive{color:var(--muted)}
+/* touch controls */
+#stick{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.18);touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(47,211,192,.4);border:2px solid rgba(255,255,255,.4)}
+#tbtns{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,70px);gap:10px}
+.tb{width:70px;height:70px;border-radius:50%;border:2px solid rgba(255,255,255,.2);background:rgba(12,15,26,.72);font-weight:800;font-size:.74rem;letter-spacing:.03em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-transform:uppercase;touch-action:none}
+.tb svg{width:24px;height:24px}
+.tb.on{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal) inset}
+.tb.hot{border-color:var(--gold);background:rgba(60,48,10,.8)}
+.tb:disabled{opacity:.35}
+body:not(.touch) #stick,body:not(.touch) #tbtns{display:none}
+body.touch #prompt{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 160px)}
+/* hacking */
+#hack{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,14,.35);pointer-events:auto}
+#hackPanel{width:min(92vw,420px);padding:14px;display:flex;flex-direction:column;gap:8px}
+#hackPanel h2{margin:0;font-size:1rem;letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
+#hackPanel p{margin:0;font-size:.82rem;color:var(--muted)}
+#hackBoard{position:relative;width:100%;aspect-ratio:4/3;border-radius:10px;background:radial-gradient(circle at 50% 50%,#10283a,#070c16);border:1px solid rgba(47,211,192,.3);overflow:hidden}
+#hackBoard svg{position:absolute;inset:0;width:100%;height:100%}
+.node{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;border:2px solid var(--teal);background:#0c1b28;color:var(--teal);font-weight:900;font-size:1.2rem;display:grid;place-items:center;touch-action:manipulation}
+.node.done{background:var(--teal);color:var(--ink)}
+.node.next{box-shadow:0 0 0 4px rgba(47,211,192,.25)}
+.node.miss{border-color:var(--red);color:var(--red)}
+/* screens */
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center}
+.dim{background:rgba(5,6,12,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#title{justify-content:flex-start;padding-top:max(7vh,16px);background:linear-gradient(rgba(5,6,12,.7),transparent 40%,transparent 62%,rgba(5,6,12,.75))}
+.logo{margin:0;line-height:.9;font-weight:900;text-transform:uppercase}
+.logo .l1{display:block;font-size:clamp(2.4rem,9vw,4.8rem);letter-spacing:.12em;color:#f3f5fb;text-shadow:0 0 22px rgba(47,211,192,.35),0 4px 0 #000}
+.logo .l2{display:block;margin-top:.25em;font-size:clamp(1rem,3.6vw,1.7rem);letter-spacing:.62em;margin-left:.62em;color:var(--teal);text-shadow:0 0 14px rgba(47,211,192,.6)}
+.tag{margin:8px 0 0;font-weight:600;color:#d7dbe8;text-shadow:0 2px 10px #000;font-size:clamp(.92rem,2.6vw,1.1rem);max-width:540px}
+#play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#play:active{transform:translate(-50%,calc(-50% + 3px))}
+#titleSub{position:absolute;left:0;right:0;top:calc(50% + 44px);margin:0;font-weight:700;font-size:.9rem;color:#d7dbe8;text-shadow:0 2px 8px #000;padding:0 16px}
+.trow{position:absolute;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:0 12px}
+.keys{width:100%;margin:0 0 4px;font-size:.85rem;font-weight:600;color:#d7dbe8;text-shadow:0 2px 6px #000}
+.panel{background:rgba(14,17,30,.97);border:1px solid var(--line);border-radius:16px;padding:18px 20px;width:min(94vw,560px);max-height:calc(100dvh - 24px);overflow:auto;display:flex;flex-direction:column;gap:10px;text-align:left;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.panel h2{margin:0;font-size:1.4rem}
+.eyebrow{margin:0;font-size:.68rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--teal)}
+.panel p{margin:0}
+.muted{color:var(--muted)}
+.prow{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:4px}
+.prow .cta{min-width:150px;min-height:50px;font-size:1.05rem}
+.blist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.blist li{display:flex;gap:8px}
+.blist li::before{content:"";flex:none;width:9px;height:9px;margin-top:5px;border-radius:2px;background:var(--teal)}
+.blist li.b::before{background:transparent;border:2px dashed var(--gold)}
+.blist li.ok::before{background:var(--teal)}
+.blist li.no::before{background:#555b6e}
+.blist li.no{color:var(--muted)}
+.tipbox{background:#10222a;border:1px solid #1e4a52;border-radius:10px;padding:8px 10px;font-size:.88rem}
+.sec{font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stats div{background:#1b2034;border-radius:10px;padding:6px 8px}
+.stats span{display:block;font-size:.64rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.stats b{font-size:1.05rem;font-variant-numeric:tabular-nums}
+.stars{display:flex;gap:6px;justify-content:center;align-items:center}
+.stars svg{width:40px;height:40px}
+.badges{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.badge{padding:4px 10px;border-radius:999px;font-weight:800;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;background:#1b2034;color:var(--muted)}
+.badge.on{background:var(--teal);color:var(--ink)}
+#mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px}
+.mcard{border:1px solid var(--line);border-radius:12px;background:#171c30;padding:8px 10px;min-height:66px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
+.mcard:hover:not(:disabled){background:#21284a}
+.mcard small{font-size:.62rem;font-weight:800;color:var(--teal);letter-spacing:.1em;text-transform:uppercase}
+.mcard b{font-size:.95rem}
+.mcard .st{font-size:.82rem;color:var(--gold);letter-spacing:.08em}
+.mcard .gh{font-size:.62rem;font-weight:900;letter-spacing:.1em;color:var(--teal)}
+.mcard:disabled{opacity:.45}
+.mcard.inf{grid-column:1/-1;background:linear-gradient(135deg,#102a2a,#171c30);border-color:#1e5a52}
+dialog{border:1px solid var(--line);border-radius:16px;background:#121626;color:var(--text);padding:18px 22px;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;text-align:left;-webkit-user-select:text;user-select:text}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog h2{margin:0 0 8px;font-size:1.25rem}
+dialog h3{margin:12px 0 4px;font-size:1rem;color:var(--teal)}
+dialog ul{margin:.3em 0 .6em;padding-left:1.2em}
+dialog li{margin:.25em 0}
+dialog p{margin:.45em 0}
+dialog .end{text-align:right;margin:14px 0 0}
+dialog .cta{min-width:0;min-height:46px;font-size:1rem}
+@media (max-height:520px){
+  #tl{gap:5px}.chip{padding:4px 10px 5px}.chip b{font-size:.9rem}#goals{padding:5px 8px;font-size:.76rem}
+  #stick{width:112px;height:112px}#knob{width:48px;height:48px;margin:-24px 0 0 -24px}.tb{width:60px;height:60px}#tbtns{grid-template-columns:repeat(2,60px);gap:8px}
+  body.touch #prompt{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 8px)}
+  .logo .l1{font-size:clamp(1.8rem,11vh,3.2rem)}.logo .l2{font-size:clamp(.8rem,4.5vh,1.2rem)}#title{padding-top:10px}.tag{font-size:.88rem;margin-top:4px}.keys{display:none}
+  #titleSub{top:calc(50% + 38px)}.cta{min-height:50px}
+  .panel{padding:12px 14px;gap:7px}.panel h2{font-size:1.15rem}
+  #msgs{top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 52px)}#msgs div:nth-child(n+3){display:none}
+  #hackPanel{width:min(70vw,420px);padding:10px}#hackBoard{aspect-ratio:2/1}
+}
+@media (max-width:620px){#tl{max-width:62vw}.stats{grid-template-columns:repeat(2,1fr)}#msgs{top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 210px)}#msgs div:nth-child(n+3){display:none}}
+@media (prefers-reduced-motion:reduce){#edge,#msgs div{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="cv" tabindex="-1" role="img" aria-label="Shadow Protocol: an agent sneaking through a guarded building, seen from above"></canvas>
+<div class="vig"></div>
+<div id="edge"></div>
+
+<div id="hud" hidden>
+  <div id="tl">
+    <div class="chip glass"><small id="mPlace">Halvorsen Museum</small><b id="mName">Service Entrance</b>
+      <div class="row"><span>Time <b id="mTime">0:00</b></span><span id="status">Unseen</span></div></div>
+    <div id="goals" class="glass"><button type="button" class="gh" id="goalsToggle" aria-expanded="true">Objectives <span id="goalsN"></span></button><ul id="goalList"></ul></div>
+    <div id="inv" class="glass" aria-label="What you carry"></div>
+  </div>
+  <div id="tr">
+    <button class="btn ib" type="button" id="helpBtn2" aria-label="How to play" aria-haspopup="dialog">?</button>
+    <button class="btn ib" type="button" data-mute aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <button class="btn ib" type="button" id="menuBtn" aria-label="Pause and menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg></button>
+  </div>
+  <div id="msgs" aria-hidden="true"></div>
+  <div id="prompt" class="glass" hidden><kbd id="promptKey">E</kbd><span id="promptText"></span></div>
+  <div id="stick" aria-hidden="true"><div id="knob"></div></div>
+  <div id="tbtns">
+    <button class="tb" type="button" id="tbRun" aria-pressed="false" aria-label="Run (toggle)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="4.5" r="2.2" fill="currentColor"/><path d="M10 9l3-2 3 3 3 1M13 7l-2 6 4 3v5M11 13l-4 3-3-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Run</button>
+    <button class="tb" type="button" id="tbThrow" aria-label="Throw a coin"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="9" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 20c3-6 6-9 10-10" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2 2.5"/></svg><span id="coinN">Throw</span></button>
+    <button class="tb" type="button" id="tbTake" aria-label="Take down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5-5 3 3 6-6M13 10l-8 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Takedown</button>
+    <button class="tb" type="button" id="tbAct" aria-label="Interact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V5a1.5 1.5 0 0 1 3 0v5m0-1a1.5 1.5 0 0 1 3 0v2m0-1a1.5 1.5 0 0 1 3 0v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-2-4a1.5 1.5 0 0 1 2.5-1.6L9 14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>Use</button>
+  </div>
+</div>
+<div id="hack" hidden role="dialog" aria-modal="true" aria-labelledby="hackTitle">
+  <div id="hackPanel" class="glass">
+    <h2 id="hackTitle">Link the nodes in order</h2>
+    <p id="hackSub">Tap 1, 2, 3... or press the number keys. A wrong node resets the chain. The guards keep moving.</p>
+    <div id="hackBoard"><svg id="hackLines" viewBox="0 0 100 75" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+    <div class="prow"><button class="btn" type="button" id="hackCancel">Stop hacking <kbd>E</kbd></button></div>
+  </div>
+</div>
+
+<div class="screen" id="title">
+  <h1 class="logo" aria-label="Shadow Protocol"><span class="l1">Shadow</span><span class="l2">Protocol</span></h1>
+  <p class="tag">Slip past the guards, beat the cameras, take what you came for. Nobody saw a thing.</p>
+  <button class="cta" id="play" type="button">Play</button>
+  <p id="titleSub"></p>
+  <div class="trow">
+    <p class="keys" id="keys"><kbd>WASD</kbd> move · <kbd>Shift</kbd> run on or off · <kbd>E</kbd> use · <kbd>Q</kbd> throw a coin · <kbd>Space</kbd> takedown</p>
+    <button class="btn" type="button" id="missionsBtn">Missions</button>
+    <button class="btn" type="button" id="infBtn">Infiltration</button>
+    <button class="btn ib" type="button" id="helpBtn" aria-label="How to play" aria-haspopup="dialog">?</button>
+    <button class="btn ib" type="button" data-mute aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </div>
+</div>
+<div class="screen dim" id="missions" hidden role="dialog" aria-modal="true" aria-labelledby="missionsTitle">
+  <div class="panel"><p class="eyebrow">Operations</p><h2 id="missionsTitle">Missions</h2><div id="mgrid"></div><div class="prow"><button class="btn" type="button" id="missionsClose">Back</button></div></div>
+</div>
+<div class="screen dim" id="brief" hidden role="dialog" aria-modal="true" aria-labelledby="briefTitle">
+  <div class="panel">
+    <p class="eyebrow" id="briefEye"></p><h2 id="briefTitle"></h2>
+    <p id="briefText"></p>
+    <div class="sec">Objectives</div><ul class="blist" id="briefGoals"></ul>
+    <p class="tipbox" id="briefTip"></p>
+    <div class="prow"><button class="btn" type="button" id="briefBack">Back</button><button class="cta" type="button" id="briefGo">Start</button></div>
+  </div>
+</div>
+<div class="screen dim" id="over" hidden role="dialog" aria-modal="true" aria-labelledby="overTitle">
+  <div class="panel">
+    <p class="eyebrow" id="overEye">Debrief</p><h2 id="overTitle"></h2>
+    <div class="stars" id="overStars"></div>
+    <div class="badges" id="overBadges"></div>
+    <p class="muted" id="overReason"></p>
+    <div class="stats" id="overStats"></div>
+    <ul class="blist" id="overGoals"></ul>
+    <div class="prow"><button class="btn" type="button" id="overMenu">Missions</button><button class="btn" type="button" id="overRetry">Retry</button><button class="cta" type="button" id="overNext">Next</button></div>
+  </div>
+</div>
+<div class="screen dim" id="menu" hidden role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+  <div class="panel" style="width:min(92vw,360px);text-align:center;align-items:stretch">
+    <h2 id="menuTitle">Paused</h2><p class="muted">Everyone is holding still.</p>
+    <button class="cta" type="button" id="resume">Resume</button>
+    <button class="btn" type="button" id="restart">Restart mission</button>
+    <button class="btn" type="button" id="quit">Quit to missions</button>
+  </div>
+</div>
+<div class="screen" id="nogl" hidden><div class="panel"><h2>3D graphics are off</h2><p class="muted">Shadow Protocol needs WebGL, which this browser or device has switched off.</p></div></div>
+
+<dialog id="help" aria-labelledby="helpTitle">
+<h2 id="helpTitle" tabindex="-1">How to play Shadow Protocol</h2>
+<p>You are Wren, an agent who gets in, gets the job done and gets out without anyone knowing. Each mission has an objective to take and an exit to reach. Being seen is not the end, but being caught is.</p>
+<h3>Controls</h3>
+<ul>
+<li><b>Keyboard:</b> <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrows to move, <kbd>Shift</kbd> to switch between sneaking and running, <kbd>E</kbd> to use things (doors open by themselves), <kbd>Q</kbd> to throw a coin where the mouse points, <kbd>Space</kbd> to take down a guard from behind, <kbd>P</kbd> or <kbd>Esc</kbd> to pause. Hacking: press the node numbers in order.</li>
+<li><b>Mouse:</b> point to aim throws; you face the mouse while standing still.</li>
+<li><b>Touch:</b> the stick on the left moves you; Use, Takedown, Throw and Run sit on the right. Tap hack nodes in order.</li>
+<li><b>Gamepad:</b> left stick moves, A uses, X takes down, Y throws ahead of you, the right shoulder button switches running.</li>
+</ul>
+<h3>Being seen</h3>
+<ul>
+<li>Guards see in a cone in front of them, and right next to them. Walls, closed doors and pillars block the view; glass does not. In the dark they cannot see as far.</li>
+<li>Cones are pale while calm, yellow when someone is suspicious (a question mark), red when they have spotted you (an exclamation mark) and the alarm goes off.</li>
+<li>Suspicious guards come to look and search for a while. During an alarm everyone hunts for you and more guards arrive. Hide and stay out of sight until it is called off.</li>
+<li>Running makes noise that guards hear through walls. Sneaking is silent. Laser beams trip the alarm at once.</li>
+</ul>
+<h3>Your tools</h3>
+<ul>
+<li><b>Hiding:</b> curtains, plants, crates and cupboards (E). Air ducts are slow, but nobody can see you in them.</li>
+<li><b>Coins:</b> a coin landing makes guards walk over to look.</li>
+<li><b>Takedowns:</b> from behind, quietly. Drag the body (E) to a cupboard and hide it (E): a body in the open will be found.</li>
+<li><b>Disguises:</b> a uniform makes that team ignore you at a distance. Getting close, running, carrying someone or hacking still draws a look, and red restricted floor is off limits. A security uniform also fools cameras.</li>
+<li><b>Terminals and keycards:</b> hack terminals to loop cameras, switch off lasers or open doors. Keycards open doors of their colour.</li>
+</ul>
+<p>Ratings: one star for the job, one for no alarms, one for the bonus objective, plus the Ghost badge if nobody ever got a proper look at you. Infiltration builds a new seeded building every time, harder as you climb the levels. Your ratings and progress are saved on this device.</p>
+<p class="end"><button class="cta" id="helpClose" type="button">Got it</button></p>
+</dialog>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<script src="game.js"></script>
+</body>
+</html>

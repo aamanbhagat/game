@@ -79,6 +79,12 @@ jobs:
         run: npm run test:orbital-salvagers
       - name: Rally Sprint, every classic and seeded stage driven to the finish in every weather, stable physics, exact ghost replays
         run: npm run test:rally-sprint
+      - name: Skyline Transit, deterministic cities, a scripted builder grows the city without debt, a rail line relieves traffic, all 4 scenarios won
+        run: npm run test:skyline-transit
+      - name: Wildfire Command, all 13 missions won by a scripted commander and lost by doing nothing, firebreaks hold, wind and rain change the spread
+        run: npm run test:wildfire-command
+      - name: Shadow Protocol, every mission finished by a scripted route without an alarm, vision and alarm rules, generated levels are connected
+        run: npm run test:shadow-protocol
       - name: Sandbox test (hostile build)
         run: npm run test:sandbox
       - uses: actions/upload-artifact@v4
