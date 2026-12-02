@@ -31,7 +31,9 @@
     "test:updraft": "node tools/updraft-bot.cjs",
     "test:pinchquake": "node tools/pinchquake-bot.cjs",
     "test:seesaw-bomb": "node tools/seesaw-bomb-test.cjs",
-    "test:teacup-waiter": "node tools/teacup-waiter-test.cjs"
+    "test:teacup-waiter": "node tools/teacup-waiter-test.cjs",
+    "test:past-selves": "node tools/past-selves-test.cjs",
+    "test:rootwork": "node tools/rootwork-test.cjs"
   },
   "engines": {
     "node": ">=22"

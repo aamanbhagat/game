@@ -1,0 +1,991 @@
+<!doctype html>
+<html lang="en" data-slug="rootwork">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Rootwork</title>
+<style>
+:root{--surface:#FAFAF7;--raised:#FFFFFF;--text:#15171C;--muted:#585F6B;--accent:#B93A12;--on-accent:#FFFFFF;--focus:#1D4ED8;--line:rgba(21,23,28,.14);--sunken:#EFEFEA;--soft:rgba(185,58,18,.12);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--surface:#101216;--raised:#191C22;--text:#ECEDEF;--muted:#A3A9B4;--accent:#FF9466;--on-accent:#1A0D06;--focus:#8AB4FF;--line:rgba(236,237,239,.16);--sunken:#0B0D10;--soft:rgba(255,148,102,.16)}}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--surface);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.bar{flex:none;display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 6px 6px 14px;background:var(--raised);border-bottom:1px solid var(--line)}
+.title{margin:0;font-size:1.05rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.stats{display:flex;gap:14px;margin-left:auto;font-variant-numeric:tabular-nums}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;min-width:2.2em}
+.stat b{font-size:1.1rem;font-weight:700}
+.stat span{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tools{display:flex;gap:2px}
+button{font:inherit;color:inherit;cursor:pointer}
+.icon{width:44px;height:44px;border:0;border-radius:10px;background:transparent;display:grid;place-items:center;padding:0;font-weight:700;font-size:1.15rem}
+.icon:hover{background:var(--sunken)}
+.icon:disabled{opacity:.45;cursor:default}
+.icon .x{display:none}.icon[aria-pressed=true] .x{display:inline}.icon[aria-pressed=true] .w{display:none}
+.btn{min-height:44px;min-width:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--raised);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:12px;background:color-mix(in srgb,var(--surface) 22%,transparent);z-index:5;overflow:auto}
+.panel{background:var(--raised);border:1px solid var(--line);border-radius:16px;padding:18px 20px;max-width:min(100%,440px);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.14);display:flex;flex-direction:column;gap:10px;align-items:center}
+.panel h2{margin:0;font-size:1.35rem}
+.panel p{margin:0;color:var(--muted)}
+.panel .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.big{font-size:2rem;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;line-height:1.1}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--raised);color:var(--text);padding:18px 22px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{margin:0 0 8px;font-size:1.2rem}
+dialog ul{margin:.3em 0 .8em;padding-left:1.2em}
+dialog li{margin:.25em 0}
+dialog p{margin:.4em 0}
+kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--surface)}
+@media (max-width:379px){.title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar{padding-left:10px}.stats{gap:10px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}}
+@media (max-width:429px){.title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar{padding-left:10px}}
+
+/* ---- Rootwork ---- */
+.stage{flex:1;min-height:0;min-width:0;position:relative;display:grid;grid-template:"view side" minmax(0,1fr)/minmax(0,1fr) 340px;gap:10px;padding:10px}
+.view{grid-area:view;position:relative;min-height:0;min-width:0;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#2A1C12;touch-action:none}
+#cv{display:block;width:100%;height:100%;cursor:crosshair}
+#cv:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.side{grid-area:side;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:2px 2px 12px;overscroll-behavior:contain}
+.card{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.card h2{margin:0 0 6px;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.plant{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.plant b{font-size:1.1rem}
+.muted{color:var(--muted);font-size:.85rem}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acts .btn{padding:4px 10px;flex-direction:column;gap:0;line-height:1.2}
+.acts .btn small{font-weight:500;font-size:.75rem;color:inherit;opacity:.8}
+.btn[aria-disabled=true]{opacity:.5;cursor:default}
+#seedBtn{grid-column:1/-1}
+.ups{display:flex;flex-direction:column;gap:6px}
+.up{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;text-align:left;min-height:52px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--raised);line-height:1.2}
+.up:hover:not([aria-disabled=true]){border-color:var(--muted)}
+.up b{font-size:.95rem}
+.up .lv{font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.up .d{font-size:.78rem;color:var(--muted)}
+.up .c{grid-row:1/3;grid-column:2;font-weight:700;font-variant-numeric:tabular-nums;font-size:.9rem;text-align:right}
+.up.can{border-color:var(--accent);background:var(--soft)}
+.up[aria-disabled=true]{opacity:.62;cursor:default}
+.finds{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.85rem}
+.tipinfo{font-size:.85rem;color:var(--muted);margin:6px 0 0;min-height:1.2em}
+.float{position:absolute;left:10px;bottom:10px;display:flex;gap:6px;z-index:2}
+.float .btn{min-height:44px;padding:0 12px;font-size:.85rem;background:color-mix(in srgb,var(--raised) 88%,transparent)}
+.stats .stat small{font-size:.66rem;color:var(--muted);font-weight:600;text-transform:none;letter-spacing:0}
+@media (max-width:900px){.stage{grid-template:"view side" minmax(0,1fr)/minmax(0,1fr) 290px}}
+@media (orientation:portrait) and (max-width:760px){
+  .stage{grid-template:"view" minmax(220px,48%) "side" minmax(0,1fr)/minmax(0,1fr);padding:8px;gap:8px}
+}
+@media (orientation:landscape) and (max-height:560px){
+  .stage{grid-template:"view side" minmax(0,1fr)/minmax(0,1fr) min(300px,40%);padding:6px;gap:6px}
+  .bar{min-height:46px;padding-top:1px;padding-bottom:1px}
+}
+@media (max-width:520px){.stat.opt{display:none}.stats{gap:10px}}
+.hint{font-size:.85rem}
+.res{display:grid;grid-template-columns:repeat(3,auto);gap:4px 18px;justify-content:center;font-variant-numeric:tabular-nums}
+.res div{display:flex;flex-direction:column;align-items:center}
+.res b{font-size:1.25rem}
+.res span{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+@media (max-height:420px){.panel{padding:12px 16px;gap:8px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="bar">
+<h1 class="title">Rootwork</h1>
+<div class="stats">
+<div class="stat"><b id="sSugar">0</b><span>Sugar <small id="sRate"></small></span></div>
+<div class="stat"><b id="sWater">0</b><span>Water/s</span></div>
+<div class="stat opt"><b id="sMin">0</b><span>Minerals/s</span></div>
+<div class="stat opt"><b id="sDepth">0</b><span>Depth</span></div>
+</div>
+<div class="tools">
+<button class="icon" id="upBtn" type="button" aria-label="Upgrades (U)" aria-controls="ups"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3l7 7h-4v5H9v-5H5zM5 18h14v3H5z" fill="currentColor"/></svg></button>
+<button class="icon" id="helpBtn" type="button" aria-label="How to play" aria-haspopup="dialog">?</button>
+<button class="icon" id="muteBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+</div>
+</header>
+<main class="stage" id="stage">
+<div class="view" id="view">
+<canvas id="cv" tabindex="0" role="img" aria-label="Soil cross-section with your plant's roots" aria-describedby="tipInfo"></canvas>
+<div class="float"><button class="btn" id="surfBtn" type="button">Surface</button><button class="btn" id="followBtn" type="button">Follow tip</button></div>
+</div>
+<aside class="side" id="side" aria-label="Plant and upgrades">
+<section class="card">
+<div class="plant"><b id="pStage">Sprout</b><span class="muted" id="pBio">Growth 1</span></div>
+<p class="muted" id="pSeeds" style="margin:4px 0 0">No seeds dropped yet.</p>
+</section>
+<section class="card" aria-labelledby="hRoots">
+<h2 id="hRoots">Roots</h2>
+<div class="acts">
+<button class="btn primary" id="branchBtn" type="button">Branch<small id="branchCost">25 sugar</small></button>
+<button class="btn" id="nextBtn" type="button">Next tip<small id="tipCount">1 of 2</small></button>
+<button class="btn" id="seedBtn" type="button" aria-disabled="true">Drop a seed<small id="seedInfo">The plant must flower first</small></button>
+</div>
+<p class="tipinfo" id="tipInfo">Tip 1</p>
+</section>
+<section class="card" aria-labelledby="hUps">
+<h2 id="hUps">Upgrades</h2>
+<div class="ups" id="ups" role="group" aria-labelledby="hUps"></div>
+</section>
+<section class="card" aria-labelledby="hFinds">
+<h2 id="hFinds">Finds</h2>
+<ul class="finds" id="finds"><li class="muted">Nothing dug up yet. Things are buried down there.</li></ul>
+</section>
+</aside>
+<div class="overlay" id="ov" hidden>
+  <div class="panel" id="pWelcome" hidden>
+    <h2>Rootwork</h2>
+    <p class="lead">Your seedling's roots dig on their own. Tap the soil to steer a root tip toward water pockets and minerals. The plant turns them into sugar; spend it on upgrades and new branches.</p>
+    <button class="btn primary" id="startBtn" type="button">Start growing</button>
+    <p class="hint">Space or Enter starts. Progress continues at half speed while you are away.</p>
+  </div>
+  <div class="panel" id="pAway" hidden>
+    <h2>While you were away</h2>
+    <p id="awayFor">3 hours</p>
+    <div class="res">
+      <div><b id="awayDug">0</b><span>Metres dug</span></div>
+      <div><b id="awayWater">0</b><span>Water</span></div>
+      <div><b id="awaySugar">0</b><span>Sugar</span></div>
+    </div>
+    <p class="hint" id="awayNote">Roots grow at half speed while you are away, for up to 12 hours.</p>
+    <button class="btn primary" id="awayOk" type="button">Back to the garden</button>
+  </div>
+  <div class="panel" id="pSeed" hidden>
+    <h2>Drop a seed?</h2>
+    <p id="seedText">Your plant, its roots and all upgrades start over in fresh soil.</p>
+    <div class="row">
+      <button class="btn primary" id="seedYes" type="button">Drop the seed</button>
+      <button class="btn" id="seedNo" type="button">Not yet</button>
+    </div>
+  </div>
+</div>
+</main>
+</div>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<dialog id="help" aria-labelledby="helpTitle">
+<h2 id="helpTitle" tabindex="-1">How to play Rootwork</h2>
+<p>Below your plant is a slice of soil: dark topsoil, red clay, grey gravel and hard bedrock. Root tips dig through it on their own, slowly, and the harder the layer the slower they go.</p>
+<ul>
+<li><b>Steer:</b> tap or click the soil and the selected tip heads there. Drag from a tip to point it as you move. Drag anywhere else, scroll, or use <kbd>Page Up</kbd> / <kbd>Page Down</kbd> to look around.</li>
+<li><b>Keyboard:</b> focus the soil, then <kbd>Tab</kbd> picks the next tip (and leaves after the last one), arrow keys steer it, <kbd>B</kbd> branches, <kbd>U</kbd> jumps to the upgrades.</li>
+<li><b>Water pockets</b> (blue) and <b>mineral veins</b> (glinting crystals) are rich until a tip drains them. Every root also soaks up a little as it grows. <b>Stones</b> turn tips aside; <b>rival weed roots</b> are slow to cross and give nothing.</li>
+<li>The plant turns water into <b>sugar</b> and grows with minerals: stem, leaves, flowers, then fruit. Spend sugar on upgrades and on <b>Branch</b>, which splits the selected tip in two.</li>
+<li>Each tip can only grow so long; <b>Longer roots</b> lets every tip grow further. Old buried things are worth sugar when a tip finds them.</li>
+<li><b>Drop a seed</b> once the plant flowers: you start again in new soil, but every seed you have makes digging, water, minerals and sugar 15% stronger, for good.</li>
+</ul>
+<p>The game saves itself on this device. While you are away your roots keep working at half speed, for up to 12 hours.</p>
+<p style="text-align:right;margin-top:14px"><button class="btn primary" id="helpClose" type="button">Got it</button></p>
+</dialog>
+<script>
+'use strict';
+const G = (() => {
+  const SLUG = document.documentElement.dataset.slug;
+  const SL = window.SL;
+  const $ = (s) => document.querySelector(s);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(SLUG + ':' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(SLUG + ':' + k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
+  };
+  const rmq = matchMedia('(prefers-reduced-motion: reduce)');
+  const live = $('#live'); let liveT = 0;
+  function say(msg) { clearTimeout(liveT); live.textContent = ''; liveT = setTimeout(() => { live.textContent = msg; }, 50); }
+
+  // Sound: Web Audio only, created after the first user gesture.
+  let ac = null, muted = !!store.get('muted', false);
+  const muteBtn = $('#muteBtn');
+  function unlock() {
+    if (ac) { if (ac.state === 'suspended' && !paused()) ac.resume().catch(() => {}); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try { ac = new AC(); } catch (e) { ac = null; }
+  }
+  addEventListener('pointerdown', unlock, true);
+  addEventListener('keydown', e => { if (e.key !== 'Escape') unlock(); }, true);
+  function tone(freq, dur, type, vol, delay, to) {
+    if (muted || !ac || paused()) return;
+    try {
+      const t = ac.currentTime + (delay || 0), d = dur || 0.12;
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t); o.stop(t + d + 0.03);
+    } catch (e) { /* ignore audio errors */ }
+  }
+  function renderMute() {
+    muteBtn.setAttribute('aria-pressed', String(muted));
+    muteBtn.setAttribute('aria-label', 'Mute sound');
+    muteBtn.title = muted ? 'Sound off' : 'Sound on';
+  }
+  muteBtn.addEventListener('click', () => { muted = !muted; store.set('muted', muted); renderMute(); say(muted ? 'Sound off' : 'Sound on'); });
+  renderMute();
+
+  // Pausing: portal shim, hidden tab, help dialog.
+  const reasons = new Set(), onP = [];
+  function paused() { return reasons.size > 0; }
+  function pause(r) { const was = paused(); reasons.add(r); if (!was) onP.forEach(f => f(r)); }
+  function resume(r) { reasons.delete(r); }
+  if (SL) { try { SL.onPause(() => pause('portal')); SL.onResume(() => resume('portal')); } catch (e) { /* no shim */ } }
+  addEventListener('sl:pause', () => pause('portal'));
+  addEventListener('sl:resume', () => resume('portal'));
+  document.addEventListener('visibilitychange', () => { document.hidden ? pause('hidden') : resume('hidden'); });
+
+  const help = $('#help'), helpBtn = $('#helpBtn');
+  function openHelp() {
+    if (help.open) return;
+    if (typeof help.showModal === 'function') help.showModal(); else help.setAttribute('open', '');
+    help.scrollTop = 0; $('#helpTitle').focus();
+    pause('help');
+  }
+  helpBtn.addEventListener('click', openHelp);
+  $('#helpClose').addEventListener('click', () => { help.close ? help.close() : help.removeAttribute('open'); });
+  help.addEventListener('close', () => { resume('help'); helpBtn.focus(); });
+
+  function onKey(fn, up) {
+    addEventListener('keydown', e => {
+      if (help.open || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      const onCtl = !!(t && t.closest && t.closest('button,select,input,a'));
+      if (onCtl && (e.key === ' ' || e.key === 'Enter')) return;
+      fn(e);
+    });
+    addEventListener('keyup', up);
+  }
+  let readied = false;
+  function ready() { if (readied) return; readied = true; try { if (SL && SL.ready) SL.ready(); } catch (e) { /* ignore */ } }
+  return { $, store, say, tone, onKey, ready, onPause: f => onP.push(f), paused, get reduced() { return rmq.matches; } };
+})();
+</script>
+<script>
+// ==ENGINE==
+// Rootwork simulation: pure and deterministic (no DOM, no Math.random). Distances are in soil
+// cells (10 cm). Tips dig in fixed quanta of 0.25 cells, so a path never depends on the step size.
+const RW = (() => {
+  const TICK = 500, W = 40, CH = 32, Q = 0.25, PX = 20, MAXTIPS = 24, PCAP = 7000, OFF_EFF = 0.5, OFF_CAP = 12 * 3600;
+  const TOP = 12, CLAY = 40, GRAVEL = 80;
+  const imul = Math.imul;
+  function hash(a, b, c) {
+    let x = imul(a | 0, 0x27d4eb2d) ^ imul(b | 0, 0x165667b1) ^ imul(c | 0, 0x9e3779b1);
+    x = imul(x ^ (x >>> 15), 0x85ebca6b); x = imul(x ^ (x >>> 13), 0xc2b2ae35); x ^= x >>> 16;
+    return x >>> 0;
+  }
+  function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = imul(t ^ (t >>> 15), t | 1); t ^= t + imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const layer = y => y < TOP ? 0 : y < CLAY ? 1 : y < GRAVEL ? 2 : 3;
+  const HARD = [1, 1.7, 2.5, 3.6], MOIST = [0.7, 1, 0.45, 0.25], MINB = [0.04, 0.12, 0.28, 0.45];
+  const hardAt = y => HARD[layer(y)] * (y >= GRAVEL ? 1 + (y - GRAVEL) / 120 : 1);
+  // Treasures: [name, plural, min depth]
+  const FINDS = [['bottle cap', 'bottle caps', 0], ['button', 'buttons', 0], ['glass marble', 'glass marbles', 0], ['old coin', 'old coins', 6], ['rusty key', 'rusty keys', 10], ['clay pipe', 'clay pipes', 16], ['arrowhead', 'arrowheads', 30], ['ammonite', 'ammonites', 50], ['fossil tooth', 'fossil teeth', 70], ['geode', 'geodes', 95]];
+
+  // ---------- Soil (chunked, effectively infinite downward) ----------
+  // type: 0 soil, 1 stone, 2 water pocket, 3 mineral vein, 4 rival weed root, 5 treasure
+  function genChunk(seed, ci) {
+    const R = rng(hash(seed, ci, 7)), t = new Uint8Array(W * CH), cap = new Float32Array(W * CH), kind = new Uint8Array(W * CH), y0 = ci * CH;
+    const put = (x, y, v, c) => { x = Math.round(x); y = Math.round(y); if (x < 0 || x >= W || y < y0 || y >= y0 + CH || y < 1) return; const i = (y - y0) * W + x; t[i] = v; cap[i] = c || 0; };
+    const blob = (cx, cy, rx, ry, v, c) => { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) { const dx = (x - cx) / rx, dy = (y - cy) / ry; if (dx * dx + dy * dy <= 1) put(x, y, v, c ? c(y) : 0); } };
+    const np = ci === 0 ? 2 : 2 + Math.floor(R() * 3);
+    for (let k = 0; k < np; k++) { const cy = y0 + (ci === 0 ? 7 + R() * 20 : 3 + R() * 26); blob(2 + R() * (W - 4), cy, 1.6 + R() * 2.6, 1 + R() * 1.6, 2, y => 30 + y * 0.8); }
+    const nv = ci === 0 ? 1 : 2 + Math.floor(R() * 2);
+    for (let k = 0; k < nv; k++) { let x = 2 + R() * (W - 4), y = y0 + 3 + R() * 26; const n = 5 + Math.floor(R() * 10); for (let i = 0; i < n; i++) { put(x, y, 3, 10 + y * 0.35); x += R() * 2 - 1; y += R() * 1.6 - 0.5; } }
+    const ns = 2 + Math.floor(R() * (ci === 0 ? 2 : 4));
+    for (let k = 0; k < ns; k++) { const cx = 1 + R() * (W - 2), cy = y0 + 2 + R() * 28; if (cy < 6 && Math.abs(cx - PX) < 4) continue; const r = 0.8 + R() * 1.6; blob(cx, cy, r * (1 + R() * 0.6), r, 1); }
+    if (ci === 0) for (let k = 0; k < 3; k++) {
+      let x = k === 0 ? 4 + R() * 8 : k === 1 ? W - 12 + R() * 8 : (R() < 0.5 ? 9 : W - 10) + R() * 2, y = 1;
+      const end = 8 + R() * 14;
+      while (y < end) { put(x, y, 4); x += R() * 1.4 - 0.7; y += 0.6 + R() * 0.5; }
+    }
+    const nt = 1 + (R() < 0.65 ? 1 : 0) + (ci === 0 ? 1 : 0);
+    for (let k = 0; k < nt; k++) {
+      const x = Math.floor(1 + R() * (W - 2)), y = Math.floor(y0 + 1 + R() * 30);
+      if (y < 2) continue;
+      const ok = FINDS.map((f, i) => [f, i]).filter(([f]) => f[2] <= y);
+      const pick = ok[Math.floor(R() * ok.length)][1];
+      put(x, y, 5); kind[(y - y0) * W + x] = pick;
+    }
+    return { t, cap, kind };
+  }
+  const chunks = new Map();
+  let lastSoil = -1, lastCi = -1, lastC = null;
+  function chunk(s, ci) {
+    if (s.soil === lastSoil && ci === lastCi) return lastC;
+    const k = s.soil * 4096 + ci;
+    let c = chunks.get(k);
+    if (!c) { c = genChunk(s.soil, ci); chunks.set(k, c); if (chunks.size > 400) chunks.delete(chunks.keys().next().value); }
+    lastSoil = s.soil; lastCi = ci; lastC = c;
+    return c;
+  }
+  // Effective cell: depleted pockets and veins read as plain soil, found treasures as dug soil.
+  function cell(s, x, y) {
+    x = Math.floor(x); y = Math.floor(y);
+    if (x < 0 || x >= W || y < 0) return { t: 1, cap: 0, rem: 0, key: -1 };
+    const c = chunk(s, Math.floor(y / CH)), i = (y % CH) * W + x, key = y * W + x;
+    let t = c.t[i], rem = c.cap[i];
+    if (t === 2 || t === 3) { const d = s.drain[key]; if (d != null) rem = d; if (rem <= 0.01) t = 0; }
+    if (t === 5 && s.found[key]) t = 0;
+    return { t, cap: c.cap[i], rem, key, kind: c.kind[i] };
+  }
+
+  // ---------- State ----------
+  const UP = {
+    dig: { name: 'Sharper tips', base: 8, k: 1.6, max: 30, desc: 'Tips dig faster' },
+    reach: { name: 'Longer roots', base: 14, k: 1.6, max: 50, desc: 'Each tip grows 18 cm further' },
+    hair: { name: 'Root hairs', base: 10, k: 1.55, max: 60, desc: 'Soak up more water' },
+    chel: { name: 'Mineral sense', base: 25, k: 1.6, max: 50, desc: 'Draw more minerals' },
+    leaf: { name: 'Broad leaves', base: 40, k: 1.6, max: 60, desc: 'Make more sugar from water' },
+    stem: { name: 'Thick stem', base: 50, k: 1.65, max: 50, desc: 'The plant can use more water' },
+    crown: { name: 'Root crown', base: 60, k: 3.2, max: 11, desc: 'Room for 2 more tips' },
+    cheap: { name: 'Easy branching', base: 90, k: 2.6, max: 12, desc: 'Branches cost 15% less' },
+    auto: { name: 'Water sense', base: 150, k: 4, max: 5, desc: 'Free tips steer to nearby water and minerals' }
+  };
+  const UPK = Object.keys(UP);
+  function newGame(baseSeed, keep) {
+    const s = { v: 1, base: baseSeed >>> 0, gen: keep ? keep.gen + 1 : 0, seeds: keep ? keep.seeds : 0, soil: 0, sugar: 4, water: 0, min: 0, bio: 1, tot: 0,
+      up: {}, tips: [], nid: 1, drain: {}, found: {}, finds: keep ? keep.finds : {}, dug: 0, deep: 0, simT: 0, best: keep ? keep.best : 0, t: 0 };
+    s.soil = hash(s.base, s.gen, 99);
+    for (const k of UPK) s.up[k] = 0;
+    s.tips.push(mkTip(s, PX + 0.5, 0.9, Math.PI / 2));
+    return s;
+  }
+  function mkTip(s, x, y, a) { return { id: s.nid++, x, y, a, len: 0, q: 0, n: 0, tn: 0, tx: null, ty: null, auto: 0, path: [x, y] }; }
+  const lvl = (s, k) => s.up[k] || 0;
+  const seedMult = s => 1 + 0.15 * s.seeds;
+  const digPower = s => 0.18 * (1 + 0.22 * lvl(s, 'dig')) * seedMult(s);
+  const maxLen = s => 24 + 18 * lvl(s, 'reach');
+  const waterMult = s => (1 + 0.3 * lvl(s, 'hair')) * seedMult(s);
+  const minMult = s => (1 + 0.3 * lvl(s, 'chel')) * seedMult(s);
+  const sugarMult = s => (1 + 0.35 * lvl(s, 'leaf')) * seedMult(s);
+  const plantCap = s => (1 + 0.35 * Math.pow(s.bio, 0.7)) * (1 + 0.4 * lvl(s, 'stem'));
+  const maxTips = s => Math.min(MAXTIPS, 2 + 2 * lvl(s, 'crown'));
+  const autoR = s => lvl(s, 'auto') ? 5 + 3 * lvl(s, 'auto') : 0;
+  const upCost = (s, k) => UP[k].base * Math.pow(UP[k].k, lvl(s, k));
+  const branchCost = s => 25 * Math.pow(1.9, s.tips.length - 1) * Math.pow(0.85, lvl(s, 'cheap'));
+  const totalLen = s => s.tips.reduce((a, t) => a + t.len, 0);
+  const STAGES = [[0, 'Sprout'], [6, 'Seedling'], [40, 'Young plant'], [300, 'Leafy plant'], [2000, 'Flowering'], [9000, 'Fruiting'], [60000, 'Grand old plant']];
+  const stage = s => { let i = 0; while (i + 1 < STAGES.length && s.bio >= STAGES[i + 1][0]) i++; return i; };
+  const PRESTIGE_BIO = 2000;
+  const seedGain = s => s.bio < PRESTIGE_BIO ? 0 : Math.floor(1 + 2 * Math.log10(s.bio / PRESTIGE_BIO) + s.deep / 100);
+  // Sugar per second if water were unlimited, for display.
+  const sugarPerWater = s => 0.5 * (1 + Math.log10(1 + s.bio)) * sugarMult(s) * (stage(s) >= 5 ? 1.5 : 1);
+
+  // ---------- Tips ----------
+  const free = (s, x, y) => x >= 0.3 && x <= W - 0.3 && y >= 0.6 && cell(s, x, y).t !== 1;
+  function wander(id, n) { return 0.42 * Math.sin(n * 0.061 + id * 1.7) + 0.22 * Math.sin(n * 0.173 + id * 4.1); }
+  function seek(s, tp) {
+    const r = autoR(s), cx = Math.floor(tp.x), cy = Math.floor(tp.y);
+    let best = null, bd = 1e9;
+    for (let y = Math.max(1, cy - r); y <= cy + r; y++) for (let x = Math.max(0, cx - r); x <= Math.min(W - 1, cx + r); x++) {
+      const c = cell(s, x, y);
+      if (c.t !== 2 && c.t !== 3 && c.t !== 5) continue;
+      if (s.tips.some(o => o !== tp && o.tx === x + 0.5 && o.ty === y + 0.5)) continue;
+      const ex = x + 0.5 - tp.x, ey = y + 0.5 - tp.y, e2 = ex * ex + ey * ey;
+      if (e2 > 4 && (ex * Math.cos(tp.a) + ey * Math.sin(tp.a)) < -0.2 * Math.sqrt(e2)) continue;
+      const d = e2 + (y < cy ? (cy - y) * 4 : 0);
+      if (d < bd && (x + 0.5 - tp.x) ** 2 + (y + 0.5 - tp.y) ** 2 > 0.3) { bd = d; best = [x + 0.5, y + 0.5]; }
+    }
+    return best;
+  }
+  function quantum(s, tp, out, qt) {
+    tp.n++;
+    if (tp.tx == null && autoR(s) && tp.n % 8 === 1) { const b = seek(s, tp); if (b) { tp.tx = b[0]; tp.ty = b[1]; tp.auto = 1; tp.tn = 0; } }
+    let want, turn = 0.16;
+    if (tp.tx != null) {
+      const d2 = (tp.tx - tp.x) ** 2 + (tp.ty - tp.y) ** 2;
+      want = Math.atan2(tp.ty - tp.y, tp.tx - tp.x);
+      if (d2 < 6.25) turn = 0.7;
+      if (d2 < 0.5 || ++tp.tn > 480) { tp.tx = tp.ty = null; tp.auto = 0; tp.tn = 0; }
+    }
+    if (tp.tx == null && want == null) want = Math.PI / 2 + wander(tp.id, tp.n);
+    let d = want - tp.a;
+    while (d > Math.PI) d -= 2 * Math.PI;
+    while (d < -Math.PI) d += 2 * Math.PI;
+    tp.a += Math.max(-turn, Math.min(turn, d));
+    let a = tp.a, nx = tp.x + Math.cos(a) * Q, ny = tp.y + Math.sin(a) * Q;
+    if (!free(s, nx, ny)) {
+      const sg = tp.id % 2 ? 1 : -1;
+      let ok = false;
+      for (let k = 1; k <= 8 && !ok; k++) for (const sgn of [sg, -sg]) {
+        const b = tp.a + sgn * k * 0.4, bx = tp.x + Math.cos(b) * Q, by = tp.y + Math.sin(b) * Q;
+        if (free(s, bx, by)) { a = b; nx = bx; ny = by; ok = true; break; }
+      }
+      if (!ok) { tp.len = Math.max(tp.len, maxLen(s)); return false; }
+      tp.a = a;
+      if (tp.tx != null && tp.auto) { tp.tx = tp.ty = null; tp.auto = 0; }
+    }
+    tp.x = nx; tp.y = ny; tp.len += Q; s.dug += Q;
+    if (tp.y > s.deep) s.deep = tp.y;
+    if (tp.n % 4 === 0) tp.path.push(Math.round(nx * 100) / 100, Math.round(ny * 100) / 100);
+    const c = cell(s, nx, ny), L = layer(Math.floor(ny));
+    let wq = MOIST[L] * Q * 1.2 * waterMult(s), mq = MINB[L] * Q * minMult(s);
+    if (c.t === 4) { wq = 0; mq *= 0.3; }
+    s.water += wq; s.min += mq; out.w += wq; out.m += mq;
+    if (c.t === 5) {
+      s.found[c.key] = 1;
+      s.finds[c.kind] = (s.finds[c.kind] || 0) + 1;
+      const bonus = 25 * (1 + Math.pow(s.bio, 0.7)) * sugarMult(s);
+      s.sugar += bonus; s.tot += bonus; out.s += bonus;
+      out.ev.push(['find', c.kind, bonus, tp.id]);
+    } else if (c.t === 2 || c.t === 3) {
+      if (!out.hit[c.key]) { out.hit[c.key] = 1; out.ev.push([c.t === 2 ? 'water' : 'mineral', c.key, tp.id]); }
+      return 2;
+    }
+    return 1;
+  }
+  // draw from a pocket or vein for qt seconds
+  function drainCell(s, c, qt, out, tp) {
+    const take = Math.min(c.rem, (c.t === 2 ? 1.6 * waterMult(s) : 0.5 * minMult(s)) * qt);
+    s.drain[c.key] = c.rem - take <= 0.01 ? 0 : c.rem - take;
+    if (c.t === 2) { s.water += take; out.w += take; } else { s.min += take; out.m += take; }
+    if (c.rem - take <= 0.01) out.ev.push(['dry', c.t, c.key, tp.id]);
+  }
+  function trimPaths(s) {
+    let n = 0;
+    for (const t of s.tips) n += t.path.length / 2;
+    while (n > PCAP) {
+      let big = s.tips[0];
+      for (const t of s.tips) if (t.path.length > big.path.length) big = t;
+      const p = big.path, half = Math.floor(p.length / 4) * 2, q = [];
+      for (let i = 0; i < half; i += 4) q.push(p[i], p[i + 1]);
+      const before = p.length;
+      big.path = q.concat(p.slice(half));
+      n -= (before - big.path.length) / 2;
+      if (before === big.path.length) break;
+    }
+  }
+
+  // ---------- Step ----------
+  // Advances the world by dt seconds (any size; offline uses coarse steps). Returns gains and events.
+  // The world moves in fixed ticks of TICK ms; step() banks any dt (online 0.1 s, offline
+  // minutes) and runs whole ticks, so the result never depends on how time was sliced.
+  function step(s, dt, out) {
+    out = out || { w: 0, m: 0, s: 0, dug: 0, ev: [], hit: {} };
+    s.acc = (s.acc || 0) + Math.round(dt * 1000);
+    while (s.acc >= TICK) { s.acc -= TICK; tick(s, TICK / 1000, out); }
+    return out;
+  }
+  function tick(s, dt, out) {
+    const dug0 = s.dug, ml = maxLen(s), wm = waterMult(s), mm = minMult(s), dp = digPower(s);
+    for (const tp of s.tips) {
+      // A tip in a pocket or vein stays to drink it dry, then digs on with the time left.
+      let time = dt, guard = 0;
+      while (time > 1e-9 && guard++ < 100000) {
+        const c = cell(s, tp.x, tp.y);
+        if (c.t === 2 || c.t === 3) {
+          const r = c.t === 2 ? 1.6 * wm : 0.5 * mm, use = Math.min(time, c.rem / r);
+          drainCell(s, c, use, out, tp); time -= use;
+          continue;
+        }
+        if (tp.len >= ml) { tp.q = 0; break; }
+        tp.q += dp * time; time = 0;
+        while (tp.len < ml && guard++ < 100000) {
+          const cost = Q * hardAt(Math.floor(tp.y)) * (cell(s, tp.x, tp.y).t === 4 ? 3 : 1);
+          if (tp.q < cost) break;
+          tp.q -= cost;
+          const r = quantum(s, tp, out, cost / dp);
+          if (!r) break;
+          if (r === 2) { time = tp.q / dp; tp.q = 0; break; }
+        }
+      }
+    }
+    const len = totalLen(s), pw = len * 0.012 * wm * dt, pm = len * 0.0025 * mm * dt;
+    s.water += pw; s.min += pm; out.w += pw; out.m += pm;
+    // plant: turns water into sugar, and minerals (with a little water) into growth
+    const st0 = stage(s);
+    const useW = Math.min(s.water, plantCap(s) * dt), useM = Math.min(s.min, useW * 0.3);
+    const sug = useW * sugarPerWater(s);
+    s.water -= useW; s.min -= useM; s.sugar += sug; s.tot += sug; out.s += sug;
+    s.bio += useM + useW * 0.04;
+    if (stage(s) > st0) out.ev.push(['stage', stage(s)]);
+    s.simT += dt; out.dug += s.dug - dug0;
+    if (s.tips.reduce((a, t) => a + t.path.length, 0) > PCAP * 2) trimPaths(s);
+    return out;
+  }
+  // Offline: the same step function in coarse steps, at OFF_EFF of real time, capped at OFF_CAP.
+  function offline(s, elapsed, stepSize) {
+    const away = Math.max(0, Math.min(elapsed, OFF_CAP)), simT = away * OFF_EFF, h = stepSize || 60;
+    const out = { w: 0, m: 0, s: 0, dug: 0, ev: [], hit: {}, away, simT };
+    let left = Math.round(simT * 1000);
+    while (left > 0) { const d = Math.min(h * 1000, left); step(s, d / 1000, out); left -= d; }
+    return out;
+  }
+
+  // ---------- Actions ----------
+  function buy(s, k) {
+    if (!UP[k] || lvl(s, k) >= UP[k].max) return false;
+    const c = upCost(s, k);
+    if (s.sugar < c) return false;
+    s.sugar -= c; s.up[k]++;
+    return true;
+  }
+  function branch(s, i) {
+    const tp = s.tips[i];
+    if (!tp || s.tips.length >= maxTips(s)) return null;
+    const c = branchCost(s);
+    if (s.sugar < c) return null;
+    s.sugar -= c;
+    const side = s.tips.length % 2 ? 1 : -1, nt = mkTip(s, tp.x, tp.y, tp.a + side * 0.9);
+    s.tips.push(nt);
+    return nt;
+  }
+  function prestige(s) {
+    const g = seedGain(s);
+    if (g <= 0) return null;
+    const n = newGame(s.base, { gen: s.gen, seeds: s.seeds + g, finds: s.finds, best: Math.max(s.best, s.deep) });
+    n.t = s.t;
+    return n;
+  }
+  function steer(s, i, x, y) { const tp = s.tips[i]; if (!tp) return; tp.tx = Math.max(0.5, Math.min(W - 0.5, x)); tp.ty = Math.max(1, y); tp.auto = 0; tp.tn = 0; }
+  // ---------- Save format ----------
+  function serialize(s) { return JSON.stringify(s); }
+  function load(str) {
+    let o;
+    try { o = typeof str === 'string' ? JSON.parse(str) : str; } catch (e) { return null; }
+    if (!o || o.v !== 1 || !Array.isArray(o.tips) || !o.tips.length) return null;
+    const num = v => typeof v === 'number' && isFinite(v) ? v : 0;
+    for (const k of ['sugar', 'water', 'min', 'bio', 'tot', 'dug', 'deep', 'simT', 'seeds', 'gen', 'best', 't', 'acc']) o[k] = Math.max(0, num(o[k]));
+    o.acc = Math.min(TICK, Math.round(o.acc));
+    o.bio = Math.max(1, o.bio);
+    o.up = o.up || {}; for (const k of UPK) o.up[k] = Math.max(0, Math.min(UP[k].max, num(o.up[k]) | 0));
+    o.drain = o.drain || {}; o.found = o.found || {}; o.finds = o.finds || {};
+    o.tips = o.tips.slice(0, MAXTIPS).map(t => ({ id: t.id | 0, x: num(t.x), y: Math.max(0.6, num(t.y)), a: num(t.a), len: num(t.len), q: num(t.q), n: num(t.n) | 0, tn: num(t.tn) | 0, tx: t.tx == null ? null : num(t.tx), ty: t.ty == null ? null : num(t.ty), auto: t.auto ? 1 : 0, path: Array.isArray(t.path) ? t.path.map(num) : [num(t.x), num(t.y)] }));
+    o.nid = Math.max(o.nid | 0, ...o.tips.map(t => t.id + 1));
+    o.soil = hash(o.base >>> 0, o.gen, 99);
+    return o;
+  }
+  // ---------- Numbers ----------
+  const SUF = ['', 'k', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+  function fmt(n) {
+    if (!isFinite(n)) return n > 0 ? '∞' : '0';
+    if (n < 0) return '-' + fmt(-n);
+    if (n < 10) return (Math.floor(n * 10) / 10).toFixed(1).replace(/\.0$/, '');
+    if (n < 1000) return String(Math.floor(n));
+    const e = Math.floor(Math.log10(n) / 3);
+    if (e >= SUF.length) { const x = n.toExponential(2); return x.replace('+', ''); }
+    const v = n / Math.pow(1000, e);
+    return (v < 10 ? Math.floor(v * 100) / 100 : v < 100 ? Math.floor(v * 10) / 10 : Math.floor(v)) + SUF[e];
+  }
+  return { TICK, W, CH, Q, PX, MAXTIPS, PCAP, OFF_EFF, OFF_CAP, TOP, CLAY, GRAVEL, FINDS, UP, UPK, STAGES, PRESTIGE_BIO, hash, layer, hardAt, genChunk, cell, newGame, step, offline, buy, branch, prestige, steer, serialize, load, fmt,
+    digPower, maxLen, waterMult, minMult, sugarMult, plantCap, maxTips, autoR, upCost, branchCost, totalLen, stage, seedGain, sugarPerWater, lvl, seedMult };
+})();
+// ==/ENGINE==
+</script>
+<script>
+'use strict';
+// ---- Rootwork ----
+(() => {
+  const DEBUG = /[?&]debug\b/.test(location.search);
+  const W = RW.W, CH = RW.CH, SKY = 9, DT = RW.TICK / 1000, fmt = RW.fmt;
+  const $ = G.$;
+  const cv = $('#cv'), cx = cv.getContext('2d'), view = $('#view'), ov = $('#ov');
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const now = () => Date.now();
+
+  // ---------- State and saving ----------
+  let s = null, sel = 0, rate = 0, wRate = 0, mRate = 0, simOn = !DEBUG || !/[?&]manual\b/.test(location.search);
+  let noSave = false;
+  function save() { if (!s || noSave) return; s.t = now(); G.store.set('save', s); }
+  function fresh() { s = RW.newGame((now() ^ Math.floor(performance.now() * 1000)) >>> 0); s.t = now(); }
+  const saved = RW.load(G.store.get('save', null));
+  let awayReport = null;
+  if (saved) {
+    s = saved;
+    const el = (now() - (s.t || now())) / 1000;
+    if (el > 1) { const o = RW.offline(s, el); if (el >= 60) awayReport = o; }
+    s.t = now();
+  } else fresh();
+  setInterval(save, 5000);
+  addEventListener('pagehide', save);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+
+  // pause and catch-up: any pause longer than a few seconds counts as time away
+  let pausedAt = 0;
+  G.onPause(() => { pausedAt = now(); save(); });
+  function catchUp() {
+    if (!pausedAt || G.paused()) return;
+    const el = (now() - pausedAt) / 1000; pausedAt = 0;
+    if (el > 3) { const o = RW.offline(s, el); afterOffline(o); if (el >= 60) showAway(o); }
+    lastTs = 0;
+  }
+  function afterOffline(o) { handleEvents(o.ev, true); markAllDirty(); renderSide(true); }
+
+  // ---------- Loop ----------
+  let raf = 0, acc = 0, lastTs = 0, t = 0, camY = -SKY, camHold = 0, follow = true;
+  const floats = [];
+  function loop() { if (!raf) raf = requestAnimationFrame(frame); }
+  function frame(ts) {
+    raf = 0;
+    if (pausedAt) catchUp();
+    const dt = lastTs ? Math.min((ts - lastTs) / 1000, 1) : 0; lastTs = ts;
+    if (!G.paused() && simOn) {
+      acc += dt; let n = 0;
+      while (acc >= DT && n < 8) { acc -= DT; tick(DT); n++; }
+      if (n === 8) acc = 0;
+      t += dt;
+    }
+    if (!G.paused()) draw(dt);
+    loop();
+  }
+  function tick(dt) {
+    prevHead = s.tips.map(tp => [tp.x, tp.y]);
+    const sug0 = s.tot, o = RW.step(s, dt);
+    rate += ((s.tot - sug0) / dt - rate) * 0.2; wRate += (o.w / dt - wRate) * 0.2; mRate += (o.m / dt - mRate) * 0.2;
+    handleEvents(o.ev, false);
+    for (const tp of s.tips) if (RW.cell(s, tp.x, tp.y).t >= 2) dirtyAt(tp.y);
+    renderSide(false);
+  }
+  let hudT = 0, prevHead = [];
+  const head = (tp, i) => { const p = prevHead[i], a = G.reduced ? 1 : clamp(acc / DT, 0, 1); return p ? [p[0] + (tp.x - p[0]) * a, p[1] + (tp.y - p[1]) * a] : [tp.x, tp.y]; };
+
+  // ---------- Events, sound, announcements ----------
+  const lastTone = {};
+  function sfx(k, f) { const n = performance.now(); if (lastTone[k] && n - lastTone[k] < 140) return; lastTone[k] = n; f(); }
+  function handleEvents(ev, quiet) {
+    let says = [];
+    for (const e of ev) {
+      if (e[0] === 'find') {
+        const f = RW.FINDS[e[1]];
+        dirtyKey(null); markAllDirty();
+        if (!quiet) { sfx('find', () => [784, 988, 1319].forEach((q, i) => G.tone(q, 0.22, 'sine', 0.05, i * 0.08))); floatText('Found ' + (/^[aeiou]/.test(f[0]) ? 'an ' : 'a ') + f[0] + '! +' + fmt(e[2]), e[3], '#FFE08A'); says.push('A root found ' + (/^[aeiou]/.test(f[0]) ? 'an ' : 'a ') + f[0] + '. Plus ' + fmt(e[2]) + ' sugar.'); }
+      } else if (e[0] === 'water') { if (!quiet) { sfx('w', () => G.tone(320, 0.14, 'sine', 0.05, 0, 620)); floatText('Water!', e[2], '#8CC8FF'); } dirtyKey(e[1]); }
+      else if (e[0] === 'mineral') { if (!quiet) { sfx('m', () => { G.tone(1250, 0.08, 'triangle', 0.035); G.tone(1660, 0.1, 'triangle', 0.03, 0.05); }); floatText('Minerals', e[2], '#C9A6FF'); } dirtyKey(e[1]); }
+      else if (e[0] === 'dry') { dirtyKey(e[2]); if (!quiet) sfx('d', () => G.tone(180, 0.12, 'sine', 0.03)); }
+      else if (e[0] === 'stage') { if (!quiet) { sfx('st', () => [523, 659, 784, 1047].forEach((q, i) => G.tone(q, 0.3, 'sine', 0.045, i * 0.1))); says.push('Your plant is now: ' + RW.STAGES[e[1]][1] + '.'); } }
+    }
+    if (says.length) G.say(says.join(' '));
+  }
+  function floatText(txt, tipId, col) {
+    const tp = s.tips.find(q => q.id === tipId); if (!tp) return;
+    floats.push({ txt, x: tp.x, y: tp.y, age: 0, col });
+    if (floats.length > 12) floats.shift();
+  }
+
+  // ---------- Layout and camera ----------
+  let cw = 0, ch = 0, dpr = 1, cp = 10;
+  function resize() {
+    const r = view.getBoundingClientRect();
+    cw = Math.max(1, r.width); ch = Math.max(1, r.height); dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+    cp = cw / W; chunkCache.clear();
+  }
+  new ResizeObserver(() => { resize(); draw(0); }).observe(view);
+  const rows = () => ch / cp;
+  function camTarget() {
+    if (!follow) return camY;
+    const tp = s.tips[sel] || s.tips[0];
+    return clamp(tp.y - rows() * 0.55, -SKY, Math.max(-SKY, s.deep + 6 - rows()));
+  }
+
+  // ---------- Soil chunk images ----------
+  const chunkCache = new Map(), dirty = new Set();
+  const LAYER = [['#4A3222', '#45301F'], ['#8E4F33', '#884B30'], ['#77706A', '#716A64'], ['#45414A', '#413D46']];
+  function dirtyAt(y) { dirty.add(Math.floor(y / CH)); }
+  function dirtyKey(key) { if (key != null) dirty.add(Math.floor(Math.floor(key / W) / CH)); }
+  function markAllDirty() { for (const k of chunkCache.keys()) dirty.add(k); }
+  function drawFind(g, k, x, y, c) {
+    const cx2 = x + c / 2, cy2 = y + c / 2, r = c * 0.32;
+    g.save(); g.translate(cx2, cy2);
+    const circle = (rr, f) => { g.fillStyle = f; g.beginPath(); g.arc(0, 0, rr, 0, 7); g.fill(); };
+    if (k === 0) { circle(r, '#C8372D'); g.strokeStyle = '#F4D2CC'; g.lineWidth = c * 0.05; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; g.beginPath(); g.moveTo(Math.cos(a) * r * 0.75, Math.sin(a) * r * 0.75); g.lineTo(Math.cos(a) * r * 1.1, Math.sin(a) * r * 1.1); g.stroke(); } }
+    else if (k === 1) { circle(r * 0.9, '#D9C8A8'); g.fillStyle = '#6B5B44'; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.beginPath(); g.arc(a * r * 0.25, b * r * 0.25, r * 0.1, 0, 7); g.fill(); } }
+    else if (k === 2) { circle(r * 0.85, '#4FA3E0'); circle(r * 0.3, 'rgba(255,255,255,.7)'); }
+    else if (k === 3) { circle(r, '#C9A24A'); g.strokeStyle = '#7A5A1E'; g.lineWidth = c * 0.05; g.beginPath(); g.arc(0, 0, r * 0.65, 0, 7); g.stroke(); }
+    else if (k === 4) { g.strokeStyle = '#8A6A4A'; g.lineWidth = c * 0.09; g.beginPath(); g.arc(-r * 0.4, 0, r * 0.38, 0, 7); g.moveTo(0, 0); g.lineTo(r, 0); g.lineTo(r, r * 0.35); g.stroke(); }
+    else if (k === 5) { g.strokeStyle = '#EDE4D4'; g.lineWidth = c * 0.1; g.beginPath(); g.moveTo(-r, r * 0.3); g.lineTo(r * 0.5, r * 0.3); g.lineTo(r, -r * 0.4); g.stroke(); }
+    else if (k === 6) { g.fillStyle = '#3B3B44'; g.beginPath(); g.moveTo(0, -r); g.lineTo(r * 0.6, r * 0.8); g.lineTo(-r * 0.6, r * 0.8); g.closePath(); g.fill(); }
+    else if (k === 7) { g.strokeStyle = '#D8C29A'; g.lineWidth = c * 0.08; g.beginPath(); for (let i = 0; i < 26; i++) { const a = i * 0.45, rr = r * (0.15 + i * 0.033); i ? g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : g.moveTo(0, 0); } g.stroke(); }
+    else if (k === 8) { g.fillStyle = '#EFE8D8'; g.beginPath(); g.moveTo(-r * 0.5, -r * 0.6); g.lineTo(r * 0.5, -r * 0.6); g.lineTo(0, r); g.closePath(); g.fill(); }
+    else { circle(r, '#6B5A7A'); g.fillStyle = '#C9A6FF'; for (let i = 0; i < 5; i++) { const a = i * 1.256; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8); g.lineTo(Math.cos(a + 0.5) * r * 0.5, Math.sin(a + 0.5) * r * 0.5); g.fill(); } }
+    g.restore();
+  }
+  function chunkImage(ci) {
+    let img = chunkCache.get(ci);
+    if (img && !dirty.has(ci)) return img;
+    if (!img) { img = document.createElement('canvas'); chunkCache.set(ci, img); }
+    dirty.delete(ci);
+    const c = Math.max(1, Math.round(cp * dpr)), g = img.getContext('2d');
+    img.width = W * c; img.height = CH * c;
+    const y0 = ci * CH;
+    for (let r = 0; r < CH; r++) {
+      const y = y0 + r, L = LAYER[RW.layer(y)];
+      for (let x = 0; x < W; x++) {
+        const h = RW.hash(s.soil, x, y) & 255;
+        g.fillStyle = h & 1 ? L[0] : L[1]; g.fillRect(x * c, r * c, c, c);
+        if (h > 200) { g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(x * c + (h & 7) / 8 * c, r * c + ((h >> 3) & 7) / 8 * c, c * 0.14, c * 0.14); }
+        if (RW.layer(y) === 2 && h < 90) { g.fillStyle = 'rgba(30,26,24,.35)'; g.beginPath(); g.arc(x * c + c * ((h % 5) + 1) / 6, r * c + c * (((h >> 2) % 5) + 1) / 6, c * 0.12, 0, 7); g.fill(); }
+      }
+      if (y === RW.TOP || y === RW.CLAY || y === RW.GRAVEL) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, r * c, W * c, Math.max(1, c * 0.12)); }
+    }
+    for (let r = 0; r < CH; r++) for (let x = 0; x < W; x++) {
+      const y = y0 + r, k = RW.cell(s, x, y), X = x * c, Y = r * c;
+      if (k.t === 1) { g.fillStyle = '#9A958E'; g.beginPath(); g.roundRect(X + c * 0.04, Y + c * 0.04, c * 0.92, c * 0.92, c * 0.35); g.fill(); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(X + c * 0.25, Y + c * 0.2, c * 0.3, c * 0.12); }
+      else if (k.t === 2) { const f = clamp(k.rem / k.cap, 0, 1); g.fillStyle = 'rgba(64,140,230,' + (0.35 + 0.6 * f) + ')'; g.fillRect(X, Y, c, c); if (((x + y) & 3) === 0) { g.fillStyle = 'rgba(210,235,255,.45)'; g.fillRect(X + c * 0.2, Y + c * 0.3, c * 0.35, c * 0.1); } }
+      else if (k.t === 3) { const f = clamp(k.rem / k.cap, 0, 1); g.fillStyle = 'rgba(150,110,220,' + (0.25 + 0.5 * f) + ')'; g.fillRect(X, Y, c, c); g.fillStyle = 'rgba(235,220,255,' + (0.4 + 0.6 * f) + ')'; g.beginPath(); g.moveTo(X + c * 0.5, Y + c * 0.12); g.lineTo(X + c * 0.75, Y + c * 0.5); g.lineTo(X + c * 0.5, Y + c * 0.88); g.lineTo(X + c * 0.25, Y + c * 0.5); g.closePath(); g.fill(); }
+      else if (k.t === 4) { g.strokeStyle = '#2E3A1E'; g.lineWidth = c * 0.28; g.lineCap = 'round'; g.beginPath(); g.moveTo(X + c * 0.5, Y); g.lineTo(X + c * 0.5, Y + c); g.stroke(); g.strokeStyle = '#5E7A36'; g.lineWidth = c * 0.1; g.stroke(); }
+      else if (k.t === 5) drawFind(g, k.kind, X, Y, c);
+      else if (k.key >= 0 && s.found[k.key]) { g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(X + c / 2, Y + c / 2, c * 0.28, 0, 7); g.fill(); }
+      else if (k.cap > 0 && (s.drain[k.key] != null)) { g.fillStyle = 'rgba(40,80,140,.18)'; g.fillRect(X, Y, c, c); }
+    }
+    return img;
+  }
+
+  // ---------- Drawing ----------
+  let shownBio = s.bio, shownStage = RW.stage(s);
+  function draw(dt) {
+    if (!cw) return;
+    const red = G.reduced;
+    const tgt = camTarget();
+    if (camHold > 0) camHold -= dt; else if (follow) camY = red ? tgt : camY + (tgt - camY) * Math.min(1, dt * 3);
+    shownBio = red ? s.bio : shownBio + (s.bio - shownBio) * Math.min(1, dt * 1.5);
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const top = camY, ys = y => (y - top) * cp;
+    // sky
+    const skyH = ys(0);
+    if (skyH > 0) {
+      const g = cx.createLinearGradient(0, ys(-SKY), 0, skyH); g.addColorStop(0, '#7FB3D9'); g.addColorStop(1, '#E7D7B5');
+      cx.fillStyle = g; cx.fillRect(0, 0, cw, skyH);
+      cx.fillStyle = 'rgba(255,250,230,.7)'; cx.beginPath(); cx.arc(cw * 0.82, ys(-SKY + 2.2), cp * 1.3, 0, 7); cx.fill();
+      drawPlant(ys(0), red);
+      cx.fillStyle = '#5E7B3A'; cx.fillRect(0, skyH - cp * 0.22, cw, cp * 0.3);
+    }
+    // soil chunks
+    const c0 = Math.max(0, Math.floor(top / CH)), c1 = Math.floor((top + rows()) / CH);
+    let renders = 0;
+    for (let ci = c0; ci <= c1; ci++) {
+      if (dirty.has(ci) && chunkCache.has(ci) && renders >= 2) { const im = chunkCache.get(ci); cx.drawImage(im, 0, ys(ci * CH), cw, CH * cp); continue; }
+      if (!chunkCache.has(ci) || dirty.has(ci)) renders++;
+      cx.drawImage(chunkImage(ci), 0, ys(ci * CH), cw, CH * cp);
+    }
+    // reach line
+    const ml = RW.maxLen(s);
+    // roots
+    cx.lineCap = 'round'; cx.lineJoin = 'round';
+    s.tips.forEach((tp, i) => {
+      const p = tp.path, grown = tp.len >= ml;
+      cx.strokeStyle = '#3A2414'; cx.lineWidth = Math.max(2, cp * 0.34);
+      const hd = head(tp, i); cx.beginPath(); cx.moveTo(p[0] * cp, ys(p[1])); for (let k = 2; k < p.length; k += 2) cx.lineTo(p[k] * cp, ys(p[k + 1])); cx.lineTo(hd[0] * cp, ys(hd[1])); cx.stroke();
+      cx.strokeStyle = i === sel ? '#FFF1D0' : '#E6CFA6'; cx.lineWidth = Math.max(1.2, cp * 0.2); cx.stroke();
+    });
+    // targets and tips
+    s.tips.forEach((tp, i) => {
+      const hd = head(tp, i), x = hd[0] * cp, y = ys(hd[1]), grown = tp.len >= ml;
+      if (tp.tx != null && (i === sel || tp.auto)) {
+        cx.strokeStyle = tp.auto ? 'rgba(140,200,255,.6)' : 'rgba(255,240,200,.85)'; cx.lineWidth = 1.5; cx.setLineDash([4, 4]);
+        cx.beginPath(); cx.moveTo(x, y); cx.lineTo(tp.tx * cp, ys(tp.ty)); cx.stroke(); cx.setLineDash([]);
+        cx.beginPath(); cx.arc(tp.tx * cp, ys(tp.ty), Math.max(3, cp * 0.25), 0, 7); cx.stroke();
+      }
+      const pulse = red || grown ? 1 : 0.8 + 0.2 * Math.sin(t * 4 + i);
+      cx.fillStyle = grown ? '#B89A70' : '#FFF6DE'; cx.beginPath(); cx.arc(x, y, Math.max(2.5, cp * 0.24) * pulse, 0, 7); cx.fill();
+      if (i === sel) {
+        cx.strokeStyle = '#FFD86B'; cx.lineWidth = 2; cx.beginPath(); cx.arc(x, y, Math.max(7, cp * 0.6), 0, 7); cx.stroke();
+        cx.fillStyle = '#FFD86B'; cx.font = '700 ' + Math.max(11, cp * 0.55) + 'px system-ui,sans-serif'; cx.textAlign = 'left'; cx.textBaseline = 'middle';
+        cx.fillText(String(i + 1), x + Math.max(9, cp * 0.7), y - Math.max(6, cp * 0.4));
+      }
+    });
+    // floating texts
+    cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    for (let i = floats.length - 1; i >= 0; i--) {
+      const f = floats[i]; f.age += dt;
+      if (f.age > 1.8) { floats.splice(i, 1); continue; }
+      cx.globalAlpha = 1 - f.age / 1.8; cx.font = '700 ' + Math.max(12, cp * 0.6) + 'px system-ui,sans-serif';
+      const y = ys(f.y) - (red ? 14 : 14 + f.age * 22);
+      cx.fillStyle = 'rgba(20,12,6,.75)'; const w = cx.measureText(f.txt).width + 10; cx.fillRect(clamp(f.x * cp, w / 2, cw - w / 2) - w / 2, y - 9, w, 18);
+      cx.fillStyle = f.col; cx.fillText(f.txt, clamp(f.x * cp, w / 2, cw - w / 2), y);
+    }
+    cx.globalAlpha = 1;
+    // depth ruler
+    cx.fillStyle = 'rgba(255,245,225,.75)'; cx.font = '600 11px system-ui,sans-serif'; cx.textAlign = 'right'; cx.textBaseline = 'middle';
+    for (let m = Math.max(1, Math.ceil(top / 10)); m * 10 < top + rows(); m++) { const y = ys(m * 10); cx.fillRect(cw - 8, y, 6, 1.5); cx.fillText(m + ' m', cw - 12, y); }
+  }
+  function drawPlant(gy, red) {
+    const bio = shownBio, st = RW.stage(s), x0 = (RW.PX + 0.5) * cp, lg = Math.log10(1 + bio);
+    const h = Math.min(SKY - 1.4, 0.8 + lg * 1.35) * cp, sway = red ? 0 : Math.sin(t * 1.3) * cp * 0.08 * (1 + lg * 0.2);
+    const tx = x0 + sway, ty = gy - h;
+    cx.strokeStyle = '#4E7A2C'; cx.lineWidth = Math.max(2, cp * (0.12 + lg * 0.05)); cx.lineCap = 'round';
+    cx.beginPath(); cx.moveTo(x0, gy); cx.quadraticCurveTo(x0 - sway * 0.5, gy - h * 0.55, tx, ty); cx.stroke();
+    const nl = Math.min(16, Math.floor(1 + lg * 2.6));
+    for (let i = 0; i < nl; i++) {
+      const f = 0.25 + 0.72 * (i / Math.max(1, nl - 1)), px = x0 + (tx - x0) * f * f, py = gy - h * f, side = i % 2 ? 1 : -1;
+      const len = cp * (0.55 + Math.min(1.4, lg * 0.35)) * (1.15 - f * 0.5), ang = side * (0.5 + 0.25 * Math.sin(t * 1.1 + i)) * (red ? 0.8 : 1);
+      cx.save(); cx.translate(px, py); cx.rotate(side > 0 ? -0.5 + ang * 0.2 : Math.PI + 0.5 + ang * 0.2);
+      cx.fillStyle = i % 3 ? '#5E9A35' : '#73AD44'; cx.beginPath(); cx.ellipse(len * 0.5, 0, len * 0.5, len * 0.2, 0, 0, 7); cx.fill(); cx.restore();
+    }
+    if (st >= 4) for (let i = 0; i < Math.min(6, 1 + Math.floor(lg - 2.5)); i++) {
+      const f = 0.55 + i * 0.08, px = x0 + (tx - x0) * f + (i % 2 ? 1 : -1) * cp * 0.5, py = gy - h * Math.min(1, f + 0.05);
+      cx.fillStyle = '#F2A7C3'; for (let k = 0; k < 5; k++) { const a = k * 1.256 + t * (red ? 0 : 0.2); cx.beginPath(); cx.arc(px + Math.cos(a) * cp * 0.16, py + Math.sin(a) * cp * 0.16, cp * 0.13, 0, 7); cx.fill(); }
+      cx.fillStyle = '#FFD86B'; cx.beginPath(); cx.arc(px, py, cp * 0.09, 0, 7); cx.fill();
+    }
+    if (st >= 5) for (let i = 0; i < Math.min(5, Math.floor(lg - 3)); i++) {
+      const f = 0.4 + i * 0.1, px = x0 + (tx - x0) * f + (i % 2 ? -1 : 1) * cp * 0.4, py = gy - h * f + cp * 0.3;
+      cx.fillStyle = '#D9482F'; cx.beginPath(); cx.arc(px, py, cp * 0.22, 0, 7); cx.fill(); cx.fillStyle = 'rgba(255,255,255,.4)'; cx.beginPath(); cx.arc(px - cp * 0.07, py - cp * 0.07, cp * 0.06, 0, 7); cx.fill();
+    }
+    cx.fillStyle = '#7FB040'; cx.beginPath(); cx.arc(tx, ty, Math.max(2, cp * 0.14), 0, 7); cx.fill();
+  }
+
+  // ---------- Side panel ----------
+  const upsEl = $('#ups'), upBtns = {};
+  for (const k of RW.UPK) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'up'; b.dataset.k = k;
+    b.innerHTML = '<b></b><span class="c"></span><span class="d"></span>';
+    b.addEventListener('click', () => {
+      if (RW.buy(s, k)) { sfx('buy', () => G.tone(520, 0.1, 'square', 0.03, 0, 820)); G.say(RW.UP[k].name + ' level ' + RW.lvl(s, k) + '.'); save(); renderSide(true); }
+      else G.say(RW.lvl(s, k) >= RW.UP[k].max ? RW.UP[k].name + ' is at its top level.' : 'Not enough sugar yet for ' + RW.UP[k].name + '.');
+    });
+    upsEl.appendChild(b); upBtns[k] = b;
+  }
+  const meters = c => c < 10 ? (c * 10).toFixed(0) + ' cm' : (c / 10).toFixed(c < 100 ? 1 : 0) + ' m';
+  let lastSide = '';
+  function renderSide(force) {
+    $('#sSugar').textContent = fmt(s.sugar); $('#sRate').textContent = '+' + fmt(rate) + '/s';
+    $('#sWater').textContent = fmt(wRate); $('#sMin').textContent = fmt(mRate); $('#sDepth').textContent = meters(s.deep);
+    const st = RW.stage(s);
+    $('#pStage').textContent = RW.STAGES[st][1]; $('#pBio').textContent = 'Growth ' + fmt(s.bio);
+    $('#pSeeds').textContent = s.seeds ? s.seeds + (s.seeds === 1 ? ' seed' : ' seeds') + ' dropped: +' + Math.round(s.seeds * 15) + '% to everything. Generation ' + (s.gen + 1) + '.' : 'Generation 1. Drop a seed when the plant flowers for a lasting bonus.';
+    const nt = s.tips.length, mt = RW.maxTips(s), bc = RW.branchCost(s), canB = nt < mt && s.sugar >= bc;
+    const bb = $('#branchBtn'); bb.setAttribute('aria-disabled', String(!canB));
+    $('#branchCost').textContent = nt >= mt ? 'Tips full (' + nt + '/' + mt + ')' : fmt(bc) + ' sugar';
+    bb.setAttribute('aria-label', 'Branch the selected tip, ' + (nt >= mt ? 'no room for more tips, buy Root crown' : 'costs ' + fmt(bc) + ' sugar') + ' (B)');
+    $('#tipCount').textContent = (sel + 1) + ' of ' + nt;
+    const tp = s.tips[sel], ml = RW.maxLen(s);
+    $('#tipInfo').textContent = 'Tip ' + (sel + 1) + ' of ' + nt + ': ' + meters(Math.min(tp.len, ml)) + ' long of ' + meters(ml) + (tp.len >= ml ? ', fully grown' : '') + ', ' + meters(tp.y) + ' deep' + (tp.tx != null ? (tp.auto ? ', sensing water' : ', heading for your mark') : '') + '.';
+    const g = RW.seedGain(s), sbtn = $('#seedBtn');
+    sbtn.setAttribute('aria-disabled', String(g <= 0));
+    $('#seedInfo').textContent = g > 0 ? '+' + g + (g === 1 ? ' seed' : ' seeds') + ', start over stronger' : 'Grow to ' + fmt(RW.PRESTIGE_BIO) + ' (flowering) first';
+    for (const k of RW.UPK) {
+      const b = upBtns[k], L = RW.lvl(s, k), max = L >= RW.UP[k].max, c = RW.upCost(s, k), can = !max && s.sugar >= c;
+      const key = L + ':' + (max ? 'm' : fmt(c)) + ':' + can;
+      if (!force && b.dataset.s === key) continue;
+      b.dataset.s = key;
+      b.children[0].textContent = RW.UP[k].name + (L ? ' ' + L : '');
+      b.children[1].textContent = max ? 'Max' : fmt(c);
+      b.children[2].textContent = RW.UP[k].desc;
+      b.classList.toggle('can', can); b.setAttribute('aria-disabled', String(!can));
+      b.setAttribute('aria-label', RW.UP[k].name + ', level ' + L + (max ? ', at its top level' : ', costs ' + fmt(c) + ' sugar' + (can ? '' : ', not enough sugar yet')) + '. ' + RW.UP[k].desc + '.');
+    }
+    const fk = Object.keys(s.finds).filter(k => s.finds[k] > 0), sig = fk.map(k => k + ':' + s.finds[k]).join();
+    if (force || sig !== lastSide) {
+      lastSide = sig;
+      const ul = $('#finds'); ul.textContent = '';
+      if (!fk.length) { const li = document.createElement('li'); li.className = 'muted'; li.textContent = 'Nothing dug up yet. Things are buried down there.'; ul.appendChild(li); }
+      for (const k of fk) { const n = s.finds[k], f = RW.FINDS[k], li = document.createElement('li'); li.textContent = n + ' ' + (n === 1 ? f[0] : f[1]); ul.appendChild(li); }
+    }
+    cv.setAttribute('aria-label', 'Soil cross-section. ' + RW.STAGES[st][1] + ' above ground, ' + nt + (nt === 1 ? ' root tip' : ' root tips') + ', deepest ' + meters(s.deep) + '. Tab picks a tip, arrow keys steer it, B branches.');
+  }
+
+  // ---------- Actions ----------
+  function doBranch() {
+    const nt = RW.branch(s, sel);
+    if (!nt) { G.say(s.tips.length >= RW.maxTips(s) ? 'No room for another tip. Root crown makes room.' : 'Branching needs ' + fmt(RW.branchCost(s)) + ' sugar.'); return; }
+    sel = s.tips.length - 1; follow = true;
+    sfx('br', () => { G.tone(700, 0.06, 'triangle', 0.05); G.tone(980, 0.09, 'triangle', 0.04, 0.05); });
+    G.say('New tip ' + (sel + 1) + ' branched off.'); save(); renderSide(true);
+  }
+  function selectTip(i) { sel = (i + s.tips.length) % s.tips.length; follow = true; camHold = 0; renderSide(false); G.say($('#tipInfo').textContent); }
+  function steerTo(x, y) { RW.steer(s, sel, x, y); sfx('st2', () => G.tone(440, 0.05, 'sine', 0.03)); }
+  function openSeed() {
+    const g = RW.seedGain(s);
+    if (g <= 0) { G.say('Your plant needs to flower first: growth ' + fmt(RW.PRESTIGE_BIO) + '.'); return; }
+    $('#seedText').textContent = 'Your plant, roots and upgrades start over in fresh soil. You keep your finds and gain ' + g + (g === 1 ? ' seed' : ' seeds') + ', for ' + (s.seeds + g) + ' in all: +' + Math.round((s.seeds + g) * 15) + '% to digging, water, minerals and sugar, for good.';
+    showPanel($('#pSeed'));
+  }
+  function doSeed() {
+    const n = RW.prestige(s); hideOverlay();
+    if (!n) return;
+    s = n; sel = 0; prevHead = []; camY = -SKY; follow = true; chunkCache.clear(); dirty.clear(); shownBio = 1; rate = wRate = mRate = 0;
+    sfx('seed', () => G.tone(260, 0.9, 'sine', 0.05, 0, 900));
+    G.say('Seed dropped. A new sprout in fresh soil, with ' + s.seeds + ' seeds of strength.'); save(); renderSide(true);
+  }
+  function showPanel(p) { for (const q of ov.children) q.hidden = q !== p; ov.hidden = false; const f = p.querySelector('.btn.primary'); if (f && booted) setTimeout(() => f.focus({ preventScroll: true }), 30); }
+  function hideOverlay() { ov.hidden = true; }
+  function showAway(o) {
+    const h = Math.floor(o.away / 3600), m = Math.floor(o.away % 3600 / 60);
+    $('#awayFor').textContent = 'You were gone ' + (h ? h + (h === 1 ? ' hour ' : ' hours ') : '') + m + (m === 1 ? ' minute' : ' minutes') + (o.away >= RW.OFF_CAP ? ' (counted up to 12 hours)' : '') + '.';
+    $('#awayDug').textContent = (o.dug / 10).toFixed(o.dug < 100 ? 1 : 0); $('#awayWater').textContent = fmt(o.w); $('#awaySugar').textContent = fmt(o.s);
+    G.say('While you were away your roots dug ' + (o.dug / 10).toFixed(1) + ' metres and the plant made ' + fmt(o.s) + ' sugar.');
+    showPanel($('#pAway'));
+  }
+
+  // ---------- Input ----------
+  let ptr = null;
+  const toCell = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / cp, (e.clientY - r.top) / cp + camY]; };
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault(); cv.focus({ preventScroll: true });
+    const [x, y] = toCell(e);
+    let near = -1, nd = 2.2 * 2.2;
+    s.tips.forEach((tp, i) => { const d = (tp.x - x) ** 2 + (tp.y - y) ** 2; if (d < nd) { nd = d; near = i; } });
+    ptr = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x, y, near, mode: near >= 0 ? 'tip' : 'tap', cam: camY };
+    if (near >= 0 && near !== sel) { sel = near; renderSide(false); }
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!ptr || e.pointerId !== ptr.id) return;
+    const dx = e.clientX - ptr.sx, dy = e.clientY - ptr.sy;
+    if (ptr.mode === 'tap' && dx * dx + dy * dy > 144) { ptr.mode = 'scroll'; follow = false; }
+    if (ptr.mode === 'scroll') { camY = clamp(ptr.cam - dy / cp, -SKY, Math.max(-SKY, s.deep + 10)); }
+    else if (ptr.mode === 'tip' && dx * dx + dy * dy > 100) { const [x, y] = toCell(e); RW.steer(s, sel, x, y); }
+  });
+  const ptrEnd = e => {
+    if (!ptr || e.pointerId !== ptr.id) return;
+    const m = ptr.mode, dx = e.clientX - ptr.sx, dy = e.clientY - ptr.sy; ptr = null;
+    if (m === 'tap') { const [x, y] = toCell(e); if (y > 0.5) { steerTo(x, y); G.say('Tip ' + (sel + 1) + ' heads for your mark.'); } }
+    else if (m === 'tip' && dx * dx + dy * dy <= 100) G.say('Tip ' + (sel + 1) + ' selected.');
+    else if (m === 'tip') G.say('Tip ' + (sel + 1) + ' steered.');
+  };
+  cv.addEventListener('pointerup', ptrEnd); cv.addEventListener('pointercancel', () => { ptr = null; });
+  cv.addEventListener('wheel', e => { e.preventDefault(); follow = false; camY = clamp(camY + e.deltaY / cp * 0.5, -SKY, Math.max(-SKY, s.deep + 10)); }, { passive: false });
+  function startGrowing() { hideOverlay(); G.store.set('welcomed', true); cv.focus({ preventScroll: true }); G.say('Tap the soil to steer the first root tip.'); }
+  G.onKey(e => {
+    if (!ov.hidden) { if (!$('#pWelcome').hidden && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); startGrowing(); } return; }
+    const onCv = document.activeElement === cv, k = e.key;
+    if (k === 'Tab' && onCv) {
+      if (!e.shiftKey && sel < s.tips.length - 1) { e.preventDefault(); selectTip(sel + 1); }
+      else if (e.shiftKey && sel > 0) { e.preventDefault(); selectTip(sel - 1); }
+      return;
+    }
+    const t0 = e.target, onCtl = t0 && t0.closest && t0.closest('button');
+    if (k === 'u' || k === 'U') { e.preventDefault(); const f = upsEl.querySelector('.up.can') || upsEl.firstElementChild; f.scrollIntoView({ block: 'nearest' }); f.focus(); G.say('Upgrades. ' + Math.max(0, upsEl.querySelectorAll('.up.can').length) + ' you can afford.'); return; }
+    if (k === 'b' || k === 'B') { e.preventDefault(); doBranch(); return; }
+    if (k === 'PageDown' || k === 'PageUp') { e.preventDefault(); follow = false; camY = clamp(camY + (k === 'PageDown' ? 1 : -1) * rows() * 0.6, -SKY, Math.max(-SKY, s.deep + 10)); return; }
+    if (k === 'Home') { e.preventDefault(); follow = false; camY = -SKY; return; }
+    if (k === 'End' || k === 'f' || k === 'F') { e.preventDefault(); follow = true; return; }
+    const dir = { ArrowDown: [0, 6], ArrowLeft: [-6, 2], ArrowRight: [6, 2], ArrowUp: [0, -3] }[k];
+    if (dir && (onCv || !onCtl)) { e.preventDefault(); const tp = s.tips[sel]; steerTo(tp.x + dir[0], tp.y + dir[1]); follow = true; G.say('Tip ' + (sel + 1) + ' steering ' + k.slice(5).toLowerCase() + '.'); }
+  }, () => {});
+  $('#branchBtn').addEventListener('click', doBranch);
+  $('#nextBtn').addEventListener('click', () => selectTip(sel + 1));
+  $('#seedBtn').addEventListener('click', openSeed);
+  $('#seedYes').addEventListener('click', doSeed);
+  $('#seedNo').addEventListener('click', () => { hideOverlay(); $('#seedBtn').focus(); });
+  $('#awayOk').addEventListener('click', () => { hideOverlay(); cv.focus({ preventScroll: true }); });
+  $('#startBtn').addEventListener('click', startGrowing);
+  $('#upBtn').addEventListener('click', () => { const f = upsEl.querySelector('.up.can') || upsEl.firstElementChild; f.scrollIntoView({ block: 'nearest', behavior: G.reduced ? 'auto' : 'smooth' }); f.focus({ preventScroll: true }); });
+  $('#surfBtn').addEventListener('click', () => { follow = false; camY = -SKY; camHold = 0; });
+  $('#followBtn').addEventListener('click', () => { follow = true; camHold = 0; });
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => draw(0));
+
+  if (DEBUG) {
+    window.__rw = {
+      RW, get s() { return s; }, set s(v) { s = v; chunkCache.clear(); renderSide(true); }, get sel() { return sel; }, set sel(v) { sel = v; },
+      sim(on) { simOn = on; }, tick(n, dt) { for (let i = 0; i < n; i++) tick(dt || DT); renderSide(true); draw(0); },
+      save, hold() { noSave = true; }, load: () => RW.load(G.store.get('save', null)), draw: () => draw(0), away: showAway, render: () => renderSide(true)
+    };
+  }
+  let booted = false;
+  resize(); renderSide(true); draw(0);
+  if (awayReport) { afterOffline(awayReport); showAway(awayReport); }
+  else if (!G.store.get('welcomed', false)) showPanel($('#pWelcome'));
+  booted = true;
+  loop();
+  G.ready();
+})();
+</script>
+</body>
+</html>

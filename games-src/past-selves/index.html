@@ -1,0 +1,1042 @@
+<!doctype html>
+<html lang="en" data-slug="past-selves">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Past Selves</title>
+<style>
+:root{--surface:#FAFAF7;--raised:#FFFFFF;--text:#15171C;--muted:#585F6B;--accent:#B93A12;--on-accent:#FFFFFF;--focus:#1D4ED8;--line:rgba(21,23,28,.14);--sunken:#EFEFEA;--soft:rgba(185,58,18,.12);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--surface:#101216;--raised:#191C22;--text:#ECEDEF;--muted:#A3A9B4;--accent:#FF9466;--on-accent:#1A0D06;--focus:#8AB4FF;--line:rgba(236,237,239,.16);--sunken:#0B0D10;--soft:rgba(255,148,102,.16)}}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--surface);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.bar{flex:none;display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 6px 6px 14px;background:var(--raised);border-bottom:1px solid var(--line)}
+.title{margin:0;font-size:1.05rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.stats{display:flex;gap:14px;margin-left:auto;font-variant-numeric:tabular-nums}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;min-width:2.2em}
+.stat b{font-size:1.1rem;font-weight:700}
+.stat span{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.tools{display:flex;gap:2px}
+button{font:inherit;color:inherit;cursor:pointer}
+.icon{width:44px;height:44px;border:0;border-radius:10px;background:transparent;display:grid;place-items:center;padding:0;font-weight:700;font-size:1.15rem}
+.icon:hover{background:var(--sunken)}
+.icon:disabled{opacity:.45;cursor:default}
+.icon .x{display:none}.icon[aria-pressed=true] .x{display:inline}.icon[aria-pressed=true] .w{display:none}
+.btn{min-height:44px;min-width:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--raised);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:12px;background:color-mix(in srgb,var(--surface) 22%,transparent);z-index:5;overflow:auto}
+.panel{background:var(--raised);border:1px solid var(--line);border-radius:16px;padding:18px 20px;max-width:min(100%,440px);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.14);display:flex;flex-direction:column;gap:10px;align-items:center}
+.panel h2{margin:0;font-size:1.35rem}
+.panel p{margin:0;color:var(--muted)}
+.panel .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.big{font-size:2rem;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;line-height:1.1}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--raised);color:var(--text);padding:18px 22px;width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{margin:0 0 8px;font-size:1.2rem}
+dialog ul{margin:.3em 0 .8em;padding-left:1.2em}
+dialog li{margin:.25em 0}
+dialog p{margin:.4em 0}
+kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--surface)}
+@media (max-width:379px){.title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar{padding-left:10px}.stats{gap:10px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important;scroll-behavior:auto!important}}
+@media (max-width:429px){.title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar{padding-left:10px}}
+
+/* ---- Past Selves ---- */
+.stage{flex:1;min-height:0;min-width:0;position:relative;display:grid;grid-template:"view" minmax(0,1fr)/minmax(0,1fr);gap:10px;padding:12px}
+.view{grid-area:view;position:relative;min-height:0;min-width:0;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#16131C;touch-action:none}
+#cv{display:block;width:100%;height:100%}
+.toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:calc(100% - 20px);background:rgba(20,16,24,.82);color:#F4E9D8;border:1px solid rgba(242,193,78,.35);border-radius:10px;padding:6px 12px;font-size:.9rem;text-align:center;pointer-events:none;line-height:1.3;transition:opacity .4s}
+.toast b{color:#F2C14E}
+.toast.off{opacity:0}
+.pads{display:none;gap:8px;touch-action:none}
+.pad{min-height:58px;min-width:58px;border:1px solid var(--line);border-radius:14px;background:var(--raised);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:700;font-size:.78rem;padding:0 6px;touch-action:none}
+.pad svg{width:26px;height:26px;fill:currentColor;flex:none}
+.pad.on{background:var(--soft)}
+.pad.small{min-width:50px}
+.touch .stage{grid-template:"view view" minmax(0,1fr) "move act" auto/auto 1fr;padding:8px;gap:8px}
+.touch .pads{display:flex}
+#movePads{grid-area:move}
+#actPads{grid-area:act;justify-content:flex-end}
+#movePads .pad{width:72px}
+#jumpBtn{width:84px}
+@media (orientation:landscape) and (max-height:560px){
+  .touch .stage{grid-template:"move view act" minmax(0,1fr)/auto minmax(0,1fr) auto}
+  #movePads,#actPads{flex-direction:column;justify-content:flex-end}
+  #movePads{flex-direction:row;align-items:flex-end}
+  #movePads .pad{width:60px;height:74px}
+  #actPads .pad{width:84px}
+  #actPads .pad.small{min-height:48px}
+}
+@media (max-height:420px){.bar{min-height:46px;padding-top:1px;padding-bottom:1px}}
+.info{display:none;grid-area:info;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;color:var(--muted);font-size:.95rem;padding:0 8px;min-height:0;overflow:hidden}
+.info b{color:var(--text);font-size:1.1rem}
+#infoMsg{color:var(--text);font-weight:600;min-height:1.4em}
+@media (orientation:portrait) and (max-width:700px){
+  .touch .stage{grid-template:"view view" auto "info info" minmax(0,1fr) "move act" auto/auto 1fr}
+  .touch .view{aspect-ratio:320/214;width:100%;align-self:start}
+  .touch .info{display:flex}
+  .touch .toast{display:none}
+  .touch .pad{min-height:72px}
+}
+.levels{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;width:100%}
+.lv{min-height:50px;min-width:44px;border-radius:10px;border:1px solid var(--line);background:var(--raised);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;line-height:1.1;font-variant-numeric:tabular-nums}
+.lv b{font-size:1rem}
+.lv span{font-size:.7rem;color:var(--muted);min-height:1em}
+.lv:hover:not(:disabled){border-color:var(--muted)}
+.lv.done{background:var(--soft)}
+.lv.cur{outline:2px solid var(--accent);outline-offset:1px}
+.lv:disabled{opacity:.45;cursor:default}
+.panel.wide{max-width:min(100%,520px)}
+@media (max-width:460px){.levels{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.hint{font-size:.85rem}
+.btn.wide{min-width:min(100%,240px);min-height:50px;font-size:1.05rem}
+.panel .lead{max-width:36ch}
+.res{display:flex;gap:18px;justify-content:center;font-variant-numeric:tabular-nums}
+.res div{display:flex;flex-direction:column;align-items:center}
+.res b{font-size:1.5rem}
+.res span{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+@media (max-height:420px){.panel{padding:12px 16px;gap:8px}.panel .lead{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="bar">
+<h1 class="title">Past Selves</h1>
+<div class="stats">
+<div class="stat"><b id="sLevel">1</b><span>Level</span></div>
+<div class="stat"><b id="sSelf">1/1</b><span>Self</span></div>
+<div class="stat"><b id="sTime">0.0</b><span>Time</span></div>
+</div>
+<div class="tools">
+<button class="icon" id="levelsBtn" type="button" aria-label="Level select"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" fill="currentColor"/></svg></button>
+<button class="icon" id="pauseBtn" type="button" aria-label="Pause" aria-pressed="false" disabled><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path class="w" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/><path class="x" d="M8 5l11 7-11 7z" fill="currentColor"/></svg></button>
+<button class="icon" id="helpBtn" type="button" aria-label="How to play" aria-haspopup="dialog">?</button>
+<button class="icon" id="muteBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+</div>
+</header>
+<main class="stage" id="stage">
+<div class="view" id="view"><canvas id="cv" role="img" aria-label="Past Selves: a clockwork attic room with a door, plates, gates and your past selves"></canvas><div class="toast off" id="toast" aria-hidden="true"></div></div>
+<div class="info" id="info" aria-hidden="true"><b id="infoName">Past Selves</b><span id="infoHint"></span><span id="infoMsg"></span></div>
+<div class="pads" id="movePads" role="group" aria-label="Move">
+<button type="button" class="pad" id="leftBtn" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l10-8v16z"/></svg></button>
+<button type="button" class="pad" id="rightBtn" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12L9 20V4z"/></svg></button>
+</div>
+<div class="pads" id="actPads" role="group" aria-label="Actions">
+<button type="button" class="pad small" id="undoBtn" aria-label="Undo last self"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L3 10l6 5v-3.5h6a3.5 3.5 0 0 1 0 7h-4V21h4a5.5 5.5 0 0 0 0-11H9z"/></svg><span aria-hidden="true">Undo</span></button>
+<button type="button" class="pad" id="rewindBtn" aria-label="Rewind: start the next self"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 1-7.4 5h2.3A6 6 0 1 0 12 6v3L7.5 5 12 1z"/><path d="M11 8h2v4.6l3 1.8-1 1.7-4-2.4z"/></svg><span aria-hidden="true">Rewind</span></button>
+<button type="button" class="pad" id="jumpBtn" aria-label="Jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 9h-5v7H9v-7H4z"/></svg><span aria-hidden="true">Jump</span></button>
+</div>
+<div class="overlay" id="ov">
+  <div class="panel" id="pStart">
+    <h2>Past Selves</h2>
+    <p class="lead">Every run you make is remembered. Rewind, and your past selves replay exactly what you did: holding plates, standing as steps, riding lifts. Work with them to reach the door.</p>
+    <button class="btn primary wide" id="contBtn" type="button">Play level 1</button>
+    <button class="btn" id="chooseBtn" type="button">Choose level</button>
+    <p class="hint" id="startHint">Space or Enter plays. Arrow keys or WASD move, Space jumps, X rewinds.</p>
+  </div>
+  <div class="panel wide" id="pLevels" hidden>
+    <h2>Choose a level</h2>
+    <p class="hint" id="lvSummary">0 of 32 solved</p>
+    <div class="levels" id="levels" role="group" aria-label="Levels"></div>
+    <div class="row"><button class="btn" id="lvBack" type="button">Back</button></div>
+  </div>
+  <div class="panel" id="pWin" hidden>
+    <h2 id="winTitle">Door reached</h2>
+    <div class="res">
+      <div><b id="winSelves">1</b><span>Selves</span></div>
+      <div><b id="winTime">0.0</b><span>Seconds</span></div>
+    </div>
+    <p id="winNote">Par 1</p>
+    <div class="row">
+      <button class="btn primary" id="nextBtn" type="button">Next level</button>
+      <button class="btn" id="replayBtn" type="button">Replay</button>
+      <button class="btn" id="winLevels" type="button">Levels</button>
+    </div>
+  </div>
+  <div class="panel" id="pPause" hidden>
+    <h2>Paused</h2>
+    <p>The clockwork waits for you.</p>
+    <div class="row">
+      <button class="btn primary" id="resumeBtn" type="button">Resume</button>
+      <button class="btn" id="restartBtn" type="button">Restart level</button>
+      <button class="btn" id="pauseLevels" type="button">Levels</button>
+    </div>
+  </div>
+</div>
+</main>
+</div>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<dialog id="help" aria-labelledby="helpTitle">
+<h2 id="helpTitle" tabindex="-1">How to play Past Selves</h2>
+<p>Reach the glowing door. Each room lets you play several runs, called selves. When you <b>rewind</b>, the room resets and a new self starts from the beginning, while every earlier self replays exactly what it did, button press for button press.</p>
+<ul>
+<li><b>Move:</b> <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd>. <b>Jump:</b> <kbd>Space</kbd>, <kbd>↑</kbd>, <kbd>W</kbd> or <kbd>Z</kbd>; hold it to jump higher.</li>
+<li><b>Rewind:</b> <kbd>X</kbd> or <kbd>R</kbd> ends this run and starts the next self. <b>Undo:</b> <kbd>Backspace</kbd> removes your last past self. <kbd>P</kbd> pauses.</li>
+<li>The clock starts when you first move. A run also ends when the timeline bar under the room fills up.</li>
+<li>When a past self's recording ends, it stays where it stopped, so it can keep holding a plate.</li>
+<li><b>Plates</b> (marked ●, ▲ or ■) are pressed while a self or crate stands on them. Gates with the same mark open while their plate is pressed. Gates marked with a cross do the opposite: they close while the plate is pressed. A gate never closes on someone standing in it.</li>
+<li><b>Lifts</b> rise while their plate is pressed and sink when it is released. Push <b>crates</b> by walking into them. Brass pins hurt: you restart the run.</li>
+<li><b>Selves are solid on top:</b> you can stand on a past self (or it on you), and ride along when it moves or jumps, but you walk straight through each other.</li>
+<li><b>Paradox:</b> if you get in the way of a past self so it cannot do what it did (you moved its crate, stood under it, changed a plate it relied on), it shimmers and freezes where it is for the rest of the run. Usually that means Undo and try again.</li>
+</ul>
+<p>Each room has a par: the fewest selves we know it needs. Your fewest selves and fastest time for each room are saved on this device.</p>
+<p style="text-align:right;margin-top:14px"><button class="btn primary" id="helpClose" type="button">Got it</button></p>
+</dialog>
+<script>
+'use strict';
+const G = (() => {
+  const SLUG = document.documentElement.dataset.slug;
+  const SL = window.SL;
+  const $ = (s) => document.querySelector(s);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(SLUG + ':' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(SLUG + ':' + k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
+  };
+  const rmq = matchMedia('(prefers-reduced-motion: reduce)');
+  const live = $('#live'); let liveT = 0;
+  function say(msg) { clearTimeout(liveT); live.textContent = ''; liveT = setTimeout(() => { live.textContent = msg; }, 50); }
+
+  // Sound: Web Audio only, created after the first user gesture.
+  let ac = null, muted = !!store.get('muted', false);
+  const muteBtn = $('#muteBtn');
+  function unlock() {
+    if (ac) { if (ac.state === 'suspended' && !paused()) ac.resume().catch(() => {}); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try { ac = new AC(); } catch (e) { ac = null; }
+  }
+  addEventListener('pointerdown', unlock, true);
+  addEventListener('keydown', e => { if (e.key !== 'Escape') unlock(); }, true);
+  function tone(freq, dur, type, vol, delay, to) {
+    if (muted || !ac || paused()) return;
+    try {
+      const t = ac.currentTime + (delay || 0), d = dur || 0.12;
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t); o.stop(t + d + 0.03);
+    } catch (e) { /* ignore audio errors */ }
+  }
+  function renderMute() {
+    muteBtn.setAttribute('aria-pressed', String(muted));
+    muteBtn.setAttribute('aria-label', 'Mute sound');
+    muteBtn.title = muted ? 'Sound off' : 'Sound on';
+  }
+  muteBtn.addEventListener('click', () => { muted = !muted; store.set('muted', muted); renderMute(); say(muted ? 'Sound off' : 'Sound on'); });
+  renderMute();
+
+  // Pausing: portal shim, hidden tab, help dialog.
+  const reasons = new Set(), onP = [];
+  function paused() { return reasons.size > 0; }
+  function pause(r) { const was = paused(); reasons.add(r); if (!was) onP.forEach(f => f(r)); }
+  function resume(r) { reasons.delete(r); }
+  if (SL) { try { SL.onPause(() => pause('portal')); SL.onResume(() => resume('portal')); } catch (e) { /* no shim */ } }
+  addEventListener('sl:pause', () => pause('portal'));
+  addEventListener('sl:resume', () => resume('portal'));
+  document.addEventListener('visibilitychange', () => { document.hidden ? pause('hidden') : resume('hidden'); });
+
+  const help = $('#help'), helpBtn = $('#helpBtn');
+  function openHelp() {
+    if (help.open) return;
+    if (typeof help.showModal === 'function') help.showModal(); else help.setAttribute('open', '');
+    help.scrollTop = 0; $('#helpTitle').focus();
+    pause('help');
+  }
+  helpBtn.addEventListener('click', openHelp);
+  $('#helpClose').addEventListener('click', () => { help.close ? help.close() : help.removeAttribute('open'); });
+  help.addEventListener('close', () => { resume('help'); helpBtn.focus(); });
+
+  function onKey(fn, up) {
+    addEventListener('keydown', e => {
+      if (help.open || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      const onCtl = !!(t && t.closest && t.closest('button,select,input,a'));
+      if (onCtl && (e.key === ' ' || e.key === 'Enter')) return;
+      fn(e);
+    });
+    addEventListener('keyup', up);
+  }
+  let readied = false;
+  function ready() { if (readied) return; readied = true; try { if (SL && SL.ready) SL.ready(); } catch (e) { /* ignore */ } }
+  return { $, store, say, tone, onKey, ready, onPause: f => onP.push(f), paused, get reduced() { return rmq.matches; } };
+})();
+</script>
+<script>
+// ==ENGINE==
+// Past Selves engine: pure, deterministic, integer maths only (no DOM). 1 px = 16 units, 1 tile = 16 px.
+const PSE = (() => {
+  const TS = 256, COLS = 20, ROWS = 12, BW = 160, BH = 224, XB = 224, LT = 64;
+  const SPD = 26, GRAV = 6, MAXF = 120, JV = 94, CUT = 30, COY = 6, BUF = 6, LSPD = 16, PTOL = 0;
+  const floor = Math.floor;
+  function parse(def) {
+    const rows = def[4].split('/'), t = new Uint8Array(COLS * ROWS);
+    const L = { name: def[0], par: def[1], max: def[2], limit: def[3] * 60, hint: def[5] || '', t, start: null, door: null, plates: [], gates: [], lifts: [], boxes: [], spikes: [], rails: [] };
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const ch = (rows[r] || '')[c] || '#', x = c * TS, y = r * TS;
+      let k;
+      if (ch === '#') t[r * COLS + c] = 1;
+      else if (ch === '-') t[r * COLS + c] = 2;
+      else if (ch === 'P') L.start = { x: x + (TS - BW) / 2, y: y + TS - BH };
+      else if (ch === 'D') L.door = { c, r, x, y };
+      else if (ch === '^') L.spikes.push({ c, r, x: x + 24, y: y + 160, w: TS - 48, h: 96 });
+      else if (ch === 'o') L.boxes.push({ x: x + (TS - XB) / 2, y: y + TS - XB });
+      else if (ch === '|') L.rails.push({ c, r });
+      else if ((k = 'abc'.indexOf(ch)) >= 0) L.plates.push({ c, r, ch: k, x: x + 16, y: y + 200, w: TS - 32, h: 56 });
+      else if ((k = 'ABC'.indexOf(ch)) >= 0) L.gates.push({ c, r, ch: k, inv: 0, x, y, w: TS, h: TS });
+      else if ((k = 'XYZ'.indexOf(ch)) >= 0) L.gates.push({ c, r, ch: k, inv: 1, x, y, w: TS, h: TS });
+      else if ((k = 'jkl'.indexOf(ch)) >= 0) {
+        const prev = L.lifts[L.lifts.length - 1];
+        if (prev && prev.r === r && prev.c1 === c - 1 && prev.ch === k) { prev.c1 = c; prev.w += TS; }
+        else L.lifts.push({ c0: c, c1: c, r, ch: k, x, w: TS, h: LT, bot: y });
+      }
+    }
+    for (const lf of L.lifts) {
+      let r = lf.r - 1;
+      while (r >= 0 && rows[r][lf.c0] === '|') r--;
+      lf.top = (r + 1) * TS;
+    }
+    return L;
+  }
+  const LEVELS = [];
+  function solidTile(L, c, r) { return c < 0 || c >= COLS || r < 0 || r >= ROWS || L.t[r * COLS + c] === 1; }
+  function ledgeTile(L, c, r) { return c >= 0 && c < COLS && r >= 0 && r < ROWS && L.t[r * COLS + c] === 2; }
+  const ovX = (a, o) => o.x < a.x + a.w && o.x + o.w > a.x;
+  const ovY = (a, o) => o.y < a.y + a.h && o.y + o.h > a.y;
+  const ov = (a, o) => ovX(a, o) && ovY(a, o);
+
+  function world(L, logs, traces) {
+    const w = { L, tick: 0, chan: [0, 0, 0], bodies: [], boxes: [], gates: L.gates.map(g => Object.assign({ open: 0 }, g)), lifts: L.lifts.map(l => Object.assign({ k: 'l', y: l.bot }, l)), ev: [], rec: [], trace: [], won: 0, dead: 0 };
+    const mk = (i, log, tr) => ({ k: 'b', i, x: L.start.x, y: L.start.y, w: BW, h: BH, vy: 0, gr: 0, coy: 0, buf: 0, jl: 0, alive: 1, log, tr, par: 0, pres: !log, face: 1, run: 0 });
+    logs.forEach((lg, i) => w.bodies.push(mk(i, lg, traces && traces[i])));
+    w.me = mk(logs.length, null); w.bodies.push(w.me);
+    for (const b of L.boxes) w.boxes.push({ k: 'x', x: b.x, y: b.y, w: XB, h: XB, vy: 0, alive: 1 });
+    channels(w, true);
+    return w;
+  }
+  function movers(w) { const m = []; for (const b of w.bodies) if (b.alive) m.push(b); for (const x of w.boxes) m.push(x); return m; }
+  function solids(w, a) {
+    const s = [];
+    for (const g of w.gates) if (!g.open) s.push(g);
+    for (const l of w.lifts) s.push(l);
+    for (const x of w.boxes) if (x !== a) s.push(x);
+    return s;
+  }
+  function ridersOf(w, a) { const r = []; for (const o of movers(w)) if (o !== a && o.y + o.h === a.y && ovX(a, o)) r.push(o); return r; }
+
+  function moveX(w, a, dx) {
+    if (!dx) return 0;
+    const L = w.L, x0 = a.x, riders = ridersOf(w, a);
+    const r0 = floor(a.y / TS), r1 = floor((a.y + a.h - 1) / TS);
+    let nx = a.x + dx;
+    if (dx > 0) {
+      const c0 = floor((a.x + a.w) / TS), c1 = floor((nx + a.w - 1) / TS);
+      out: for (let c = c0; c <= c1; c++) for (let r = r0; r <= r1; r++) if (solidTile(L, c, r)) { nx = Math.min(nx, c * TS - a.w); break out; }
+      for (const o of solids(w, a)) if (ovY(a, o) && o.x >= a.x + a.w && o.x < nx + a.w) {
+        if (a.k === 'b' && o.k === 'x') moveX(w, o, nx + a.w - o.x);
+        nx = Math.min(nx, o.x - a.w);
+      }
+    } else {
+      const c0 = floor((a.x - 1) / TS), c1 = floor(nx / TS);
+      out: for (let c = c0; c >= c1; c--) for (let r = r0; r <= r1; r++) if (solidTile(L, c, r)) { nx = Math.max(nx, (c + 1) * TS); break out; }
+      for (const o of solids(w, a)) if (ovY(a, o) && o.x + o.w <= a.x && o.x + o.w > nx) {
+        if (a.k === 'b' && o.k === 'x') moveX(w, o, nx - (o.x + o.w));
+        nx = Math.max(nx, o.x + o.w);
+      }
+    }
+    a.x = nx;
+    const d = nx - x0;
+    if (d) for (const r of riders) moveX(w, r, d);
+    return d;
+  }
+  function moveY(w, a, dy) {
+    if (!dy) return 0;
+    const L = w.L, y0 = a.y, riders = ridersOf(w, a);
+    const c0 = floor(a.x / TS), c1 = floor((a.x + a.w - 1) / TS);
+    let ny = a.y + dy;
+    if (dy > 0) {
+      const bot = a.y + a.h, r0 = floor(bot / TS), r1 = floor((ny + a.h - 1) / TS);
+      out: for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (solidTile(L, c, r) || (ledgeTile(L, c, r) && r * TS >= bot)) { ny = Math.min(ny, r * TS - a.h); break out; }
+      for (const o of solids(w, a)) if (ovX(a, o) && o.y >= bot && o.y < ny + a.h) ny = o.y - a.h;
+      for (const o of w.bodies) if (o.alive && o !== a && ovX(a, o) && o.y >= bot && o.y < ny + a.h) ny = o.y - a.h;
+      a.y = ny;
+      const d = ny - y0;
+      if (d) for (const r of riders) moveY(w, r, d);
+      return d;
+    }
+    const r0 = floor((a.y - 1) / TS), r1 = floor(ny / TS);
+    out: for (let r = r0; r >= r1; r--) for (let c = c0; c <= c1; c++) if (solidTile(L, c, r)) { ny = Math.max(ny, (r + 1) * TS); break out; }
+    for (const o of solids(w, a)) if (ovX(a, o) && o.y + o.h <= a.y && o.y + o.h > ny) ny = o.y + o.h;
+    a.y = ny;
+    for (const r of riders) { moveY(w, r, ny - y0); if (r.y + r.h > a.y) a.y = r.y + r.h; }
+    return a.y - y0;
+  }
+  function moveLift(w, lf, dy) {
+    if (dy < 0) {
+      let ny = lf.y + dy;
+      for (const o of movers(w)) if (ovX(lf, o) && o.y + o.h >= ny && o.y + o.h <= lf.y) {
+        const need = ny - (o.y + o.h);
+        if (need < 0) moveY(w, o, need);
+        if (o.y + o.h > ny) ny = o.y + o.h;
+      }
+      lf.y = Math.min(lf.y, ny);
+      return;
+    }
+    const riders = ridersOf(w, lf), y0 = lf.y;
+    let ny = lf.y + dy;
+    for (const o of movers(w)) if (ovX(lf, o) && o.y >= lf.y + LT && o.y < ny + LT) ny = o.y - LT;
+    lf.y = Math.max(y0, ny);
+    const d = lf.y - y0;
+    if (d) for (const r of riders) moveY(w, r, d);
+  }
+  function pressed(w, p) { for (const o of movers(w)) if (ov(p, o)) return true; return false; }
+  function channels(w, init) {
+    const act = [0, 0, 0];
+    for (const p of w.L.plates) if (pressed(w, p)) act[p.ch] = 1;
+    for (let i = 0; i < 3; i++) if (!init && act[i] !== w.chan[i]) w.ev.push(['plate', i, act[i]]);
+    w.chan = act;
+    for (const g of w.gates) {
+      const want = g.inv ? !act[g.ch] : !!act[g.ch];
+      if (want && !g.open) { g.open = 1; if (!init) w.ev.push(['gate', g.c, g.r, 1]); }
+      else if (!want && g.open) {
+        let busy = false;
+        for (const o of movers(w)) if (ov(g, o)) busy = true;
+        if (!busy || init) { g.open = 0; if (!init) w.ev.push(['gate', g.c, g.r, 0]); }
+      }
+    }
+  }
+  function body(w, b, inp) {
+    const J = inp & 4;
+    const vx = (inp & 2 ? SPD : 0) - (inp & 1 ? SPD : 0);
+    if (vx) b.face = vx > 0 ? 1 : -1;
+    if (J && !b.jl) b.buf = BUF; else if (b.buf > 0) b.buf--;
+    b.jl = J;
+    if (b.gr) b.coy = COY; else if (b.coy > 0) b.coy--;
+    if (b.buf > 0 && b.coy > 0) { b.vy = -JV; b.buf = 0; b.coy = 0; b.gr = 0; w.ev.push(['jump', b.i]); }
+    if (!J && b.vy < -CUT) b.vy = -CUT;
+    b.vy = Math.min(b.vy + GRAV, MAXF);
+    const mx = moveX(w, b, vx);
+    b.run = vx && mx ? b.run + 1 : 0;
+    const want = b.vy, got = moveY(w, b, want);
+    if (got !== want) { if (want > 0) { if (!b.gr && want > 40) w.ev.push(['land', b.i]); b.gr = 1; } b.vy = 0; }
+    else b.gr = 0;
+  }
+  // One fixed 1/60 s tick. inp = bitmask for the present self: 1 left, 2 right, 4 jump.
+  function step(w, inp) {
+    w.ev.length = 0;
+    channels(w, false);
+    for (const lf of w.lifts) {
+      const target = w.chan[lf.ch] ? lf.top : lf.bot;
+      if (lf.y !== target) moveLift(w, lf, Math.max(-LSPD, Math.min(LSPD, target - lf.y)));
+    }
+    const t = w.tick;
+    for (const b of w.bodies) {
+      if (!b.alive) continue;
+      body(w, b, b.pres ? inp : !b.par && t < b.log.length ? b.log[t] : 0);
+    }
+    for (const x of w.boxes) {
+      x.vy = Math.min(x.vy + GRAV, MAXF);
+      const got = moveY(w, x, x.vy);
+      if (got !== x.vy) { if (x.vy > 40) w.ev.push(['thud']); x.vy = 0; }
+    }
+    for (const b of w.bodies) {
+      if (!b.alive) continue;
+      for (const s of w.L.spikes) if (ov(b, s)) { b.alive = 0; w.ev.push(['die', b.i]); if (b.pres) w.dead = 1; break; }
+      if (!b.pres && b.alive && b.tr && !b.par && 2 * t + 1 < b.tr.length && (Math.abs(b.tr[2 * t] - b.x) > PTOL || Math.abs(b.tr[2 * t + 1] - b.y) > PTOL)) { b.par = 1; w.ev.push(['par', b.i]); }
+    }
+    const me = w.me;
+    w.rec.push(inp); w.trace.push(me.x, me.y);
+    const D = w.L.door;
+    if (me.alive && me.gr && D && me.x + me.w > D.x + 64 && me.x < D.x + TS - 64 && me.y + me.h > D.y + 64 && me.y < D.y + TS) { w.won = 1; w.ev.push(['win']); }
+    w.tick++;
+    return w;
+  }
+  // Compact state for hashing / search.
+  function key(w) {
+    const k = [w.tick];
+    for (const b of w.bodies) k.push(b.alive, b.x, b.y, b.vy, b.gr, b.coy, b.buf, b.jl);
+    for (const x of w.boxes) k.push(x.x, x.y, x.vy);
+    for (const g of w.gates) k.push(g.open);
+    for (const l of w.lifts) k.push(l.y);
+    return k.join(',');
+  }
+  function snap(w) {
+    return { tick: w.tick, chan: w.chan.slice(), bodies: w.bodies.map(b => [b.alive, b.x, b.y, b.vy, b.gr, b.coy, b.buf, b.jl, b.par]), boxes: w.boxes.map(x => [x.x, x.y, x.vy]), gates: w.gates.map(g => g.open), lifts: w.lifts.map(l => l.y), won: w.won, dead: w.dead };
+  }
+  function restore(w, s) {
+    w.tick = s.tick; w.chan = s.chan.slice(); w.won = s.won; w.dead = s.dead;
+    s.bodies.forEach((v, i) => { const b = w.bodies[i]; [b.alive, b.x, b.y, b.vy, b.gr, b.coy, b.buf, b.jl, b.par] = v; });
+    s.boxes.forEach((v, i) => { const x = w.boxes[i]; [x.x, x.y, x.vy] = v; });
+    s.gates.forEach((v, i) => { w.gates[i].open = v; });
+    s.lifts.forEach((v, i) => { w.lifts[i].y = v; });
+  }
+  // Run-length coding of an input log: "mask:count mask:count".
+  const enc = log => { const out = []; for (let i = 0; i < log.length;) { let j = i; while (j < log.length && log[j] === log[i]) j++; out.push(log[i] + ':' + (j - i)); i = j; } return out.join(' '); };
+  const dec = s => { const o = []; for (const p of s.trim().split(/\s+/)) { if (!p) continue; const [m, n] = p.split(':').map(Number); for (let i = 0; i < n; i++) o.push(m); } return o; };
+  // Play a full solution: logs[0..n-2] as echoes (each recorded in its own run first), the last as the present self.
+  function simulate(n, logs, opts) {
+    const L = LEVELS[n], traces = [];
+    let last = null;
+    for (let k = 0; k < logs.length; k++) {
+      const w = world(L, logs.slice(0, k), traces);
+      const log = logs[k], tail = k === logs.length - 1 ? (opts && opts.tail != null ? opts.tail : 90) : 0;
+      for (let t = 0; t < log.length + tail && t < L.limit && !w.won && !w.dead; t++) step(w, t < log.length ? log[t] : 0);
+      traces.push(w.trace.slice(0, 2 * log.length));
+      last = w;
+    }
+    return { won: !!last.won, dead: !!last.dead, tick: last.tick, paradox: last.bodies.filter(b => b.par).length, key: key(last), w: last };
+  }
+  return { TS, COLS, ROWS, BW, BH, XB, LT, LEVELS, parse, world, step, key, snap, restore, enc, dec, simulate, pressed, add(defs) { for (const d of defs) LEVELS.push(parse(d)); } };
+})();
+PSE.add([
+['Wind-Up', 1, 1, 30, '####################/#..................#/#..................#/#..................#/#..................#/#..................#/#..................#/#..................#/#...............D..#/#..........#..######/#P....#....#^^######/####################', 'Run and jump to the door. Hold jump longer to jump higher.'],
+['Brass Rungs', 1, 1, 30, '####################/#..................#/#...............D..#/#............#######/#..................#/#.........---......#/#..................#/#.....---..........#/#..................#/#.---..............#/#P....^^^^^^^^^^^^.#/####################', 'Thin ledges can be jumped through from below. Mind the pins.'],
+['Crate Expectations', 1, 1, 30, '####################/#..................#/#..................#/#..................#/#..................#/#..................#/#..................#/#..............#####/#..............A...#/#..............A...#/#P..o.....a....A.D.#/####################', 'Push the crate onto the plate to open the gate.'],
+['Again, Again', 2, 2, 30, '####################/#..................#/#..................#/#..................#/#..................#/#..................#/#..................#/#..............#####/#..............A...#/#..............A...#/#P.a...........A.D.#/####################', 'Stand on the plate, then Rewind (X). Your past self stays there for you.'],
+['Step Up', 2, 2, 30, '####################/#..................#/#..................#/#..................#/#..................#/#..................#/#..................#/#..................#/#...........#......#/#...........#......#/#P..........#....D.#/####################', 'Past selves are solid on top. Wait by the wall, rewind, and use yourself as a step.'],
+['Going Up', 2, 2, 30, '####################/#..................#/#..................#/#D.................#/###|...............#/#..|...............#/#..|...............#/#..|...............#/#..|...............#/#..|...............#/#P.|............a..#/###j################', 'The plate drives the lift. Who rides it?'],
+['Doorstop', 2, 2, 30, '####################/#..................#/#..................#/#..................#/#..................#/#..................#/#..................#/#........###########/#........A..X.....##/#........A..X.....##/#P..a....A..X....D##/####################', 'A crossed gate shuts while its plate is down. Your past self can step off later.'],
+['Two Hands', 2, 2, 30, '####################/#..................#/#..................#/#..................#/#..................#/#..................#/#..................#/#...........########/#...........A...B..#/#...........A...B..#/#P..a..o..b.A...B.D#/####################'],
+['Piggyback', 2, 2, 30, '####################/#..................#/#..................#/#..................#/#..................#/#..............D...#/#...........########/#...........########/#...........########/#...........########/#P..........########/####################', 'Stand on a past self as it jumps, then jump again near the top.'],
+['Timed Ascent', 2, 3, 30, '####################/#....B......########/#....B......########/#.D..B.b.o..########/###########|########/#..........|.......#/#..........|.......#/#..........|.......#/#..........|.......#/#..........|.......#/#.a........|......P#/###########j########', 'Board the lift before your past self steps on the plate.'],
+['Up the Ladder', 2, 3, 30, '####################/#..................#/#..................#/#..................#/#..................#/#..................#/#..................#/#.a............#####/#####..........A...#/#####..........A...#/#####....o..P..A.D.#/####################', 'Crates make good steps.'],
+['Drawbridge', 2, 3, 30, '####################/#..................#/#..................#/#..................#/#..................#/#..................#/#..................#/#..................#/#P..a............D.#/#######XXXXXX#######/#######^^^^^^#######/####################', 'Crossed gates close while their plate is down: a bridge!'],
+['Three\'s Company', 3, 4, 30, '####################/#..................#/#..................#/#..................#/#.....b............#/#...-----..........#/#..................#/#--........#########/#..........A...B...#/#..--......A...B...#/#P.....a...A...B.D.#/####################', 'Two plates, two gates. Two past selves, then you.'],
+['Lift and Hold', 3, 4, 30, '####################/#...#..............#/#.D.B..............#/#####|.............#/#....|.............#/#....|.............#/#....|.............#/#....|.............#/#....|.............#/#....|.............#/#....|...a....b...P#/#####j##############'],
+['Upstairs', 3, 4, 30, '####################/#..................#/#..................#/#..................#/#..................#/#..................#/#..................#/#......b.....#######/#.....###....B.....#/#.....###....B.....#/#P....###....B...D.#/####################'],
+['Relay', 3, 4, 30, '####################/#..................#/#..................#/#..................#/#..................#/#..................#/#..................#/#####..........#####/#...A..........B...#/#...A..........B...#/#.b.A...P.a....B.D.#/####################', 'One plate opens the way to the next.'],
+['High Plate', 3, 4, 30, '####################/#..................#/#..................#/#..................#/#..................#/#.b................#/####...............#/####.........#######/####.........B.....#/####.........B.....#/####......P..B...D.#/####################', 'Too high for one jump. Ride a past self as it jumps.'],
+['Crate Pair', 3, 4, 30, '####################/#..................#/#..................#/#..................#/#..................#/#..................#/#..................#/#..........#########/#.....b....A.B.C...#/#....###...A.B.C...#/#P..a..o.c.A.B.C.D.#/####################'],
+['Drawbridge II', 3, 4, 30, '####################/#..................#/#..................#/#..................#/#..................#/#..................#/#..............#####/#..............B...#/#P.a.........b.B.D.#/#####XXXXXX#########/#####^^^^^^#########/####################'],
+['Lift Step', 3, 4, 30, '####################/#..................#/#..................#/#...............D..#/#..........#########/#..........#########/#..........#########/#.........|#########/#.........|#########/#.........|#########/#P..a.....|#########/##########j#########', 'A past self riding the lift makes a fine step.'],
+['Late Shift', 3, 4, 30, '####################/#..................#/#..................#/#..................#/#..................#/#..................#/#..................#/#........###########/#........A..X..B..##/#........A..X..B..##/#P.a..b..A..X..B.D##/####################'],
+['Boost Relay', 3, 4, 30, '####################/#..................#/#..................#/#..................#/#..................#/#.c................#/####...............#/####.........#######/####.........B.C...#/####.........B.C...#/####......P.bB.C.D.#/####################', 'Can one past self do two jobs?'],
+['Quartet', 4, 4, 40, '####################/#..................#/#..................#/#..................#/#..c...............#/#.---..............#/#..................#/#....---..##########/#.........A.B.C....#/#..--.....A.B.C....#/#P...a.b..A.B.C..D.#/####################', 'Three plates, three gates, four of you.'],
+['Relay Race', 4, 4, 40, '####################/#..................#/#..................#/#..................#/#####.......########/#...A.......B...C..#/#...A.......B...C..#/#.b.A....P..B.c.C.D#/######.#############/######.#############/######a#############/####################', 'Some places you can only drop into.'],
+['Lift Party', 4, 4, 40, '####################/#....C.............#/#....C.............#/#.D..C....B....c...#/##########|#########/#.........|........#/#.........|........#/#.........|........#/#.........|........#/#.........|........#/#.a.....P.|......b.#/##########j#########'],
+['Step and Holds', 4, 4, 40, '####################/#..................#/#..................#/#..................#/#..................#/#..................#/#..................#/#.b.c........#######/######.......A.B.C.#/######.......A.B.C.#/######a..P...A.B.CD#/####################'],
+['Drawbridge III', 4, 4, 40, '####################/#............C.....#/#............C.....#/#..........D.C...c.#/#.........#####|####/#..............|...#/#..............|...#/#..............|...#/#P.a...........|..b#/#####XXXXX#####k####/#####^^^^^##########/####################'],
+['Crate Trio', 4, 4, 40, '####################/#..................#/#..................#/#..................#/#..................#/#..................#/#..................#/#.c..........#######/####.........A.B.C.#/####.........A.B.C.#/####...o.P.baA.B.CD#/####################', 'The crate can hold a plate, or be a step. Not both.'],
+['Clockwork', 4, 4, 40, '####################/#..................#/#..................#/#..................#/#..................#/#..................#/#..................#/#.......############/#..b....A.X.B.C...##/#.---...A.X.B.C...##/#P.a..c.A.X.B.C..D##/####################'],
+['Helping Hands', 4, 4, 40, '####################/#..................#/#..................#/#..................#/#..................#/#.c................#/####...............#/####......b..#######/####......##..B.C..#/####......##..B.C..#/####..P...##..B.C.D#/####################', 'Your first self cannot reach a plate alone. What can it do instead?'],
+['Escapement', 4, 4, 40, '####################/#.............C....#/#.............C....#/#...........c.C.D..#/#..........#########/#..........#########/#..........#########/#.........|#########/#.........|#########/#.........|#########/#P..a.....|#########/##########j#########'],
+['Midnight', 4, 4, 45, '####################/#.....C.B....#.....#/#.....C.B....#.....#/#.D...C.B...c#.....#/##########|###.....#/#.........|......b.#/#.........|....#####/#.........|....#####/#.........|....#####/#.........|....#####/#.a.......|.P..#####/##########j#########', 'The last door. Every self has a job, and the first has two.'],
+]);
+// ==/ENGINE==
+</script>
+<script>
+'use strict';
+// ---- Past Selves ----
+(() => {
+  const DEBUG = /[?&]debug\b/.test(location.search);
+  const E = PSE, TS = E.TS, U = 16, NLV = E.LEVELS.length;
+  const VW = 320, VH = 192, TLH = 22, TOT = VH + TLH, DT = 1 / 60;
+  const TINT = ['#8EE3C0', '#B9A6FF', '#FFA585'], ME = '#F4E9D8';
+  const CHC = ['#F2C14E', '#4CC9F0', '#FF6FA3'], CHN = ['circle', 'triangle', 'square'];
+  const $ = G.$;
+  const cv = $('#cv'), cx = cv.getContext('2d'), view = $('#view'), toastEl = $('#toast'), infoMsg = $('#infoMsg');
+  const ov = $('#ov'), pStart = $('#pStart'), pLevels = $('#pLevels'), pWin = $('#pWin'), pPause = $('#pPause');
+  const sLevel = $('#sLevel'), sSelf = $('#sSelf'), sTime = $('#sTime'), pauseBtn = $('#pauseBtn');
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+  // ---------- Progress ----------
+  let prog = G.store.get('prog', {});
+  if (!prog || typeof prog !== 'object') prog = {};
+  const rec = n => prog[n + 1] && typeof prog[n + 1] === 'object' ? prog[n + 1] : null;
+  const solved = () => E.LEVELS.reduce((k, _, n) => k + (rec(n) ? 1 : 0), 0);
+  const unlocked = n => { let hi = 0; for (let i = 0; i < NLV; i++) if (rec(i)) hi = i + 1; return n < hi + 3; };
+  let lvl = clamp(G.store.get('lvl', 0) | 0, 0, NLV - 1);
+
+  // ---------- Run state ----------
+  let L = null, selves = [], w = null, phase = 'menu', held = null, phaseT = 0, animT = 0;
+  let frames = [], hist = [], prev = null, parts = [], gateA = [], menuFrom = null, manual = false, manualIn = 0, staticFor = '';
+
+  function snapPrev() { prev = { b: w.bodies.map(b => [b.x, b.y]), x: w.boxes.map(o => [o.x, o.y]), l: w.lifts.map(l => l.y) }; }
+  function pushFrame() {
+    const f = [];
+    for (const b of w.bodies) f.push(b.x, b.y, b.alive);
+    for (const o of w.boxes) f.push(o.x, o.y);
+    for (const l of w.lifts) f.push(l.y);
+    frames.push(f);
+  }
+  function newWorld() {
+    w = E.world(L, selves.map(s => s.log), selves.map(s => s.trace));
+    gateA = w.gates.map(g => g.open ? 1 : 0);
+    hist = w.bodies.map(() => []); frames = []; pushFrame(); snapPrev();
+  }
+  function loadLevel(n, keepSelves) {
+    lvl = clamp(n, 0, NLV - 1); L = E.LEVELS[lvl]; G.store.set('lvl', lvl);
+    if (!keepSelves) selves = [];
+    startRun(true);
+  }
+  function startRun(fresh) {
+    newWorld(); parts = []; phase = 'wait'; phaseT = 0; acc = 0;
+    hud();
+    if (fresh) {
+      $('#infoName').textContent = (lvl + 1) + '. ' + L.name + ' · par ' + L.par;
+      $('#infoHint').textContent = L.hint || 'Coordinate with your past selves to reach the door.';
+      toast('<b>' + (lvl + 1) + '. ' + L.name + '</b> · par ' + L.par + (L.par === 1 ? ' self' : ' selves') + (L.hint ? '<br>' + L.hint : ''), 6000);
+      G.say('Level ' + (lvl + 1) + ', ' + L.name + '. Par ' + L.par + '. ' + (L.hint || '') + ' Move to start the clock.');
+    } else {
+      const k = selves.length + 1;
+      toast(k === 1 ? 'Move to start the clock.' : 'Self ' + k + ' of ' + L.max + ': your past selves are ready to replay.', 3200);
+    }
+    pauseBtn.disabled = false; setPauseBtn(); loop();
+  }
+  function hud() {
+    sLevel.textContent = (lvl + 1);
+    sSelf.textContent = (selves.length + 1) + '/' + L.max;
+    sTime.textContent = (w.tick / 60).toFixed(1);
+  }
+
+  // ---------- Simulation ----------
+  const keysL = new Set(), keysR = new Set(), keysJ = new Set();
+  let btnL = false, btnR = false, btnJ = false, tapJ = false;
+  function readInput() {
+    if (manual) return manualIn;
+    const l = keysL.size || btnL, r = keysR.size || btnR, j = keysJ.size || btnJ || tapJ;
+    tapJ = false;
+    return (l ? 1 : 0) | (r ? 2 : 0) | (j ? 4 : 0);
+  }
+  const anyInput = () => keysL.size || keysR.size || keysJ.size || btnL || btnR || btnJ || tapJ;
+  function tick() {
+    snapPrev();
+    E.step(w, readInput());
+    for (const e of w.ev) onEvent(e);
+    pushFrame();
+    w.bodies.forEach((b, i) => { const h = hist[i]; h.push(b.x, b.y); if (h.length > 64) h.splice(0, 2); });
+    if (w.tick % 6 === 0) hud();
+    if (w.won) win();
+    else if (w.dead) die();
+    else if (w.tick >= L.limit) { G.say('Time is up for this self.'); rewind(false, true); }
+    else if (w.tick >= L.limit - 180 && w.tick % 60 === 0) G.tone(1500, 0.03, 'square', 0.015);
+  }
+  const bpx = b => b.x / U + 5, bpy = b => b.y / U + 7;
+  function onEvent(e) {
+    const t = e[0];
+    if (t === 'jump') { const b = w.bodies[e[1]]; G.tone(b.pres ? 520 : 470, 0.09, 'triangle', b.pres ? 0.05 : 0.02, 0, b.pres ? 760 : 640); if (b.pres) puff(bpx(b), bpy(b) + 7, 3, 'dust'); }
+    else if (t === 'land') { const b = w.bodies[e[1]]; if (b.pres) { G.tone(150, 0.06, 'sine', 0.05); puff(bpx(b), bpy(b) + 7, 4, 'dust'); } }
+    else if (t === 'plate') G.tone(e[2] ? 660 : 440, 0.06, 'square', 0.025);
+    else if (t === 'gate') G.tone(e[3] ? 200 : 300, 0.16, 'sawtooth', 0.025, 0, e[3] ? 320 : 180);
+    else if (t === 'thud') G.tone(110, 0.08, 'sine', 0.05);
+    else if (t === 'die') {
+      const b = w.bodies[e[1]];
+      puff(bpx(b), bpy(b), G.reduced ? 5 : 14, b.pres ? 'hurt' : 'pop', b.pres ? ME : TINT[b.i % 3]);
+      G.tone(b.pres ? 200 : 520, 0.22, 'sawtooth', b.pres ? 0.05 : 0.03, 0, b.pres ? 60 : 180);
+      if (!b.pres) G.say('Past self ' + (b.i + 1) + ' hit the pins.');
+    } else if (t === 'par') {
+      const b = w.bodies[e[1]];
+      puff(bpx(b), bpy(b), G.reduced ? 3 : 10, 'par', TINT[b.i % 3]);
+      G.tone(330, 0.3, 'triangle', 0.04, 0, 300); G.tone(347, 0.3, 'triangle', 0.04, 0.02, 290);
+      G.say('Paradox: past self ' + (b.i + 1) + ' was disturbed and froze.');
+    }
+  }
+
+  // ---------- Flow ----------
+  const inPlay = () => phase === 'wait' || phase === 'run' || phase === 'dead' || phase === 'rewind';
+  function rewind(instant, auto) {
+    if (phase !== 'run' && !(phase === 'wait' && auto)) {
+      if (phase === 'wait' && !instant) { toast('Move first: this self has not done anything yet.', 2200); }
+      return;
+    }
+    const n = selves.length + 1;
+    let msg;
+    if (n < L.max) { selves.push({ log: w.rec.slice(), trace: w.trace.slice() }); msg = 'Rewind. Self ' + (n + 1) + ' of ' + L.max + '. Your past selves replay.'; }
+    else msg = 'No selves left, so this self tries again. Backspace removes a past self.';
+    G.say(msg);
+    G.tone(900, G.reduced ? 0.2 : 0.55, 'triangle', 0.05, 0, 180);
+    if (instant || manual) { startRun(false); return; }
+    phase = 'rewind'; phaseT = 0; held = null; loop();
+  }
+  function undo() {
+    if (!inPlay()) return;
+    if (selves.length) { selves.pop(); G.say('Past self ' + (selves.length + 1) + ' undone. Self ' + (selves.length + 1) + ' of ' + L.max + '.'); }
+    else G.say('Run restarted.');
+    G.tone(600, 0.2, 'triangle', 0.04, 0, 300);
+    startRun(false);
+  }
+  function restartLevel() { selves = []; hideOverlay(); startRun(true); }
+  function die() {
+    phase = 'dead'; phaseT = 0;
+    G.say('Ouch, the pins. This self tries again.');
+  }
+  function win() {
+    phase = 'won'; phaseT = 0; toastOff(0);
+    const s = selves.length + 1, t = w.tick, old = rec(lvl);
+    const best = { s: old ? Math.min(old.s, s) : s, t: old ? Math.min(old.t, t) : t };
+    const newS = !old || s < old.s, newT = !old || t < old.t;
+    prog[lvl + 1] = best; G.store.set('prog', prog);
+    [523, 659, 784, 1047].forEach((f, i) => G.tone(f, 0.25, 'sine', 0.05, i * 0.09));
+    const D = L.door; puff(D.x / U + 8, D.y / U + 8, G.reduced ? 6 : 18, 'spark', '#F2C14E');
+    $('#winTitle').textContent = 'Level ' + (lvl + 1) + ' solved';
+    $('#winSelves').textContent = s; $('#winTime').textContent = (t / 60).toFixed(1);
+    const par = s <= L.par ? (s < L.par ? 'Fewer selves than par! Remarkable.' : 'At par: the fewest selves we know of.') : 'Par is ' + L.par + ' selves. Can you do it with fewer?';
+    $('#winNote').textContent = par + ' Best: ' + best.s + (best.s === 1 ? ' self' : ' selves') + ', ' + (best.t / 60).toFixed(1) + ' s' + (old && (newS || newT) ? ' (new best)' : '') + '.';
+    $('#nextBtn').textContent = lvl + 1 < NLV ? 'Next level' : 'All levels';
+    G.say('Level ' + (lvl + 1) + ' solved with ' + s + (s === 1 ? ' self' : ' selves') + ' in ' + (t / 60).toFixed(1) + ' seconds. ' + par);
+    pauseBtn.disabled = true; setPauseBtn(); hud();
+  }
+  let booted = false;
+  function showPanel(p) {
+    for (const q of [pStart, pLevels, pWin, pPause]) q.hidden = q !== p;
+    ov.hidden = false;
+    if (!booted) return;
+    const f = p.querySelector('.btn.primary,.lv.cur:not(:disabled),.lv:not(:disabled)');
+    if (f) setTimeout(() => f.focus({ preventScroll: true }), 30);
+  }
+  function hideOverlay() { ov.hidden = true; if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur(); }
+  function play(n, keep) { hideOverlay(); menuFrom = null; loadLevel(n, keep); }
+  function pauseGame() { if (!inPlay()) return; held = phase; phase = 'paused'; setPauseBtn(); showPanel(pPause); G.say('Paused'); }
+  function resumeGame() { if (phase !== 'paused' || G.paused()) return; phase = held || 'wait'; held = null; hideOverlay(); setPauseBtn(); lastTs = 0; loop(); G.say('Resumed'); }
+  function setPauseBtn() { const p = phase === 'paused'; pauseBtn.setAttribute('aria-pressed', String(p)); pauseBtn.setAttribute('aria-label', p ? 'Resume' : 'Pause'); }
+  function showLevels() {
+    if (inPlay() || phase === 'paused') menuFrom = phase === 'paused' ? held : phase;
+    phase = 'menu';
+    pauseBtn.disabled = true; setPauseBtn();
+    const box = $('#levels'); box.textContent = '';
+    E.LEVELS.forEach((lv, n) => {
+      const r = rec(n), open = unlocked(n), b = document.createElement('button');
+      b.type = 'button'; b.className = 'lv' + (r ? ' done' : '') + (n === lvl ? ' cur' : ''); b.disabled = !open;
+      b.innerHTML = '<b>' + (n + 1) + '</b><span>' + (r ? (r.s <= lv.par ? '★' : '✓') + r.s : open ? '' : '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1v11H6V10zm2 0h6V7a3 3 0 0 0-6 0z" fill="currentColor"/></svg>') + '</span>';
+      b.setAttribute('aria-label', 'Level ' + (n + 1) + ', ' + lv.name + ', par ' + lv.par + (r ? ', solved with ' + r.s + (r.s === 1 ? ' self' : ' selves') + ', best time ' + (r.t / 60).toFixed(1) + ' seconds' : open ? ', not solved yet' : ', locked'));
+      b.title = lv.name;
+      b.addEventListener('click', () => play(n));
+      box.appendChild(b);
+    });
+    $('#lvSummary').textContent = solved() + ' of ' + NLV + ' solved · ★ means at par · solve a level to open the ones after it';
+    showPanel(pLevels); draw(1);
+  }
+  function showStart() {
+    phase = 'menu'; pauseBtn.disabled = true; setPauseBtn();
+    const n = solved();
+    $('#contBtn').textContent = (n ? 'Continue: level ' : 'Play level ') + (lvl + 1);
+    if (document.documentElement.classList.contains('touch')) $('#startHint').textContent = 'Use the buttons below the room: arrows move, Jump jumps, Rewind starts your next self.';
+    showPanel(pStart);
+  }
+
+  // ---------- Loop ----------
+  let raf = 0, acc = 0, lastTs = 0;
+  function loop() { if (!raf) raf = requestAnimationFrame(frame); }
+  function frame(ts) {
+    raf = 0;
+    const dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.1) : 0; lastTs = ts;
+    const live = !G.paused() && phase !== 'paused' && phase !== 'menu';
+    if (live && !manual) {
+      if (phase === 'wait' && anyInput()) { phase = 'run'; acc = DT; toastOff(1200); }
+      if (phase === 'run') {
+        acc += dt; let n = 0;
+        while (acc >= DT && phase === 'run' && n < 6) { acc -= DT; tick(); n++; }
+        if (n === 6) acc = 0;
+      } else if (phase === 'rewind') { phaseT += dt; if (phaseT >= (G.reduced ? 0.25 : 0.8)) startRun(false); }
+      else if (phase === 'dead') { phaseT += dt; if (phaseT >= 0.9) startRun(false); }
+      else if (phase === 'won') { phaseT += dt; if (phaseT >= 0.9 && ov.hidden) showPanel(pWin); }
+    }
+    if (live || phase === 'won') animT += dt;
+    updateParts(dt);
+    draw(phase === 'run' && !manual ? clamp(acc / DT, 0, 1) : 1);
+    if ((live && phase !== 'won') || parts.length || (phase === 'won' && phaseT < 1.2)) loop(); else lastTs = 0;
+  }
+
+  // ---------- Particles ----------
+  function puff(x, y, n, kind, col) {
+    if (kind === 'dust' && G.reduced) return;
+    for (let i = 0; i < n; i++) {
+      const a = kind === 'dust' ? Math.PI * (1.1 + Math.random() * 0.8) : Math.random() * Math.PI * 2;
+      const sp = kind === 'dust' ? 10 + Math.random() * 14 : 20 + Math.random() * 50;
+      parts.push({ kind, x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: kind === 'dust' ? 0.4 : 0.7, age: 0, col: col || '#C9B79A', r: kind === 'dust' ? 1 + Math.random() : 1 + Math.random() * 1.4 });
+    }
+  }
+  function updateParts(dt) {
+    for (const q of parts) { q.age += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.kind !== 'par') q.vy += 60 * dt; q.vx *= 1 - dt * 2; }
+    parts = parts.filter(q => q.age < q.life);
+  }
+
+  // ---------- Layout ----------
+  let cw = 0, ch = 0, dpr = 1, s = 1, ox = 0, oy = 0;
+  const layer = document.createElement('canvas'), lx = layer.getContext('2d');
+  function resize() {
+    const r = view.getBoundingClientRect();
+    cw = Math.max(1, r.width); ch = Math.max(1, r.height); dpr = Math.min(window.devicePixelRatio || 1, 3);
+    cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+    s = Math.min(cw / VW, ch / TOT); ox = Math.round((cw - VW * s) / 2); oy = Math.round((ch - TOT * s) / 2);
+    staticFor = ''; draw(1);
+  }
+  new ResizeObserver(resize).observe(view);
+
+  // ---------- Static layer: walls, ledges, pins, rails, door ----------
+  const tileAt = (c, r) => c < 0 || c >= 20 || r < 0 || r >= 12 ? 1 : L.t[r * 20 + c];
+  function renderStatic() {
+    const key = lvl + ':' + cw + 'x' + ch + ':' + dpr;
+    if (staticFor === key) return;
+    staticFor = key;
+    layer.width = Math.max(1, Math.round(VW * s * dpr)); layer.height = Math.max(1, Math.round(VH * s * dpr));
+    const g = lx; g.setTransform(s * dpr, 0, 0, s * dpr, 0, 0); g.clearRect(0, 0, VW, VH);
+    // walls
+    for (let r = 0; r < 12; r++) for (let c = 0; c < 20; c++) {
+      const t = tileAt(c, r), x = c * 16, y = r * 16;
+      if (t === 1) {
+        g.fillStyle = (c + r) % 2 ? '#1B1620' : '#1E1823'; g.fillRect(x, y, 16, 16);
+        g.fillStyle = 'rgba(255,235,200,.05)'; g.fillRect(x, y + 7.5, 16, 1); g.fillRect(x + (r % 2 ? 4 : 11), y, 1, 7.5); g.fillRect(x + (r % 2 ? 11 : 4), y + 8.5, 1, 7.5);
+        if (tileAt(c, r - 1) !== 1) { g.fillStyle = '#6B5138'; g.fillRect(x, y, 16, 3); g.fillStyle = '#C9A25A'; g.fillRect(x, y, 16, 1); g.fillStyle = '#3A2C24'; g.fillRect(x + 3, y + 1.2, 1.2, 1.2); g.fillRect(x + 11.5, y + 1.2, 1.2, 1.2); }
+        if (tileAt(c, r + 1) !== 1) { g.fillStyle = '#1A141E'; g.fillRect(x, y + 14.5, 16, 1.5); }
+        if (tileAt(c - 1, r) !== 1) { g.fillStyle = 'rgba(201,162,90,.25)'; g.fillRect(x, y, 1, 16); }
+        if (tileAt(c + 1, r) !== 1) { g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(x + 15, y, 1, 16); }
+      } else if (t === 2) {
+        g.fillStyle = '#7A5A36'; g.fillRect(x, y, 16, 3); g.fillStyle = '#D6AE63'; g.fillRect(x, y, 16, 1);
+        g.fillStyle = '#4A3624'; g.fillRect(x + 7, y + 3, 2, 3);
+      }
+    }
+    // pins
+    for (const p of L.spikes) {
+      const x = p.c * 16, y = p.r * 16 + 16;
+      g.fillStyle = '#4A3A2C'; g.fillRect(x + 1, y - 2, 14, 2);
+      g.fillStyle = '#D9B36A'; g.strokeStyle = '#5A4128'; g.lineWidth = 0.6;
+      for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(x + 1.5 + k * 3.5, y - 2); g.lineTo(x + 3.25 + k * 3.5, y - 7.5); g.lineTo(x + 5 + k * 3.5, y - 2); g.closePath(); g.fill(); g.stroke(); }
+    }
+    // lift rails
+    g.strokeStyle = 'rgba(160,130,90,.35)'; g.lineWidth = 0.8; g.setLineDash([1.5, 1.5]);
+    for (const l of L.lifts) for (let c = l.c0; c <= l.c1; c++) { const x = c * 16 + 2, x2 = c * 16 + 14; g.beginPath(); g.moveTo(x, l.top / U); g.lineTo(x, l.bot / U); g.moveTo(x2, l.top / U); g.lineTo(x2, l.bot / U); g.stroke(); }
+    g.setLineDash([]);
+    // door
+    const D = L.door, dx = D.x / U, dy = D.y / U;
+    g.fillStyle = '#4A3226'; g.beginPath(); g.moveTo(dx + 2, dy + 16); g.lineTo(dx + 2, dy + 6); g.arc(dx + 8, dy + 6, 6, Math.PI, 0); g.lineTo(dx + 14, dy + 16); g.closePath(); g.fill();
+    g.strokeStyle = '#C9A25A'; g.lineWidth = 1; g.stroke();
+    g.fillStyle = '#2A1B14'; g.beginPath(); g.moveTo(dx + 4, dy + 16); g.lineTo(dx + 4, dy + 7); g.arc(dx + 8, dy + 7, 4, Math.PI, 0); g.lineTo(dx + 12, dy + 16); g.closePath(); g.fill();
+  }
+
+  // ---------- Drawing ----------
+  function dot(x, y, r) { cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); }
+  function glyph(k, x, y, r) {
+    cx.beginPath();
+    if (k === 0) cx.arc(x, y, r, 0, 7);
+    else if (k === 1) { cx.moveTo(x, y - r * 1.1); cx.lineTo(x + r * 1.05, y + r * 0.8); cx.lineTo(x - r * 1.05, y + r * 0.8); cx.closePath(); }
+    else cx.rect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7);
+    cx.fill();
+  }
+  function gear(x, y, r, n, a) {
+    cx.save(); cx.translate(x, y); cx.rotate(a); cx.beginPath();
+    for (let i = 0; i < n * 2; i++) { const t = (i / (n * 2)) * Math.PI * 2, rr = i % 2 ? r : r * 0.84; cx.lineTo(Math.cos(t) * rr, Math.sin(t) * rr); cx.lineTo(Math.cos(t + Math.PI / n) * rr, Math.sin(t + Math.PI / n) * rr); }
+    cx.closePath(); cx.moveTo(r * 0.35, 0); cx.arc(0, 0, r * 0.35, 0, 7, true); cx.fill('evenodd'); cx.restore();
+  }
+  function drawSelf(x, y, col, a, face, run, num, par, pres) {
+    const fx = x + 5, fy = y + 14, st = run && !G.reduced ? Math.sin(run * 0.5) : 0;
+    cx.save(); cx.globalAlpha = a;
+    if (par && !G.reduced) cx.translate(Math.sin(animT * 47) * 0.7, 0);
+    cx.fillStyle = col;
+    cx.fillRect(fx - 3 + st, fy - 3, 2, 3); cx.fillRect(fx + 1 - st, fy - 3, 2, 3);
+    cx.beginPath(); cx.moveTo(fx - 5, fy - 2.4); cx.lineTo(fx + 5, fy - 2.4); cx.lineTo(fx + 3.4, fy - 9.4); cx.lineTo(fx - 3.4, fy - 9.4); cx.closePath(); cx.fill();
+    dot(fx, fy - 10.4, 3.8);
+    cx.fillStyle = 'rgba(30,20,36,.35)'; cx.beginPath(); cx.arc(fx, fy - 10.4, 3.8, Math.PI * 1.05, Math.PI * 1.95); cx.lineTo(fx, fy - 11); cx.closePath(); cx.fill();
+    cx.fillStyle = '#1B1520';
+    const ex = face > 0 ? 0.6 : -2.4; cx.fillRect(fx + ex, fy - 10.8, 1.1, 1.6); cx.fillRect(fx + ex + 1.9, fy - 10.8, 1.1, 1.6);
+    if (num) { cx.font = '700 5px system-ui,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(num, fx, fy - 5.6); }
+    if (pres) { cx.fillStyle = '#F2C14E'; dot(fx + face * 4.6, fy - 5.4, 1.2); }
+    if (par) {
+      cx.globalAlpha = 1; cx.strokeStyle = '#FFE08A'; cx.lineWidth = 0.7;
+      if (G.reduced) cx.setLineDash([1, 1]);
+      cx.strokeRect(fx - 6, fy - 15.5, 12, 15.5); cx.setLineDash([]);
+      cx.fillStyle = '#FFE08A'; cx.font = '700 7px system-ui,sans-serif'; cx.textAlign = 'center'; cx.fillText('!', fx, fy - 18);
+    }
+    cx.restore();
+  }
+  function scene(a) {
+    // positions: interpolated live world, or a recorded frame while rewinding
+    const nb = w.bodies.length, f = phase === 'rewind' ? frames[Math.max(0, Math.round((frames.length - 1) * (1 - easeRw(phaseT))))] : null;
+    const B = w.bodies.map((b, i) => f ? { x: f[i * 3], y: f[i * 3 + 1], alive: f[i * 3 + 2] } : { x: prev.b[i][0] + (b.x - prev.b[i][0]) * a, y: prev.b[i][1] + (b.y - prev.b[i][1]) * a, alive: b.alive });
+    const X = w.boxes.map((o, i) => f ? { x: f[nb * 3 + i * 2], y: f[nb * 3 + i * 2 + 1] } : { x: prev.x[i][0] + (o.x - prev.x[i][0]) * a, y: prev.x[i][1] + (o.y - prev.x[i][1]) * a });
+    const Ly = w.lifts.map((l, i) => f ? f[nb * 3 + w.boxes.length * 2 + i] : prev.l[i] + (l.y - prev.l[i]) * a);
+    return { B, X, Ly };
+  }
+  const easeRw = t => { const p = clamp(t / (G.reduced ? 0.25 : 0.8), 0, 1); return p * p * (3 - 2 * p); };
+  function draw(a) {
+    if (!cw || !w) return;
+    renderStatic();
+    const S = scene(a), red = G.reduced;
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx.fillStyle = '#16131C'; cx.fillRect(0, 0, cw, ch);
+    cx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
+    // backdrop: attic gradient, beams, gears
+    const bg = cx.createLinearGradient(0, 0, 0, VH); bg.addColorStop(0, '#2C2436'); bg.addColorStop(1, '#3A2E45');
+    cx.fillStyle = bg; cx.fillRect(0, 0, VW, VH);
+    cx.fillStyle = 'rgba(255,230,190,.035)'; for (let x = 8; x < VW; x += 26) cx.fillRect(x, 0, 1, VH);
+    const lamp = cx.createRadialGradient(VW * 0.5, 10, 4, VW * 0.5, 30, 190); lamp.addColorStop(0, 'rgba(255,200,120,.13)'); lamp.addColorStop(1, 'rgba(255,200,120,0)');
+    cx.fillStyle = lamp; cx.fillRect(0, 0, VW, VH);
+    const ga = red ? 0 : animT * 0.25;
+    cx.fillStyle = 'rgba(201,162,90,.09)'; gear(52 + (lvl * 37) % 60, 70, 34, 12, ga); gear(250 - (lvl * 23) % 50, 120, 46, 16, -ga * 0.74 + 0.2); gear(170, 28, 20, 9, ga * 1.7);
+    // door glow
+    const D = L.door, dxp = D.x / U + 8, dyp = D.y / U + 10, pul = red ? 0.8 : 0.75 + 0.25 * Math.sin(animT * 2.4);
+    const dg = cx.createRadialGradient(dxp, dyp, 1, dxp, dyp, 22); dg.addColorStop(0, 'rgba(255,205,120,' + (0.35 * pul) + ')'); dg.addColorStop(1, 'rgba(255,205,120,0)');
+    cx.fillStyle = dg; cx.fillRect(dxp - 22, dyp - 22, 44, 44);
+    cx.drawImage(layer, 0, 0, VW, VH);
+    cx.fillStyle = 'rgba(255,214,140,' + (0.55 * pul) + ')'; cx.beginPath(); cx.moveTo(dxp - 4, dyp + 6); cx.lineTo(dxp - 4, dyp - 3); cx.arc(dxp, dyp - 3, 4, Math.PI, 0); cx.lineTo(dxp + 4, dyp + 6); cx.closePath(); cx.fill();
+    cx.strokeStyle = '#5A3E22'; cx.lineWidth = 0.6; cx.beginPath(); cx.arc(dxp, dyp - 2, 2.2, 0, 7); cx.moveTo(dxp, dyp - 2); cx.lineTo(dxp, dyp - 3.6); cx.moveTo(dxp, dyp - 2); cx.lineTo(dxp + 1.3, dyp - 1.4); cx.stroke();
+    // plates
+    L.plates.forEach(p => {
+      const on = E.pressed(w, p), x = p.c * 16, y = p.r * 16 + 16, col = CHC[p.ch];
+      cx.fillStyle = '#3A2E26'; cx.fillRect(x + 1, y - 2, 14, 2);
+      if (on) { const pg = cx.createRadialGradient(x + 8, y - 2, 0.5, x + 8, y - 2, 11); pg.addColorStop(0, col); pg.addColorStop(1, 'rgba(0,0,0,0)'); cx.globalAlpha = 0.4; cx.fillStyle = pg; cx.fillRect(x - 3, y - 13, 22, 13); cx.globalAlpha = 1; }
+      cx.fillStyle = col; cx.fillRect(x + 2, y - (on ? 3 : 4), 12, on ? 1.4 : 2.4);
+      cx.fillStyle = '#1B1520'; glyph(p.ch, x + 8, y - (on ? 2.3 : 2.8), 0.9);
+    });
+    // lifts with chains
+    w.lifts.forEach((l, i) => {
+      const y = S.Ly[i] / U, x = l.x / U, ww = l.w / U, col = CHC[l.ch];
+      cx.strokeStyle = 'rgba(190,160,110,.55)'; cx.lineWidth = 0.7;
+      cx.beginPath(); cx.moveTo(x + 2, l.top / U - 2); cx.lineTo(x + 2, y); cx.moveTo(x + ww - 2, l.top / U - 2); cx.lineTo(x + ww - 2, y); cx.stroke();
+      cx.fillStyle = '#8A6A40'; cx.fillRect(x, y, ww, 4); cx.fillStyle = '#D6AE63'; cx.fillRect(x, y, ww, 1);
+      cx.fillStyle = col; cx.fillRect(x + 1, y + 2.2, ww - 2, 1.2);
+      cx.fillStyle = '#2A1B14'; dot(x + ww / 2, y + 2.4, 1.9); cx.fillStyle = col; glyph(l.ch, x + ww / 2, y + 2.4, 1.1);
+    });
+    // gates
+    w.gates.forEach((g, i) => {
+      gateA[i] += ((g.open ? 1 : 0) - gateA[i]) * (red ? 1 : 0.25);
+      const k = 1 - gateA[i], x = g.c * 16, y = g.r * 16, col = CHC[g.ch], h = 2 + 14 * k;
+      cx.fillStyle = 'rgba(20,14,22,.5)'; cx.fillRect(x, y, 16, 1.5);
+      cx.fillStyle = '#3B3444'; for (let b = 0; b < 4; b++) cx.fillRect(x + 1.5 + b * 4, y, 2, h);
+      cx.fillStyle = col; for (let b = 0; b < 4; b++) cx.fillRect(x + 1.9 + b * 4, y, 0.8, h);
+      if (k > 0.5) {
+        cx.fillStyle = 'rgba(20,14,22,.85)'; dot(x + 8, y + 8, 3.3);
+        cx.fillStyle = col; glyph(g.ch, x + 8, y + 8, 1.6);
+        if (g.inv) { cx.strokeStyle = col; cx.lineWidth = 0.8; cx.beginPath(); cx.moveTo(x + 4.5, y + 4.5); cx.lineTo(x + 11.5, y + 11.5); cx.moveTo(x + 11.5, y + 4.5); cx.lineTo(x + 4.5, y + 11.5); cx.stroke(); }
+      }
+    });
+    // crates
+    S.X.forEach(o => {
+      const x = o.x / U, y = o.y / U;
+      cx.fillStyle = '#8A5A33'; cx.fillRect(x, y, 14, 14); cx.strokeStyle = '#3B2414'; cx.lineWidth = 1; cx.strokeRect(x + 0.5, y + 0.5, 13, 13);
+      cx.strokeStyle = '#B98552'; cx.lineWidth = 0.8; cx.beginPath(); cx.moveTo(x + 2, y + 2); cx.lineTo(x + 12, y + 12); cx.moveTo(x + 12, y + 2); cx.lineTo(x + 2, y + 12); cx.stroke();
+    });
+    // selves: trails, echoes, then you
+    w.bodies.forEach((b, i) => {
+      if (b.pres || !S.B[i].alive) return;
+      const h = hist[i], col = TINT[i % 3];
+      if (phase !== 'rewind' && !red) for (let k = h.length - 12, n = 1; k >= 0 && n <= 5; k -= 10, n++) { cx.globalAlpha = 0.16 / n; cx.fillStyle = col; dot(h[k] / U + 5, h[k + 1] / U + 8, 3.2); }
+      cx.globalAlpha = 1;
+      drawSelf(S.B[i].x / U, S.B[i].y / U, col, b.par ? (red ? 0.6 : 0.45 + 0.25 * Math.sin(animT * 13)) : 0.62, b.face, b.run, String(i + 1), !!b.par, false);
+    });
+    const me = w.me, mb = S.B[w.bodies.length - 1];
+    if (mb.alive && phase !== 'dead') {
+      const gx = mb.x / U + 5, gy = mb.y / U + 7, lg = cx.createRadialGradient(gx, gy, 1, gx, gy, 24);
+      lg.addColorStop(0, 'rgba(255,214,140,.2)'); lg.addColorStop(1, 'rgba(255,214,140,0)');
+      cx.fillStyle = lg; cx.fillRect(gx - 24, gy - 24, 48, 48);
+      drawSelf(mb.x / U, mb.y / U, ME, 1, me.face, me.run, '', false, true);
+    }
+    // particles
+    for (const q of parts) {
+      const k = 1 - q.age / q.life;
+      cx.globalAlpha = k * (q.kind === 'dust' ? 0.5 : 0.9); cx.fillStyle = q.col;
+      if (q.kind === 'par') { cx.fillRect(q.x - 0.4, q.y - 2, 0.8, 4); } else dot(q.x, q.y, q.r);
+    }
+    cx.globalAlpha = 1;
+    // rewind wash
+    if (phase === 'rewind') {
+      const p = easeRw(phaseT);
+      cx.fillStyle = 'rgba(70,120,200,' + (0.22 * Math.sin(p * Math.PI) + 0.05) + ')'; cx.fillRect(0, 0, VW, VH);
+      if (!red) { cx.fillStyle = 'rgba(255,255,255,.05)'; for (let y = (animT * 90) % 6; y < VH; y += 6) cx.fillRect(0, y, VW, 1); }
+      cx.fillStyle = 'rgba(244,233,216,.85)'; cx.beginPath();
+      for (const o of [0, 13]) { cx.moveTo(VW / 2 + 4 - o, VH / 2 - 9); cx.lineTo(VW / 2 - 9 - o, VH / 2); cx.lineTo(VW / 2 + 4 - o, VH / 2 + 9); cx.closePath(); }
+      cx.fill();
+    }
+    if (phase === 'dead') { cx.fillStyle = 'rgba(160,30,40,' + (0.25 * (1 - phaseT)) + ')'; cx.fillRect(0, 0, VW, VH); }
+    drawTimeline();
+  }
+  function drawTimeline() {
+    const y0 = VH, x0 = 22, tw = VW - x0 - 8, n = L.max, rowH = Math.min(4.5, 18 / n), lim = L.limit;
+    cx.fillStyle = '#120F16'; cx.fillRect(0, y0, VW, TLH);
+    cx.fillStyle = 'rgba(201,162,90,.5)'; cx.fillRect(0, y0, VW, 0.6);
+    cx.fillStyle = 'rgba(255,255,255,.12)';
+    for (let t = 300; t < lim; t += 300) cx.fillRect(x0 + tw * t / lim, y0 + 2, 0.5, TLH - 4);
+    const top = y0 + (TLH - n * rowH) / 2;
+    cx.font = '700 4px system-ui,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    for (let i = 0; i < n; i++) {
+      const y = top + i * rowH, isMe = i === selves.length, len = i < selves.length ? selves[i].log.length : isMe ? w.tick : 0;
+      const col = isMe ? ME : TINT[i % 3];
+      cx.fillStyle = 'rgba(255,255,255,.06)'; cx.fillRect(x0, y + 0.6, tw, rowH - 1.2);
+      cx.fillStyle = col; cx.globalAlpha = i <= selves.length ? 1 : 0.35;
+      cx.fillText(String(i + 1), 11, y + rowH / 2 + 0.2);
+      if (len) { cx.globalAlpha = isMe ? 1 : 0.75; cx.fillRect(x0, y + 0.6, tw * Math.min(1, len / lim), rowH - 1.2); }
+      const b = w.bodies[i];
+      if (b && b.par) { cx.globalAlpha = 1; cx.fillStyle = '#FFE08A'; cx.fillRect(x0 + tw * Math.min(1, len / lim) - 1, y, 1.2, rowH); }
+      cx.globalAlpha = 1;
+    }
+    const px = x0 + tw * Math.min(1, w.tick / lim), warn = w.tick > lim - 180 && phase === 'run';
+    cx.fillStyle = warn && !G.reduced && Math.sin(animT * 12) > 0 ? '#FF6F6F' : 'rgba(255,240,220,.8)';
+    cx.fillRect(px - 0.4, y0 + 1.5, 0.8, TLH - 3);
+  }
+
+  // ---------- Toast ----------
+  let toastT = 0;
+  function toast(html, ms) { infoMsg.innerHTML = html.indexOf('<b>') === 0 ? 'Move to start the clock.' : html; toastEl.innerHTML = html; toastEl.classList.remove('off'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.add('off'), ms || 3000); }
+  function toastOff(ms) { clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.add('off'), ms || 0); }
+
+  // ---------- Input ----------
+  const LK = new Set(['ArrowLeft', 'KeyA']), RK = new Set(['ArrowRight', 'KeyD']), JK = new Set(['Space', 'ArrowUp', 'KeyW', 'KeyZ']);
+  G.onKey(e => {
+    const c = e.code;
+    if (LK.has(c) || RK.has(c) || JK.has(c) || c === 'ArrowDown') { if (inPlay() || ov.hidden) e.preventDefault(); }
+    if (c === 'KeyP') { e.preventDefault(); phase === 'paused' ? resumeGame() : pauseGame(); return; }
+    if (phase === 'menu' && !pStart.hidden && !ov.hidden && (c === 'Space' || c === 'Enter') && !e.repeat) { e.preventDefault(); play(lvl); return; }
+    if (!inPlay()) return;
+    if (c === 'KeyX' || c === 'KeyR') { e.preventDefault(); if (!e.repeat) rewind(); return; }
+    if (c === 'Backspace' || c === 'Delete') { e.preventDefault(); if (!e.repeat) undo(); return; }
+    if (LK.has(c)) keysL.add(c);
+    if (RK.has(c)) keysR.add(c);
+    if (JK.has(c)) { keysJ.add(c); if (!e.repeat) tapJ = true; }
+  }, e => { keysL.delete(e.code); keysR.delete(e.code); keysJ.delete(e.code); });
+  addEventListener('blur', () => { keysL.clear(); keysR.clear(); keysJ.clear(); btnL = btnR = btnJ = false; });
+  for (const [id, k] of [['#leftBtn', 'L'], ['#rightBtn', 'R'], ['#jumpBtn', 'J']]) {
+    const btn = $(id);
+    const set = v => { if (k === 'L') btnL = v; else if (k === 'R') btnR = v; else { btnJ = v; if (v) tapJ = true; } btn.classList.toggle('on', v); };
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); if (!inPlay()) return; set(true); try { btn.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(ev, () => set(false));
+    btn.addEventListener('click', e => { if (e.detail !== 0 || !inPlay()) return; set(true); setTimeout(() => set(false), k === 'J' ? 160 : 220); });
+  }
+  $('#rewindBtn').addEventListener('click', () => rewind());
+  $('#undoBtn').addEventListener('click', () => undo());
+  $('#contBtn').addEventListener('click', () => play(lvl));
+  $('#chooseBtn').addEventListener('click', showLevels);
+  $('#levelsBtn').addEventListener('click', showLevels);
+  $('#lvBack').addEventListener('click', () => {
+    if (menuFrom && w && L === E.LEVELS[lvl]) { const p = menuFrom === 'dead' || menuFrom === 'rewind' ? 'wait' : menuFrom; menuFrom = null; hideOverlay(); if (p === 'wait') startRun(false); else { phase = p; pauseBtn.disabled = false; setPauseBtn(); lastTs = 0; loop(); } }
+    else showStart();
+  });
+  $('#nextBtn').addEventListener('click', () => { if (lvl + 1 < NLV) play(lvl + 1); else showLevels(); });
+  $('#replayBtn').addEventListener('click', () => play(lvl));
+  $('#winLevels').addEventListener('click', showLevels);
+  $('#resumeBtn').addEventListener('click', resumeGame);
+  $('#restartBtn').addEventListener('click', restartLevel);
+  $('#pauseLevels').addEventListener('click', showLevels);
+  pauseBtn.addEventListener('click', () => { phase === 'paused' ? resumeGame() : pauseGame(); });
+  G.onPause(() => pauseGame());
+  const isTouch = () => document.documentElement.classList.add('touch');
+  if (matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window) isTouch();
+  addEventListener('touchstart', isTouch, { once: true, passive: true });
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => draw(1));
+
+  if (DEBUG) {
+    window.__ps = {
+      E, get phase() { return phase; }, get w() { return w; }, get selves() { return selves; }, get lvl() { return lvl; }, get prog() { return prog; },
+      load(n) { manual = true; play(n); return phase; },
+      // Drive the real game loop logic one tick at a time with the given input masks.
+      play(log) { manual = true; for (const m of log) { if (phase === 'wait') phase = 'run'; if (phase !== 'run') break; manualIn = m; tick(); } manualIn = 0; draw(1); return phase; },
+      rewind() { rewind(true); return selves.length; }, undo() { undo(); return selves.length; },
+      auto(on) { manual = !on; lastTs = 0; loop(); }, draw() { draw(1); }, levels: showLevels, start: showStart
+    };
+  }
+  L = E.LEVELS[lvl]; newWorld(); showStart(); resize(); booted = true;
+  G.ready();
+})();
+</script>
+</body>
+</html>

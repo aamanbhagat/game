@@ -69,6 +69,10 @@ jobs:
         run: npm run test:seesaw-bomb
       - name: Teacup Waiter physics, a balancing bot survives, tilt and no-tilt controls
         run: npm run test:teacup-waiter
+      - name: Past Selves, all 32 levels solved by stored solutions with exactly par selves
+        run: npm run test:past-selves
+      - name: Rootwork, offline progress matches online play, saves, prestige and long runs stay finite
+        run: npm run test:rootwork
       - name: Sandbox test (hostile build)
         run: npm run test:sandbox
       - uses: actions/upload-artifact@v4
