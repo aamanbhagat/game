@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en" data-slug="rally-sprint">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rally Sprint</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{--ink:#0d1220;--panel:rgba(13,18,32,.86);--line:rgba(255,255,255,.14);--text:#f4f1ea;--mute:#aab3c5;--sun:#ffb347;--sun2:#ff7a3d;--gold:#ffd25a;--sky:#9fd4ff}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#1a1d33}
+body{color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#hud{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+:focus{outline:none}
+:focus-visible{outline:3px solid #8AB4FF;outline-offset:3px}
+.btn{font:inherit;font-weight:800;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.08);color:var(--text);cursor:pointer;padding:0 16px;min-height:44px;line-height:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.btn:hover{background:rgba(255,255,255,.16)}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:default}
+.cta{min-width:220px;min-height:60px;font-size:1.55rem;font-style:italic;font-weight:900;letter-spacing:.02em;border:0;background:linear-gradient(100deg,var(--sun),var(--sun2));color:#1b1206;box-shadow:0 10px 30px rgba(255,122,61,.35),inset 0 -3px 0 rgba(0,0,0,.18);border-radius:14px;transform:skewX(-8deg)}
+.cta>span{transform:skewX(8deg);display:inline-block}
+.cta:hover{background:linear-gradient(100deg,#ffc061,#ff8a50)}
+.ib{width:44px;height:44px;padding:0;border-radius:12px;font-size:1.1rem}
+.ib .x{display:none}.ib[aria-pressed=true] .x{display:inline}.ib[aria-pressed=true] .w{display:none}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center}
+#title{justify-content:flex-start;padding-top:max(4vh,12px);background:linear-gradient(rgba(8,10,24,.55),transparent 30%,transparent 55%,rgba(8,10,24,.7))}
+#logo{margin:0;font-size:clamp(2.2rem,7.5vw,4.6rem);line-height:.9;font-style:italic;font-weight:900;letter-spacing:-.02em;text-transform:uppercase;transform:skewX(-8deg);background:linear-gradient(180deg,#fff 20%,#ffd9a0 55%,#ff8a4c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 rgba(0,0,0,.35)) drop-shadow(0 10px 24px rgba(0,0,0,.4))}
+#logo small{display:block;font-size:.28em;letter-spacing:.42em;margin-top:.35em;color:#ffd9a0;-webkit-text-fill-color:#ffd9a0}
+.tag{margin:0;font-size:clamp(.9rem,2.4vw,1.1rem);font-weight:700;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+#play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) skewX(-8deg)}
+#play:active{transform:translate(-50%,calc(-50% + 2px)) skewX(-8deg)}
+#menu{position:absolute;left:50%;top:calc(50% + 44px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;width:min(560px,calc(100vw - 24px))}
+.tabs{display:flex;gap:4px;background:rgba(13,18,32,.6);padding:4px;border-radius:14px;border:1px solid var(--line)}
+.tab{min-height:38px;border:0;background:transparent;font-size:.92rem;padding:0 14px;border-radius:10px;-webkit-backdrop-filter:none;backdrop-filter:none}
+.tab[aria-pressed=true]{background:var(--sun);color:#1b1206}
+.pick{display:flex;gap:6px;width:100%;justify-content:center;flex-wrap:wrap}
+.sel{display:flex;align-items:center;background:rgba(13,18,32,.72);border:1px solid var(--line);border-radius:12px;min-height:44px}
+.sel .btn{border:0;background:transparent;min-height:42px;width:38px;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+.sel .lbl{min-width:132px;padding:0 4px;font-weight:800;font-size:.92rem;line-height:1.15}
+.sel .lbl small{display:block;font-weight:600;color:var(--mute);font-size:.72rem}
+#info{margin:0;min-height:1.3em;font-size:.86rem;font-weight:700;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.7)}
+#info .m{color:var(--gold)}
+.bottom{position:absolute;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;padding:0 12px}
+.keys{margin:0;width:100%;color:#fff;font-weight:700;font-size:.85rem;text-shadow:0 2px 6px rgba(0,0,0,.7)}
+kbd{font:inherit;font-size:.82em;padding:1px 6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-bottom-width:2px;border-radius:5px}
+.pts{font-weight:900;color:var(--gold)}
+#topbar{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));display:flex;gap:6px;pointer-events:auto}
+#topbar .ib{background:rgba(13,18,32,.6)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 20px;width:min(94vw,440px);max-height:calc(100dvh - 20px);overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 24px 60px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.panel h2{margin:0;font-style:italic;font-weight:900;font-size:1.5rem;letter-spacing:.01em;text-transform:uppercase}
+.dim{background:rgba(6,8,18,.45)}
+.big{font-size:3rem;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;font-style:italic}
+.sub{margin:0;font-weight:700;color:var(--mute)}
+.sub.new{color:var(--gold)}
+.medal{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:1.6rem;color:#2a1a06;box-shadow:inset 0 -4px 0 rgba(0,0,0,.2),0 6px 18px rgba(0,0,0,.35)}
+.medal.gold{background:radial-gradient(circle at 35% 30%,#fff3b8,#ffcf3f 45%,#d19a10)}
+.medal.silver{background:radial-gradient(circle at 35% 30%,#fff,#d0d6de 45%,#8f98a6)}
+.medal.bronze{background:radial-gradient(circle at 35% 30%,#ffe0c0,#d98a4a 45%,#9a5426)}
+.medal.none{background:rgba(255,255,255,.12);color:var(--mute)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;width:100%;margin:2px 0}
+.stats div{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-align:left}
+.stats span{display:block;font-size:.7rem;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.stats b{font-size:1.02rem;font-variant-numeric:tabular-nums}
+.targets{display:flex;gap:8px;justify-content:center;font-size:.85rem;font-weight:800;font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.targets i{font-style:normal;display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#unlock{margin:0;padding:8px 12px;border-radius:10px;background:rgba(255,210,90,.15);border:1px solid rgba(255,210,90,.5);color:var(--gold);font-weight:800}
+#garage{justify-content:flex-end;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+#garage .panel{width:min(96vw,720px)}
+#cars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
+.car{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px;min-height:0;border-radius:12px;font-weight:700}
+.car[aria-pressed=true]{border-color:var(--sun);background:rgba(255,179,71,.14)}
+.car b{font-size:.95rem}.car small{color:var(--mute);font-size:.72rem;font-weight:700}
+.car .bars{display:grid;grid-template-columns:auto 1fr;gap:2px 6px;width:100%;margin-top:4px;font-size:.64rem;color:var(--mute);align-items:center}
+.car .bar{height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.car .bar i{display:block;height:100%;background:var(--sun)}
+.car.locked{opacity:.6}
+#carBlurb{margin:0;font-size:.85rem;color:var(--mute);font-weight:600;min-height:2.5em}
+#liveries{display:flex;gap:8px;justify-content:center}
+.sw{width:44px;height:44px;border-radius:50%;padding:0;border:2px solid var(--line)}
+.sw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px var(--sun)}
+#touch{position:fixed;inset:0;pointer-events:none}
+.tbtn{position:absolute;pointer-events:auto;touch-action:none;border-radius:18px;border:1px solid rgba(255,255,255,.3);background:rgba(13,18,32,.42);color:#fff;font-weight:900;font-size:.8rem;display:grid;place-items:center;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.tbtn.on{background:rgba(255,179,71,.55)}
+#tL,#tR{bottom:max(18px,env(safe-area-inset-bottom));width:84px;height:84px;font-size:1.8rem}
+#tL{left:max(14px,env(safe-area-inset-left))}#tR{left:calc(max(14px,env(safe-area-inset-left)) + 96px)}
+#tGas{right:max(14px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:84px;height:132px}
+#tBrake{right:calc(max(14px,env(safe-area-inset-right)) + 96px);bottom:max(18px,env(safe-area-inset-bottom));width:76px;height:84px}
+#tHb{right:calc(max(14px,env(safe-area-inset-right)) + 96px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 96px);width:76px;height:54px}
+body.tilt #tL,body.tilt #tR{display:none}
+#replayBar{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);padding:6px 8px 6px 14px;border-radius:14px;font-weight:800}
+#replayBar .rec{width:10px;height:10px;border-radius:50%;background:#ff4a3a;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+dialog{border:1px solid var(--line);border-radius:18px;background:#141a2c;color:var(--text);padding:18px 22px;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;text-align:left;-webkit-user-select:text;user-select:text;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h2{margin:0 0 8px;font-size:1.25rem;font-style:italic}
+dialog ul{margin:.3em 0 .8em;padding-left:1.2em}
+dialog li{margin:.3em 0}
+dialog p{margin:.5em 0}
+dialog .end{text-align:right;margin:14px 0 0}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0}
+.opt .tabs{flex:none}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+@media (max-height:520px){#title{padding-top:6px;gap:0}#logo{font-size:clamp(1.5rem,5vw,2.3rem)}#logo small{display:none}.tag{display:none}.cta{min-height:50px;min-width:180px;font-size:1.3rem}#menu{top:calc(50% + 32px);gap:6px}.pick{flex-wrap:nowrap}.sel .lbl{min-width:104px;font-size:.84rem}.sel .btn{width:32px}#garageBtn{font-size:.84rem;padding:0 10px}#info{display:none}.keys{display:none}.bottom{top:max(8px,env(safe-area-inset-top));bottom:auto;left:auto;right:max(8px,env(safe-area-inset-right));padding:0;gap:6px;flex-wrap:nowrap}#medalCount{min-height:40px;padding:0 10px;font-size:.85rem}.bottom .ib{width:40px;height:40px}#cars{grid-template-columns:repeat(4,1fr)}.car .bars{display:none}#garage .panel{padding:10px 12px;gap:6px}#carBlurb{min-height:0}}
+@media (max-height:520px) and (max-width:700px){#medalCount span:last-child{display:none}#logo{font-size:1.45rem}}
+@media (max-width:560px){#cars{grid-template-columns:repeat(2,1fr)}.sel .lbl{min-width:104px}.tab{padding:0 10px;font-size:.85rem}}
+@media (max-width:560px) and (min-height:521px){#play{top:44%}#menu{top:calc(44% + 46px)}}
+@media (prefers-reduced-motion:reduce){#replayBar .rec{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="cv" tabindex="-1" role="img" aria-label="Rally Sprint: a rally car on a mountain road at dusk"></canvas>
+<canvas id="hud" aria-hidden="true"></canvas>
+
+<div id="topbar" hidden>
+  <button class="btn ib" type="button" id="camBtn" aria-label="Change camera" title="Camera (C)"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 8h3l2-2h6l2 2h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+  <button class="btn ib" type="button" id="resetBtn" aria-label="Reset to the road" title="Reset to the road (R)"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M4 4v4h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="btn ib" type="button" data-mute aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  <button class="btn ib" type="button" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg></button>
+</div>
+<div id="touch" hidden>
+  <div class="tbtn" id="tL" aria-hidden="true">&#9664;</div>
+  <div class="tbtn" id="tR" aria-hidden="true">&#9654;</div>
+  <div class="tbtn" id="tHb" aria-hidden="true">HANDBRAKE</div>
+  <div class="tbtn" id="tBrake" aria-hidden="true">BRAKE</div>
+  <div class="tbtn" id="tGas" aria-hidden="true">GAS</div>
+</div>
+
+<div class="screen" id="title">
+  <h1 id="logo">Rally Sprint<small>Mountain · Forest · Coast · Snow</small></h1>
+  <p class="tag">Pace notes in your ear, gravel in the arches. Beat the clock.</p>
+  <button class="btn cta" id="play" type="button"><span>Race</span></button>
+  <div id="menu">
+    <div class="tabs" role="group" aria-label="Mode">
+      <button class="btn tab" type="button" data-mode="trial" aria-pressed="true">Time Trial</button>
+      <button class="btn tab" type="button" data-mode="rally" aria-pressed="false">Stage Rally</button>
+      <button class="btn tab" type="button" data-mode="daily" aria-pressed="false">Daily Stage</button>
+    </div>
+    <div class="pick">
+      <div class="sel" id="stageSel"><button class="btn" type="button" id="stPrev" aria-label="Previous stage">&#9664;</button><span class="lbl" id="stLbl" aria-live="polite">Stage</span><button class="btn" type="button" id="stNext" aria-label="Next stage">&#9654;</button></div>
+      <div class="sel" id="wxSel"><button class="btn" type="button" id="wxPrev" aria-label="Previous weather">&#9664;</button><span class="lbl" id="wxLbl" aria-live="polite">Weather</span><button class="btn" type="button" id="wxNext" aria-label="Next weather">&#9654;</button></div>
+      <button class="btn" type="button" id="garageBtn"><span id="carLbl">Car</span></button>
+    </div>
+    <p id="info"></p>
+  </div>
+  <div class="bottom">
+    <span class="btn" id="medalCount" role="status"><span aria-hidden="true">&#9733;</span><span><b class="pts" id="ptsAmt">0</b> medal points</span></span>
+    <button class="btn ib" type="button" id="setBtn" aria-label="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <button class="btn ib" type="button" id="helpBtn" aria-label="How to play" aria-haspopup="dialog">?</button>
+    <button class="btn ib" type="button" data-mute aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="w" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <p class="keys" id="keys"><kbd>&#8593;</kbd><kbd>&#8595;</kbd> or <kbd>W</kbd><kbd>S</kbd> throttle and brake · <kbd>&#8592;</kbd><kbd>&#8594;</kbd> steer · <kbd>Space</kbd> handbrake · <kbd>C</kbd> camera · <kbd>R</kbd> reset</p>
+  </div>
+</div>
+
+<div class="screen dim" id="garage" hidden role="dialog" aria-modal="true" aria-labelledby="garageTitle">
+  <div class="panel">
+    <h2 id="garageTitle">Garage</h2>
+    <div id="cars"></div>
+    <p id="carBlurb"></p>
+    <div id="liveries" role="group" aria-label="Livery"></div>
+    <button class="btn cta" id="garageDone" type="button"><span>Done</span></button>
+  </div>
+</div>
+
+<div class="screen dim" id="results" hidden>
+  <div class="panel">
+    <h2 id="resTitle">Stage complete</h2>
+    <div class="row" style="align-items:center;gap:14px"><div class="medal none" id="resMedal" aria-hidden="true">–</div><div><div class="big" id="resTime">0:00.00</div><p class="sub" id="resBest"></p></div></div>
+    <div class="targets" id="resTargets"></div>
+    <div class="stats" id="resStats"></div>
+    <p id="unlock" hidden></p>
+    <div class="row"><button class="btn cta" id="resNext" type="button"><span>Retry</span></button></div>
+    <div class="row"><button class="btn" id="resReplay" type="button">Watch replay</button><button class="btn" id="resRetry" type="button" hidden>Retry stage</button><button class="btn" id="resMenu" type="button">Menu</button></div>
+  </div>
+</div>
+<div class="screen dim" id="pause" hidden>
+  <div class="panel"><h2>Paused</h2><p class="sub" id="pauseInfo">The clock has stopped.</p><div class="row"><button class="btn cta" id="resume" type="button"><span>Resume</span></button></div><div class="row"><button class="btn" id="restart" type="button">Restart stage</button><button class="btn" id="quit" type="button">Quit to menu</button></div></div>
+</div>
+<div id="replayBar" hidden><span class="rec" aria-hidden="true"></span><span>Replay</span><button class="btn" type="button" id="replayCam">Camera</button><button class="btn" type="button" id="replayExit">Exit</button></div>
+<div class="screen" id="nogl" hidden><div class="panel"><h2>3D graphics are off</h2><p class="sub">Rally Sprint needs WebGL, which this browser or device has switched off.</p></div></div>
+
+<dialog id="settings" aria-labelledby="setTitle">
+<h2 id="setTitle" tabindex="-1">Settings</h2>
+<div class="opt"><span>Steering on touch screens</span><div class="tabs" role="group" aria-label="Touch steering"><button class="btn tab" type="button" data-steer="buttons" aria-pressed="true">Buttons</button><button class="btn tab" type="button" data-steer="tilt" aria-pressed="false">Tilt</button></div></div>
+<p class="sub" id="tiltNote" hidden></p>
+<div class="opt"><span>Driving assist (helps catch slides)</span><div class="tabs" role="group" aria-label="Driving assist"><button class="btn tab" type="button" data-assist="1" aria-pressed="true">On</button><button class="btn tab" type="button" data-assist="0" aria-pressed="false">Off</button></div></div>
+<div class="opt"><span>Ghost car</span><div class="tabs" role="group" aria-label="Ghost car"><button class="btn tab" type="button" data-ghost="1" aria-pressed="true">Show</button><button class="btn tab" type="button" data-ghost="0" aria-pressed="false">Hide</button></div></div>
+<p class="end"><button class="btn cta" id="setClose" type="button"><span>Done</span></button></p>
+</dialog>
+<dialog id="help" aria-labelledby="helpTitle">
+<h2 id="helpTitle" tabindex="-1">How to play Rally Sprint</h2>
+<p>Drive a rally stage against the clock. Your co-driver's pace notes appear at the top: the direction and how sharp the next corner is, from <b>6</b> (nearly flat out) down to <b>1</b> and <b>hairpin</b> (very slow), with warnings like <i>tightens</i>, <i>crest</i> and <i>jump</i>.</p>
+<ul>
+<li><b>Keyboard:</b> <kbd>&#8593;</kbd>/<kbd>W</kbd> throttle, <kbd>&#8595;</kbd>/<kbd>S</kbd> brake and reverse, <kbd>&#8592;</kbd><kbd>&#8594;</kbd>/<kbd>A</kbd><kbd>D</kbd> steer, <kbd>Space</kbd> handbrake, <kbd>C</kbd> camera, <kbd>R</kbd> reset to the road, <kbd>P</kbd> pause, <kbd>M</kbd> sound.</li>
+<li><b>Gamepad:</b> left stick steers, right trigger is throttle, left trigger brakes, <b>A</b> is the handbrake, <b>Y</b> changes camera, <b>B</b> resets, <b>Start</b> pauses.</li>
+<li><b>Touch:</b> steer with the arrows on the left (or tilt your device, in Settings); gas, brake and handbrake are on the right.</li>
+<li><b>Driving:</b> brake before a corner, not in it. Gravel and snow slide more; lift off or countersteer to catch a slide. Pull the handbrake to swing the tail round hairpins.</li>
+<li><b>Surfaces:</b> tarmac grips best, then gravel, mud and snow. Rain makes tarmac slippery and puddles appear; water splashes slow you down.</li>
+<li><b>Modes:</b> Time Trial races your best run's ghost. Stage Rally strings four stages together on one clock. The Daily Stage is the same for everyone today.</li>
+<li><b>Medals:</b> bronze, silver and gold times for each stage and weather. Medal points unlock new cars.</li>
+</ul>
+<p>Best times, ghosts, medals, cars, liveries and settings are saved on this device. Everything you see and hear is made in code.</p>
+<p class="end"><button class="btn cta" id="helpClose" type="button"><span>Got it</span></button></p>
+</dialog>
+<p id="live" class="sr-only" aria-live="polite"></p>
+<script src="game.js"></script>
+</body>
+</html>

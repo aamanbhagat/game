@@ -77,6 +77,8 @@ jobs:
         run: npm run test:deep-salvage
       - name: Orbital Salvagers, all 24 contracts won by scripted solutions, physics conserves momentum, Salvage Run rounds are solvable
         run: npm run test:orbital-salvagers
+      - name: Rally Sprint, every classic and seeded stage driven to the finish in every weather, stable physics, exact ghost replays
+        run: npm run test:rally-sprint
       - name: Sandbox test (hostile build)
         run: npm run test:sandbox
       - uses: actions/upload-artifact@v4

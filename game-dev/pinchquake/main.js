@@ -274,7 +274,7 @@ const gameHooks = {
     if (g.health <= 0) { g.health = 0; endRun('washed'); }
   },
   net() { if (!g || state !== 'play') return; g.netT = 2.2; sfx.net(); this.hurt(3); popup(C.x, C.r * 2 + 1.2, C.z, 'NETTED!', '#f1e7cf', true); },
-  announce(type) { const lvl = { buggy: 1, police: 2, heli: 3 }[type]; if (lvl && !gameHooks['seen' + type]) { gameHooks['seen' + type] = 1; banner(ALARM[lvl][0], ALARM[lvl][1], type === 'buggy' ? 'THEY SQUIRT WATER' : type === 'police' ? 'DODGE THE NETS' : 'WATCH FOR BALLOONS', true); sfx.alarm(); } },
+  announce(type) { const lvl = { buggy: 1, police: 2, heli: 3 }[type]; if (g && g.firstDefLvl == null) g.firstDefLvl = g.heatLvl; if (lvl && !gameHooks['seen' + type]) { gameHooks['seen' + type] = 1; banner(ALARM[lvl][0], ALARM[lvl][1], type === 'buggy' ? 'THEY SQUIRT WATER' : type === 'police' ? 'DODGE THE NETS' : 'WATCH FOR BALLOONS', true); sfx.alarm(); } },
 };
 
 // ---------------- bonus goals ----------------
@@ -710,7 +710,7 @@ if (DEBUG) {
   const snap = () => ({
     state, mode: g && g.mode, reason: g ? g.reason : '', tier: g ? g.tier : 0, tierName: g ? TIERS[g.tier] : '', score: g ? Math.floor(g.score) : 0, heat: g ? Math.round(g.heat) : 0, heatLvl: g ? g.heatLvl : 0,
     health: g ? Math.round(g.health) : 0, timeLeft: g ? Math.round(g.timeLeft) : 0, money: g ? g.money : 0, smashed: g ? g.smashed : 0, bestChain: g ? g.bestChain : 0, bonusDone: g ? g.bonusDone : 0,
-    x: Math.round(C.x), z: Math.round(C.z), scale: +C.scale.toFixed(2), debris: fx.count, ...world.stats(), ...actors.counts, maxDefenders: g ? g.maxDefenders : 0, bank: save.bank, up: { ...save.up }, quality,
+    x: Math.round(C.x), z: Math.round(C.z), scale: +C.scale.toFixed(2), debris: fx.count, ...world.stats(), ...actors.counts, maxDefenders: g ? g.maxDefenders : 0, firstDefLvl: g ? g.firstDefLvl ?? null : null, bank: save.bank, up: { ...save.up }, quality,
   });
   window.__pq = {
     start(mode = 'rampage', o = {}) { if (o.seed !== undefined) baseSeed = o.seed - (save.runs + 1); startRun(mode); return snap(); },

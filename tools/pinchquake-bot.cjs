@@ -72,14 +72,14 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
       s = pq.step(2, 'bot'); t += 2;
       if (s.tier > maxTier) { maxTier = s.tier; tierAt.push(`${s.tierName.toLowerCase()} ${t}s`); }
       maxHeat = Math.max(maxHeat, s.heat); maxLvl = Math.max(maxLvl, s.heatLvl);
-      if (s.defenders && firstDefAt === null) { firstDefAt = t; heatLvlAtDef = maxLvl; }
+      if (s.defenders && firstDefAt === null) { firstDefAt = t; heatLvlAtDef = s.firstDefLvl; }
       if (s.police) police.seen = true; if (s.heli) heli.seen = true;
     }
     const during = s;
     for (let k = 0; k < 10 && s.state !== 'over'; k++) s = pq.step(1, 'bot');
     return { t, during, end: s, maxTier, firstDefAt, heatLvlAtDef, maxHeat, maxLvl, police: police.seen, heli: heli.seen, bank0, tierAt };
   });
-  console.log(`     rampage: ${run.t} s simulated, score ${run.end.score}, smashed ${run.end.smashed}, best chain ${run.end.bestChain}, bonus goals ${run.end.bonusDone}, tiers: ${run.tierAt.join(', ')}; alarm max ${run.maxHeat} (level ${run.maxLvl}); first defender at ${run.firstDefAt} s (after alarm level ${run.heatLvlAtDef}); police ${run.police}, helicopters ${run.heli}; max defenders ${run.end.maxDefenders}; ended: ${run.end.state} (${run.end.reason}), sand dollars +${run.end.money}`);
+  console.log(`     rampage: ${run.t} s simulated, score ${run.end.score}, smashed ${run.end.smashed}, best chain ${run.end.bestChain}, bonus goals ${run.end.bonusDone}, tiers: ${run.tierAt.join(', ')}; alarm max ${run.maxHeat} (level ${run.maxLvl}); first defender at ${run.firstDefAt} s (at alarm level ${run.heatLvlAtDef}); police ${run.police}, helicopters ${run.heli}; max defenders ${run.end.maxDefenders}; ended: ${run.end.state} (${run.end.reason}), sand dollars +${run.end.money}`);
   check(run.t >= 120, `the run lasts several minutes (${run.t} s)`);
   check(run.maxTier >= 2, `the bot reaches at least the third size tier (${run.end.tierName})`);
   check(run.firstDefAt !== null && run.heatLvlAtDef >= 1, 'defenders appear once the alarm rises');

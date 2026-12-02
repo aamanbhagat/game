@@ -35,7 +35,8 @@
     "test:past-selves": "node tools/past-selves-test.cjs",
     "test:rootwork": "node tools/rootwork-test.cjs",
     "test:deep-salvage": "node tools/deep-salvage-bot.cjs",
-    "test:orbital-salvagers": "node tools/orbital-salvagers-bot.cjs"
+    "test:orbital-salvagers": "node tools/orbital-salvagers-bot.cjs",
+    "test:rally-sprint": "node tools/rally-sprint-bot.cjs"
   },
   "engines": {
     "node": ">=22"
