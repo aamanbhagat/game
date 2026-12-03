@@ -252,6 +252,7 @@ const G = (() => {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try { ac = new AC(); } catch (e) { ac = null; }
+    loadSfx();
   }
   addEventListener('pointerdown', unlock, true);
   addEventListener('keydown', e => { if (e.key !== 'Escape') unlock(); }, true);
@@ -270,6 +271,36 @@ const G = (() => {
       o.start(t); o.stop(t + d + 0.03);
     } catch (e) { /* ignore audio errors */ }
   }
+  // Recorded sounds from Kenney's Casino Audio (CC0, sfx/). They are fetched only after the first
+  // input and play through the same audio context as the tones, so the mute button and the portal
+  // mute both apply. Until a file has loaded, or where it cannot be fetched or decoded (a file://
+  // page, a browser without Ogg), sample() returns false and the caller plays its old tone.
+  const SFX = {}, SFX_NAMES = ['dice-shake-2', 'die-throw-4', 'chip-lay-3', 'chips-stack-1', 'chips-collide-1'];
+  let sfxAsked = false;
+  function loadSfx() {
+    if (sfxAsked || !ac || !window.fetch || location.protocol === 'file:') return;
+    sfxAsked = true;
+    for (const n of SFX_NAMES) {
+      fetch('sfx/' + n + '.ogg').then(r => { if (!r.ok) throw new Error('sfx ' + r.status); return r.arrayBuffer(); })
+        .then(b => new Promise((res, rej) => ac.decodeAudioData(b, res, rej))).then(buf => { SFX[n] = buf; }).catch(() => { /* keep the tone */ });
+    }
+  }
+  function sample(n, vol, delay, o) {
+    if (muted || !ac || paused()) return true;
+    const b = SFX[n];
+    if (!b) return false;
+    try {
+      o = o || {};
+      const t = ac.currentTime + (delay || 0), src = ac.createBufferSource(), g = ac.createGain(), v = vol == null ? 0.5 : vol;
+      src.buffer = b; src.playbackRate.value = o.rate || 1;
+      g.gain.setValueAtTime(v, t);
+      if (o.dur) { g.gain.setValueAtTime(v, t + Math.max(0, o.dur - 0.07)); g.gain.linearRampToValueAtTime(0.0001, t + o.dur); }
+      src.connect(g); g.connect(ac.destination);
+      if (o.dur) src.start(t, o.off || 0, o.dur); else src.start(t, o.off || 0);
+    } catch (e) { /* ignore audio errors */ }
+    return true;
+  }
+
   function renderMute() {
     muteBtn.setAttribute('aria-pressed', String(muted));
     muteBtn.setAttribute('aria-label', 'Mute sound');
@@ -311,7 +342,7 @@ const G = (() => {
   }
   let readied = false;
   function ready() { if (readied) return; readied = true; try { if (SL && SL.ready) SL.ready(); } catch (e) { /* ignore */ } }
-  return { $, store, say, tone, onKey, ready, onPause: f => onP.push(f), paused, get reduced() { return rmq.matches; } };
+  return { $, store, say, tone, sample, onKey, ready, onPause: f => onP.push(f), paused, get reduced() { return rmq.matches; } };
 })();
 
 // ---- Ludo rules engine (pure: no DOM, used by the game, the computer players and the bot test) ----
@@ -625,11 +656,12 @@ const L = (() => {
 
   // ---------- Sound ----------
   const sfx = {
-    roll() { for (let i = 0; i < 6; i++) G.tone(180 + Math.random() * 260, .045, 'square', .025, i * .075); },
-    hop(i) { G.tone(480 + i * 35, .06, 'triangle', .05); },
-    out() { G.tone(392, .12, 'sine', .07, 0, 784); },
+    // a short shake, then the die hitting the board (Kenney Casino Audio); the old clicks if those are not loaded
+    roll() { if (G.sample('dice-shake-2', .45, 0, { off: .45, dur: .36 })) G.sample('die-throw-4', .6, .3, { off: .08 }); else for (let i = 0; i < 6; i++) G.tone(180 + Math.random() * 260, .045, 'square', .025, i * .075); },
+    hop(i) { if (!G.sample('chip-lay-3', .4, 0, { rate: 1 + Math.min(i, 8) * .025 })) G.tone(480 + i * 35, .06, 'triangle', .05); },
+    out() { G.sample('chips-stack-1', .45, .25); G.tone(392, .12, 'sine', .07, 0, 784); },
     six() { G.tone(988, .1, 'sine', .05); G.tone(1319, .16, 'sine', .05, .08); },
-    cap() { G.tone(700, .22, 'sawtooth', .035, 0, 140); G.tone(330, .25, 'triangle', .07, .04, 80); },
+    cap() { G.sample('chips-collide-1', .6); G.tone(700, .22, 'sawtooth', .035, 0, 140); G.tone(330, .25, 'triangle', .07, .04, 80); },
     home() { [523, 659, 784].forEach((f, i) => G.tone(f, .16, 'sine', .07, i * .09)); },
     win() { [523, 659, 784, 1047, 1319].forEach((f, i) => G.tone(f, .3, 'sine', .07, i * .12)); },
     none() { G.tone(240, .22, 'triangle', .06, 0, 170); }

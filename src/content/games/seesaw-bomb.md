@@ -7,10 +7,10 @@ origin: original
 licence: { name: Our own game }
 developer: { name: Shortlist }
 released: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 published: 2026-12-02
 engine: Plain JavaScript
-downloadKB: 22
+downloadKB: 29
 session: 2–5 min
 sessionClass: short
 players: "1–2"
@@ -65,3 +65,7 @@ Lifting is hard work. Each character has a puff bar that drains while they lift 
 ## Characters and modes
 
 Pick from Pickle the frog, Biscuit the bear cub, Mochi the bunny and Zuzu the cat. Play a friend on the same screen, keyboard or phone, or take on the computer at Easy, Normal or Hard. Hard watches for the sparks just as you can, and it is careful with its puff.
+
+## Art and sound
+
+The plank, the wooden support, the crates and the grass tufts are from Kenney's Physics Assets, a free pack from kenney.nl released under CC0. The characters, the bomb, the sky and all the sounds are drawn and made by the game.

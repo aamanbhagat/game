@@ -736,9 +736,9 @@ const SLE = (() => {
   // ---------- HUD and piece buttons ----------
   const ICON = {
     lamp: '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#F6C760" opacity=".35"/><circle cx="15" cy="15" r="10" fill="#C08A2E"/><circle cx="15" cy="15" r="5.5" fill="#FFF3C9"/></svg>',
-    1: '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="10" fill="#B87A43" stroke="#6B3F1C" stroke-width="2"/><circle cx="15" cy="15" r="2.2" fill="#FFF1D0"/></svg>',
-    2: '<svg viewBox="0 0 30 30" aria-hidden="true"><rect x="4" y="4" width="22" height="22" rx="3" fill="#C98E50" stroke="#6B3F1C" stroke-width="2"/><circle cx="11.5" cy="15" r="2.2" fill="#FFF1D0"/><circle cx="18.5" cy="15" r="2.2" fill="#FFF1D0"/></svg>',
-    3: '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="#B9B1C6" stroke="#5E566B" stroke-width="2"/><circle cx="9.5" cy="15" r="2.2" fill="#3B3346"/><circle cx="15" cy="15" r="2.2" fill="#3B3346"/><circle cx="20.5" cy="15" r="2.2" fill="#3B3346"/></svg>'
+    1: '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="10" fill="#A3703E" stroke="#6E4524" stroke-width="2"/><circle cx="15" cy="15" r="2.2" fill="#FFF1D0"/></svg>',
+    2: '<svg viewBox="0 0 30 30" aria-hidden="true"><rect x="4" y="4" width="22" height="22" rx="4" fill="#A3703E" stroke="#6E4524" stroke-width="2"/><circle cx="11.5" cy="15" r="2.2" fill="#FFF1D0"/><circle cx="18.5" cy="15" r="2.2" fill="#FFF1D0"/></svg>',
+    3: '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="#AEBDBE" stroke="#6C7C7D" stroke-width="2"/><circle cx="9.5" cy="15" r="2.2" fill="#3B3346"/><circle cx="15" cy="15" r="2.2" fill="#3B3346"/><circle cx="20.5" cy="15" r="2.2" fill="#3B3346"/></svg>'
   };
   function renderPieces() {
     const el = G.$('#pieces'); el.innerHTML = '';
@@ -939,6 +939,9 @@ const SLE = (() => {
     cx.globalCompositeOperation = 'source-over';
     cx.restore();
   }
+  // Block art from Kenney's Physics Assets (CC0), drawn in code until the sheet has loaded.
+  const artImg = new Image(); let artOK = false;
+  artImg.onload = () => { artOK = true; kick(); }; artImg.src = 'img/blocks.png';
   function rivets(x, y, r) {
     for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
       cx.fillStyle = '#2A2430'; cx.beginPath(); cx.arc(x + a * r, y + b * r, cs * 0.055, 0, 7); cx.fill();
@@ -959,6 +962,26 @@ const SLE = (() => {
     cx.save();
     cx.shadowColor = 'rgba(15,5,20,.55)'; cx.shadowBlur = cs * 0.14 * dpr; cx.shadowOffsetX = -ux * off * dpr; cx.shadowOffsetY = -uy * off * dpr;
     let g;
+    if (artOK) {
+      // Kenney Physics Assets: wood stool and crate, stone pillar; bolted pieces are metal. Same sizes as the drawn ones.
+      const sq = h === 2, r = cs * (h === 1 ? 0.3 : h === 2 ? 0.38 : 0.41), k = fx ? (sq ? 4 : 3) : h - 1;
+      cx.drawImage(artImg, k * 142 + 1, 1, 140, 140, x - r, y - r, 2 * r, 2 * r);
+      cx.restore();
+      // light from the lamp side, shade on the far side
+      cx.save(); cx.beginPath();
+      if (sq) { if (cx.roundRect) cx.roundRect(x - r, y - r, 2 * r, 2 * r, r * 0.18); else cx.rect(x - r, y - r, 2 * r, 2 * r); } else cx.arc(x, y, r, 0, 7);
+      cx.clip();
+      g = cx.createLinearGradient(x + ux * r, y + uy * r, x - ux * r, y - uy * r);
+      g.addColorStop(0, 'rgba(255,226,170,.3)'); g.addColorStop(0.5, 'rgba(255,226,170,0)'); g.addColorStop(1, 'rgba(25,10,30,.28)');
+      cx.fillStyle = g; cx.fillRect(x - r, y - r, 2 * r, 2 * r); cx.restore();
+      // a firm outline keeps the wood readable against the wooden floor
+      cx.strokeStyle = fx || h === 3 ? 'rgba(40,52,56,.75)' : 'rgba(58,30,10,.85)'; cx.lineWidth = Math.max(1.5, cs * 0.035); cx.beginPath();
+      if (sq) { if (cx.roundRect) cx.roundRect(x - r, y - r, 2 * r, 2 * r, r * 0.18); else cx.rect(x - r, y - r, 2 * r, 2 * r); } else cx.arc(x, y, r, 0, 7);
+      cx.stroke();
+      if (fx) rivets(x, y, r * (sq ? 0.72 : 0.62));
+      pips(x, y + (sq ? r * 0.02 : 0), h, h !== 3 && !fx);
+      return;
+    }
     if (h === 2) {
       const s = cs * 0.38;
       g = cx.createLinearGradient(x + ux * s, y + uy * s, x - ux * s, y - uy * s);

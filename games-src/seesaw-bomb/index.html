@@ -592,6 +592,12 @@ const G = (() => {
   const HILLS = [[0.2, 210, 70, 3], [0.45, 250, 50, 11]].map(([f, base, amp, seed]) => { const r = rng(seed), pts = []; for (let x = -400; x <= 1300; x += 50) pts.push([x, base + Math.sin(x / 140 + seed) * amp * 0.5 + r() * amp * 0.4]); return { f, pts }; });
   const TREES = (() => { const r = rng(5), t = []; for (let i = 0; i < 9; i++) { const x = -260 + i * 175 + r() * 80; if (Math.abs(x - CX) < 140) continue; t.push([x, 0.8 + r() * 0.5]); } return t; })();
   const FLOWERS = (() => { const r = rng(9), t = []; for (let i = 0; i < 46; i++) t.push([-300 + r() * 1480, GY + 8 + r() * 120, (r() * 4) | 0]); return t; })();
+  // Wood art from Kenney's Physics Assets (CC0): one small sheet, drawn in code until it has loaded.
+  const SP = { plank: [1, 1, 440, 140], tri: [443, 1, 280, 140], block: [1, 143, 280, 140], crate: [283, 143, 140, 140], bush: [425, 143, 72, 78] };
+  const woodImg = new Image(); let woodOK = false;
+  woodImg.onload = () => { woodOK = true; draw(); }; woodImg.src = 'img/wood.png';
+  function spr(r, x, y, w, h) { cx.drawImage(woodImg, r[0], r[1], r[2], r[3], x, y, w, h); }
+  const BUSHES = (() => { const r = rng(21), t = []; for (let i = 0; i < 10; i++) { const x = -300 + i * 160 + r() * 90; const d = Math.abs(x - CX); if (d < 150 || (d > 250 && d < 390)) continue; t.push([x, GY + 2 + r() * 4, 0.8 + r() * 0.5]); } return t; })();
   function rr(x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); }
   function dot(x, y, r) { cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill(); }
   function draw() {
@@ -633,10 +639,18 @@ const G = (() => {
     for (const [x, y, c] of FLOWERS) { if (y > vy1) continue; cx.fillStyle = ['#FFFFFF', '#FFD84D', '#FF9BB5', '#C9B3FF'][c]; dot(x, y, 2.4); cx.fillStyle = '#F2B33D'; dot(x, y, 0.9); }
     // fulcrum
     cx.fillStyle = 'rgba(0,0,0,.18)'; cx.beginPath(); cx.ellipse(CX, GY + 3, 62, 7, 0, 0, 7); cx.fill();
+    if (woodOK) {
+      // Kenney wood: a few crates and bushes on the grass, then a wooden A-frame on a block as the support
+      for (const [x, y, k] of BUSHES) if (x > vx0 - 30 && x < vx1 + 30) spr(SP.bush, x - 13 * k, y - 28 * k, 26 * k, 28 * k);
+      spr(SP.crate, CX - 116, GY - 30, 30, 30); spr(SP.crate, CX + 84, GY - 26, 26, 26); spr(SP.crate, CX + 112, GY - 22, 22, 22);
+      spr(SP.block, CX - 46, GY - 36, 92, 37);
+      spr(SP.tri, CX - 54, PY + 2, 108, 54);
+    } else {
     const fg = cx.createLinearGradient(CX - 46, 0, CX + 46, 0); fg.addColorStop(0, '#D9615A'); fg.addColorStop(1, '#A23E3B');
     cx.fillStyle = fg; cx.strokeStyle = '#5B1F22'; cx.lineWidth = 3; cx.lineJoin = 'round';
     cx.beginPath(); cx.moveTo(CX, PY + 4); cx.lineTo(CX + 50, GY + 1); cx.lineTo(CX - 50, GY + 1); cx.closePath(); cx.fill(); cx.stroke();
     cx.fillStyle = 'rgba(255,255,255,.25)'; cx.beginPath(); cx.moveTo(CX - 4, PY + 22); cx.lineTo(CX - 30, GY - 6); cx.lineTo(CX - 20, GY - 6); cx.closePath(); cx.fill();
+    }
     const w = W;
     // characters (behind the plank), then plank, then arms
     const poses = [poseOf(0), poseOf(1)];
@@ -654,14 +668,25 @@ const G = (() => {
     const L = w.L;
     cx.save(); cx.translate(CX, PY); cx.rotate(w.th);
     cx.fillStyle = 'rgba(0,0,0,.12)'; rr(-L, 5, 2 * L, THK, 6); cx.fill();
+    if (woodOK) {
+      // Kenney wood plank, sliced so its ends keep their shape however long the plank is
+      const P = SP.plank, cap = 100, e = cap * THK / P[3];
+      cx.drawImage(woodImg, P[0], P[1], cap, P[3], -L, 0, e, THK);
+      cx.drawImage(woodImg, P[0] + cap, P[1], P[2] - 2 * cap, P[3], -L + e, 0, 2 * L - 2 * e, THK);
+      cx.drawImage(woodImg, P[0] + P[2] - cap, P[1], cap, P[3], L - e, 0, e, THK);
+      cx.fillStyle = 'rgba(255,225,180,.28)'; cx.fillRect(-L + 4, 1.2, 2 * L - 8, 1.6);
+      cx.strokeStyle = 'rgba(92,51,17,.7)'; cx.lineWidth = 1.4; rr(-L, 0, 2 * L, THK, 3.5); cx.stroke();
+    } else {
     const pg = cx.createLinearGradient(0, 0, 0, THK); pg.addColorStop(0, '#F0B870'); pg.addColorStop(0.5, '#D9934A'); pg.addColorStop(1, '#A9662C');
     cx.fillStyle = pg; cx.strokeStyle = '#5C3311'; cx.lineWidth = 2.5; rr(-L, 0, 2 * L, THK, 5); cx.fill(); cx.stroke();
     cx.strokeStyle = 'rgba(110,60,20,.35)'; cx.lineWidth = 1.2; cx.beginPath();
     for (let i = 0; i < 6; i++) { const x0 = -L + 20 + i * L / 3, y = 4 + (i % 3) * 3; cx.moveTo(x0, y); cx.bezierCurveTo(x0 + 30, y - 2, x0 + 60, y + 2, x0 + 90, y); }
     cx.stroke();
+    }
     // stoppers and coloured grip tape at the ends
     for (const sg of [-1, 1]) {
-      cx.fillStyle = '#7A4A22'; cx.strokeStyle = '#4A2A10'; cx.lineWidth = 2; rr(sg * (L - 10) - 5, -10, 10, 12, 3); cx.fill(); cx.stroke();
+      if (woodOK) spr(SP.crate, sg * (L - 10) - 6, -11, 12, 12);
+      else { cx.fillStyle = '#7A4A22'; cx.strokeStyle = '#4A2A10'; cx.lineWidth = 2; rr(sg * (L - 10) - 5, -10, 10, 12, 3); cx.fill(); cx.stroke(); }
       cx.fillStyle = CHARS[chars[sg < 0 ? 0 : 1]].c; cx.fillRect(sg > 0 ? L - 28 : -L + 4, 1, 24, THK - 2);
       cx.strokeStyle = 'rgba(0,0,0,.25)'; cx.lineWidth = 1; cx.beginPath(); for (let k = 0; k < 4; k++) { const x = (sg > 0 ? L - 26 : -L + 6) + k * 6; cx.moveTo(x, 1); cx.lineTo(x + 4, THK - 1); } cx.stroke();
     }
@@ -676,7 +701,7 @@ const G = (() => {
     if (w.bump) {
       cx.beginPath(); cx.moveTo(-PH.BUMP_W * 2.4, 0.5);
       for (let x = -PH.BUMP_W * 2.4; x <= PH.BUMP_W * 2.4; x += 4) cx.lineTo(x, -bumpH(x));
-      cx.closePath(); cx.fillStyle = '#B9773A'; cx.fill(); cx.strokeStyle = '#5C3311'; cx.lineWidth = 2; cx.stroke();
+      cx.closePath(); cx.fillStyle = woodOK ? '#A3703E' : '#B9773A'; cx.fill(); cx.strokeStyle = woodOK ? '#6E4524' : '#5C3311'; cx.lineWidth = 2; cx.stroke();
       cx.strokeStyle = 'rgba(255,230,190,.5)'; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(-18, -7); cx.quadraticCurveTo(0, -11, 18, -7); cx.stroke();
     }
     cx.restore();

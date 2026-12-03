@@ -834,6 +834,7 @@ const G = (() => {
     cx.fillStyle = '#F29A2E'; cx.strokeStyle = '#8A4A12'; cx.lineWidth = 1.5;
     for (const sg of [-1, 1]) { cx.beginPath(); cx.ellipse(x + sg * 16, -4 - Math.max(0, walk * sg) * 5, 14, 6, 0, 0, 7); cx.fill(); cx.stroke(); }
     cx.save(); cx.translate(x, -6); cx.rotate(lean);
+    if (percyArt()) { drawPercyArt(t, red); cx.restore(); drawTray(x); return; }
     // flippers up to the tray
     cx.strokeStyle = '#1E2230'; cx.lineWidth = 13; cx.lineCap = 'round';
     for (const sg of [-1, 1]) { cx.beginPath(); cx.moveTo(sg * 30, -84); cx.quadraticCurveTo(sg * 50, -110, sg * 44, TRAY_Y + 14); cx.stroke(); }
@@ -862,6 +863,30 @@ const G = (() => {
     cx.fillStyle = 'rgba(255,120,130,.4)'; dot(-22, -88, 4.5); dot(22, -88, 4.5);
     if (worried) { cx.fillStyle = '#8FD3FF'; const dy = red ? 0 : (t * 26) % 12; cx.beginPath(); cx.moveTo(30, -112 + dy); cx.quadraticCurveTo(35, -102 + dy, 30, -100 + dy); cx.quadraticCurveTo(25, -102 + dy, 30, -112 + dy); cx.fill(); }
     cx.restore();
+    drawTray(x);
+  }
+  // Percy from Kenney's Animal Pack (round penguin), with our flippers, bow tie and worried looks on top.
+  const percyImg = new Image(); percyImg.src = 'img/percy.png';
+  const percyArt = () => percyImg.complete && percyImg.naturalWidth > 0;
+  function drawPercyArt(t, red) {
+    const PW = 104, PH = PW * 128 / 140, top = -PH - 2;
+    cx.strokeStyle = '#29454F'; cx.lineWidth = 13; cx.lineCap = 'round';
+    for (const sg of [-1, 1]) { cx.beginPath(); cx.moveTo(sg * 38, -40); cx.quadraticCurveTo(sg * 58, -96, sg * 44, TRAY_Y + 14); cx.stroke(); }
+    cx.drawImage(percyImg, -PW / 2, top, PW, PH);
+    // bow tie on the white bib
+    cx.fillStyle = '#C7303A'; cx.strokeStyle = '#7A141C'; cx.lineWidth = 1.2;
+    const by = top + PH * 0.9;
+    cx.beginPath(); cx.moveTo(0, by); cx.lineTo(-11, by - 5); cx.lineTo(-11, by + 5); cx.closePath(); cx.moveTo(0, by); cx.lineTo(11, by - 5); cx.lineTo(11, by + 5); cx.closePath(); cx.fill(); cx.stroke(); dot(0, by, 2.6);
+    const worried = S.lean > 0.6 && !S.over, oops = S.over;
+    if (worried || oops) {
+      cx.strokeStyle = '#1E2E35'; cx.lineWidth = 3; cx.lineCap = 'round';
+      for (const sg of [-1, 1]) { const ex = sg * PW * 0.19, ey = top + PH * 0.33; cx.beginPath(); cx.moveTo(ex - 8 * sg, ey + (oops ? -3 : 1)); cx.lineTo(ex + 8 * sg, ey - 5); cx.stroke(); }
+    }
+    if (oops) { cx.fillStyle = '#7A2E10'; cx.beginPath(); cx.ellipse(0, top + PH * 0.74, 5, 4, 0, 0, 7); cx.fill(); }
+    cx.fillStyle = 'rgba(255,120,130,.35)'; dot(-PW * 0.33, top + PH * 0.62, 5); dot(PW * 0.33, top + PH * 0.62, 5);
+    if (worried) { cx.fillStyle = '#8FD3FF'; const dy = red ? 0 : (t * 26) % 12, sx = PW * 0.4, sy = top + 6; cx.beginPath(); cx.moveTo(sx, sy + dy); cx.quadraticCurveTo(sx + 5, sy + 10 + dy, sx, sy + 12 + dy); cx.quadraticCurveTo(sx - 5, sy + 10 + dy, sx, sy + dy); cx.fill(); }
+  }
+  function drawTray(x) {
     // silver tray
     const tg = cx.createLinearGradient(0, TRAY_Y, 0, TRAY_Y + 9); tg.addColorStop(0, '#F2F4F8'); tg.addColorStop(0.5, '#B9C0CC'); tg.addColorStop(1, '#7D8696');
     cx.fillStyle = tg; cx.strokeStyle = '#4E5562'; cx.lineWidth = 1.5; rr(x - TRAY_W / 2, TRAY_Y, TRAY_W, 8, 4); cx.fill(); cx.stroke();

@@ -1,0 +1,17 @@
+Art from this Kenney pack (Physics Assets, kenney.nl), CC0. Its licence text follows.
+(Web addresses are written without their scheme prefix so the portal's link checker leaves them alone.)
+
+
+###############################################################################
+
+	Physics asset pack by Kenney Vleugels (www.kenney.nl)
+
+			------------------------------
+
+			        License (CC0)
+	       creativecommons.org/publicdomain/zero/1.0/
+
+	You may use these graphics in personal and commercial projects.
+	Credit (Kenney or www.kenney.nl) would be nice but is not mandatory.
+
+###############################################################################

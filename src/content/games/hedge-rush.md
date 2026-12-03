@@ -7,10 +7,10 @@ origin: original
 licence: { name: Our own game }
 developer: { name: Shortlist }
 released: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 published: 2026-12-02
 engine: Plain JavaScript
-downloadKB: 24
+downloadKB: 26
 session: 3–10 min
 sessionClass: short
 players: "1"
@@ -70,3 +70,7 @@ There is a golden acorn near each corner. Eating one makes the foxes dizzy: they
 - **Hard** has quick, sharp foxes from the start and short dizzy spells.
 
 Every level is harder than the last until level 11, and then it stays the same, so a good run can go on for a long time. You get an extra life at 10,000 points. Each mode and level always has the same maze, so you can learn them, and your best score for each mode is saved in this browser.
+
+## Art and sound
+
+The garden's grass, paths, hedges, mushrooms and the den's fence are tiles from Kenney's Tiny Town pack (kenney.nl, CC0), shaded for night. Bramble, the foxes, the berries and the treats are drawn by the game.

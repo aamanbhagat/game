@@ -7,7 +7,7 @@ origin: original
 licence: { name: Our own game }
 developer: { name: Shortlist }
 released: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 published: 2026-12-02
 engine: Plain JavaScript
 downloadKB: 22
@@ -64,3 +64,7 @@ The computer plays at three levels. **Easy** mostly picks a move at random. **No
 ## Good to know
 
 The whole game, with the portal's small loader, is about 22 KB to download. An unfinished game is saved and can be resumed from the new game screen, and your wins against each computer level are kept on this device. The only possible move can be played for you automatically; switch this off on the new game screen if you prefer to tap every move.
+
+## Art and sound
+
+The dice shake and throw and the click of a token on each square are from Kenney's Casino Audio, a free pack from kenney.nl released under CC0. They load after your first tap or key press, so they never slow the start. The board, the tokens, the die and the other sounds are made by the game.

@@ -7,10 +7,10 @@ origin: original
 licence: { name: Our own game }
 developer: { name: Shortlist }
 released: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 published: 2026-12-02
 engine: Plain JavaScript
-downloadKB: 23
+downloadKB: 27
 session: "5–20 min, then check back later"
 sessionClass: medium
 players: "1"
@@ -57,3 +57,7 @@ Spend sugar on upgrades: sharper tips, longer roots, root hairs that soak up mor
 ## Seeds and time away
 
 Once the plant flowers you can drop a seed: you start again in fresh soil, but every seed makes digging, water, minerals and sugar stronger for good. The game saves itself, and while you are away your roots keep working at half speed for up to 12 hours. When you come back, a short summary shows how far they dug and how much sugar they made.
+
+## Art and sound
+
+The soil texture and the farm along the surface (fence, crops, pumpkin, watering can, bucket and hay) come from Kenney's Pixel Platformer Farm Expansion (kenney.nl, CC0). The plant, the roots and the buried finds are drawn by the game.

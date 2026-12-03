@@ -217,6 +217,7 @@ const G = (() => {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try { ac = new AC(); } catch (e) { ac = null; }
+    loadSfx();
   }
   addEventListener('pointerdown', unlock, true);
   addEventListener('keydown', e => { if (e.key !== 'Escape') unlock(); }, true);
@@ -235,6 +236,36 @@ const G = (() => {
       o.start(t); o.stop(t + d + 0.03);
     } catch (e) { /* ignore audio errors */ }
   }
+  // Recorded sounds from Kenney's Casino Audio (CC0, sfx/). They are fetched only after the first
+  // input and play through the same audio context as the tones, so the mute button and the portal
+  // mute both apply. Until a file has loaded, or where it cannot be fetched or decoded (a file://
+  // page, a browser without Ogg), sample() returns false and the caller plays its old tone.
+  const SFX = {}, SFX_NAMES = ['chip-lay-1', 'chips-stack-1', 'chips-stack-2', 'chips-handle-1'];
+  let sfxAsked = false;
+  function loadSfx() {
+    if (sfxAsked || !ac || !window.fetch || location.protocol === 'file:') return;
+    sfxAsked = true;
+    for (const n of SFX_NAMES) {
+      fetch('sfx/' + n + '.ogg').then(r => { if (!r.ok) throw new Error('sfx ' + r.status); return r.arrayBuffer(); })
+        .then(b => new Promise((res, rej) => ac.decodeAudioData(b, res, rej))).then(buf => { SFX[n] = buf; }).catch(() => { /* keep the tone */ });
+    }
+  }
+  function sample(n, vol, delay, o) {
+    if (muted || !ac || paused()) return true;
+    const b = SFX[n];
+    if (!b) return false;
+    try {
+      o = o || {};
+      const t = ac.currentTime + (delay || 0), src = ac.createBufferSource(), g = ac.createGain(), v = vol == null ? 0.5 : vol;
+      src.buffer = b; src.playbackRate.value = o.rate || 1;
+      g.gain.setValueAtTime(v, t);
+      if (o.dur) { g.gain.setValueAtTime(v, t + Math.max(0, o.dur - 0.07)); g.gain.linearRampToValueAtTime(0.0001, t + o.dur); }
+      src.connect(g); g.connect(ac.destination);
+      if (o.dur) src.start(t, o.off || 0, o.dur); else src.start(t, o.off || 0);
+    } catch (e) { /* ignore audio errors */ }
+    return true;
+  }
+
   function renderMute() {
     muteBtn.setAttribute('aria-pressed', String(muted));
     muteBtn.setAttribute('aria-label', 'Mute sound');
@@ -276,7 +307,7 @@ const G = (() => {
   }
   let readied = false;
   function ready() { if (readied) return; readied = true; try { if (SL && SL.ready) SL.ready(); } catch (e) { /* ignore */ } }
-  return { $, store, say, tone, onKey, ready, onPause: f => onP.push(f), onResume: f => onR.push(f), paused, get reduced() { return rmq.matches; } };
+  return { $, store, say, tone, sample, onKey, ready, onPause: f => onP.push(f), onResume: f => onR.push(f), paused, get reduced() { return rmq.matches; } };
 })();
 const TF = (() => {
   const N = 7, NN = 49, ROT_L = 7, ROT_R = 8, WIN = 1000000;
@@ -492,11 +523,12 @@ const TF = (() => {
     if (m < N) {
       lastCell = info.cell;
       G.say(name(p) + ' drops in column ' + (m + 1) + '.'); statusEl.textContent = name(p) + ' drops in column ' + (m + 1) + '.'; statusEl.classList.remove('think');
+      G.sample('chip-lay-1', .22, 0, { rate: 1.15 });
       await animDrop(info.cell, p);
     } else {
       lastCell = -1;
       const dir = m === TF.ROT_R ? 1 : -1;
-      G.tone(210, 0.42, 'triangle', 0.05, 0, 420);
+      G.sample('chips-handle-1', .45); G.tone(210, 0.42, 'triangle', 0.05, 0, 420);
       G.say(name(p) + ' tilts the board ' + (dir > 0 ? 'right' : 'left') + '. ' + (info.falls.length ? info.falls.length + (info.falls.length === 1 ? ' disc falls.' : ' discs fall.') : 'Nothing falls.'));
       statusEl.textContent = name(p) + ' tilts the board ' + (dir > 0 ? 'right' : 'left') + '.'; statusEl.classList.remove('think');
       await animRotate(dir);
@@ -578,7 +610,8 @@ const TF = (() => {
   let clacks = 0;
   function clack(d) {
     if (clacks++ > 8) return;
-    G.tone(1500 - d.to * 60, 0.025, 'square', 0.025); G.tone(250 - d.to * 8, 0.08, 'triangle', 0.09, 0, 140);
+    // a chip landing on the stack below (Kenney Casino Audio), a little lower the deeper it falls; the old click until it has loaded
+    if (!G.sample(clacks % 2 ? 'chips-stack-2' : 'chips-stack-1', clacks > 1 ? .35 : .55, 0, { rate: 1.12 - d.to * 0.03 })) { G.tone(1500 - d.to * 60, 0.025, 'square', 0.025); G.tone(250 - d.to * 8, 0.08, 'triangle', 0.09, 0, 140); }
   }
   function animDrop(cell, p) {
     clacks = 0;
@@ -642,6 +675,9 @@ const TF = (() => {
     let gr = g.createRadialGradient(x - R * 0.35, y - R * 0.4, R * 0.1, x, y, R);
     gr.addColorStop(0, shade(col, 0.45)); gr.addColorStop(0.55, col); gr.addColorStop(1, shade(col, -0.35));
     g.fillStyle = gr; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill();
+    // casino-chip edge spots, to go with the chip sounds
+    g.fillStyle = 'rgba(255,255,255,.7)';
+    for (let k = 0; k < 8; k++) { const a = (k + 0.5) * Math.PI / 4; g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); rr(g, R * 0.7, -R * 0.14, R * 0.25, R * 0.28, R * 0.05); g.fill(); g.restore(); }
     g.lineWidth = R * 0.08; g.strokeStyle = shade(col, -0.45); g.beginPath(); g.arc(x, y, R * 0.95, 0, 7); g.stroke();
     g.lineWidth = R * 0.07; g.strokeStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.arc(x + R * 0.03, y + R * 0.04, R * 0.66, 0, 7); g.stroke();
     g.strokeStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.arc(x - R * 0.02, y - R * 0.03, R * 0.66, 0, 7); g.stroke();

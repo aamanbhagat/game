@@ -317,12 +317,21 @@ const G = (() => {
   reset();
 
   function rr(x, y, w, h, r) { cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, r) : cx.rect(x, y, w, h); cx.fill(); }
+  // Kenney sprites: the snake's head (Animal Pack) and eight treats (Pixel Platformer Food Expansion, 18 px tiles).
+  const spr = new Image(); spr.onload = () => draw(); spr.src = 'img/sprites.png';
+  const HEAD = [0, 0, 87, 96], FOODS = 8, BODY = '#2ECC71', BODY_DK = '#22A85B';
   function draw() {
     if (!px) return;
+    const art = spr.complete && spr.naturalWidth > 0;
     cx.fillStyle = col.raised; cx.fillRect(0, 0, cv.width, cv.height);
     cx.fillStyle = col.sunken;
     for (let y = 0; y < N; y++) for (let x = (y % 2); x < N; x += 2) cx.fillRect(x * px, y * px, px, px);
-    if (food) { // apple with a leaf
+    if (food && art) { // a treat, drawn at a whole-number scale so the pixel art stays sharp
+      let k = Math.max(1, Math.round(px / 18)); if (k > 1 && 18 * k > px * 1.2) k--; const sz = 18 * k, kind = (food.x * 7 + food.y * 13) % FOODS;
+      cx.imageSmoothingEnabled = false;
+      cx.drawImage(spr, kind * 18, 96, 18, 18, Math.round((food.x + .5) * px - sz / 2), Math.round((food.y + .5) * px - sz / 2), sz, sz);
+      cx.imageSmoothingEnabled = true;
+    } else if (food) { // apple with a leaf
       const fx = (food.x + .5) * px, fy = (food.y + .56) * px, r = px * .3;
       cx.fillStyle = col.text; cx.beginPath();
       cx.arc(fx - r * .45, fy, r, 0, 7); cx.arc(fx + r * .45, fy, r, 0, 7); cx.fill();
@@ -337,21 +346,27 @@ const G = (() => {
       cx.strokeStyle = col.muted; cx.lineWidth = Math.max(2, px * .08);
       cx.beginPath(); cx.arc(sx, sy, px * .62, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (star.life / 6000)); cx.stroke();
     }
-    const g = px * .08;
-    snake.forEach((s, i) => {
-      cx.fillStyle = col.accent;
-      rr(s.x * px + g, s.y * px + g, px - 2 * g, px - 2 * g, px * .28);
-    });
-    cx.globalAlpha = 1;
-    // bridge segments so the body reads as one shape
-    cx.fillStyle = col.accent;
-    for (let i = 1; i < snake.length; i++) {
-      const a = snake[i - 1], b = snake[i];
-      if (a.y === b.y) cx.fillRect(Math.min(a.x, b.x) * px + px / 2, a.y * px + g, px, px - 2 * g);
-      else cx.fillRect(a.x * px + g, Math.min(a.y, b.y) * px + px / 2, px - 2 * g, px);
+    const g = px * .08, bodyCol = art ? BODY : col.accent;
+    // body: an outline pass, then the fill, so the snake reads as one shape with a darker rim
+    for (const [pass, inset] of art ? [[BODY_DK, 0], [BODY, px * .07]] : [[bodyCol, 0]]) {
+      cx.fillStyle = pass;
+      snake.forEach(s => rr(s.x * px + g + inset, s.y * px + g + inset, px - 2 * (g + inset), px - 2 * (g + inset), px * .28));
+      for (let i = 1; i < snake.length; i++) { // bridge segments
+        const a = snake[i - 1], b = snake[i], q = g + inset;
+        if (a.y === b.y) cx.fillRect(Math.min(a.x, b.x) * px + px / 2, a.y * px + q, px, px - 2 * q);
+        else cx.fillRect(a.x * px + q, Math.min(a.y, b.y) * px + px / 2, px - 2 * q, px);
+      }
     }
-    cx.globalAlpha = 1;
+    if (art) { // light belly scales along the body
+      cx.fillStyle = 'rgba(255,255,255,.28)';
+      for (let i = 1; i < snake.length; i++) { const s = snake[i]; cx.beginPath(); cx.arc((s.x + .5) * px, (s.y + .5) * px, px * .13, 0, 7); cx.fill(); }
+    }
     const h = snake[0], [dx, dy] = DIRS[dir];
+    if (art) { // Kenney snake head, upright, nudged the way it is going
+      const hh = px * 1.42, hw = hh * HEAD[2] / HEAD[3];
+      cx.drawImage(spr, HEAD[0], HEAD[1], HEAD[2], HEAD[3], (h.x + .5 + dx * .12) * px - hw / 2, (h.y + .5 + dy * .12) * px - hh * .54, hw, hh);
+      return;
+    }
     const hx = (h.x + .5) * px, hy = (h.y + .5) * px;
     cx.fillStyle = col['on-accent'];
     for (const s of [-1, 1]) {
@@ -454,6 +469,13 @@ const G = (() => {
   addEventListener('touchstart', () => document.documentElement.classList.add('touch'), { once: true, passive: true });
 
   G.onPause(() => pauseGame());
+  if (/[?&]debug\b/.test(location.search)) {
+    // Test and screenshot hook: stage a board without playing it.
+    window.__sn = {
+      stage(o) { if (o.snake) snake = o.snake.map(([x, y]) => ({ x, y })); if (o.dir != null) dir = o.dir; if (o.food) food = { x: o.food[0], y: o.food[1] }; star = o.star ? { x: o.star[0], y: o.star[1], life: o.star[2] || 4000 } : null; if (o.score != null) { score = o.score; scoreEl.textContent = score; } draw(); },
+      pause() { pauseGame(); }, get state() { return state; }, draw
+    };
+  }
   resize();
   G.ready();
 })();

@@ -9,10 +9,10 @@ licence:
 developer:
   name: "Shortlist"
 released: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 published: 2026-12-02
 engine: "Plain JavaScript"
-downloadKB: 12
+downloadKB: 16
 session: "2–5 min"
 sessionClass: short
 players: "1"
@@ -68,3 +68,7 @@ Early on, the board is wide open and the snake is slow, so the main job is to bu
 ## What is saved
 
 Your best score is kept in this browser on this device. Nothing else is stored.
+
+## Art and sound
+
+The snake's head is from Kenney's Animal Pack Remastered and the treats are from Kenney's Pixel Platformer Food Expansion, both free packs from kenney.nl released under CC0. The body, the board and the bonus star are drawn by the game.

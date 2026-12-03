@@ -715,11 +715,57 @@ const FB = (() => {
   function layout() {
     if (!pz) return;
     const r = bw.getBoundingClientRect();
-    S = Math.max(30, Math.min(84, Math.floor(Math.min((r.width - 4) / pz.W, (r.height - 4) / pz.H))));
+    const fit = Math.max(30, Math.min(84, Math.floor(Math.min((r.width - 4) / pz.W, (r.height - 4) / pz.H))));
     dpr = Math.min(2, window.devicePixelRatio || 1);
+    // A cell is 2 × 2 Tiny Town tiles (32 art pixels): use a whole number of device pixels per art pixel.
+    // When that would shrink the board by more than about a tenth, keep the size and draw from a
+    // copy of the tiles enlarged one whole step further, scaled down smoothly.
+    const k = Math.floor(fit * dpr / 32);
+    S = k >= 1 && k * 32 / dpr >= fit * 0.88 ? k * 32 / dpr : fit;
+    tilesHi = null;
     cv.style.width = pz.W * S + 'px'; cv.style.height = pz.H * S + 'px';
     cv.width = Math.round(pz.W * S * dpr); cv.height = Math.round(pz.H * S * dpr);
     render();
+  }
+  // Kenney Tiny Town tiles (16 px; see the packing notes in the content page): ground, trees, a log,
+  // houses, plus our own rock and water tiles in the same style, and darkened "burnt" copies.
+  const tiles = new Image(); tiles.onload = () => render(); tiles.src = 'img/tiles.png';
+  const T = { grass: 0, flowers: 2, tree: 3, pine: 4, log: 5, rock: 6, water: 7, house: [9, 13], scorch: 17, btree: 19, bpine: 20, bhouse: [21, 25], smoulder: 29 };
+  let tilesHi = null, hiK = 1;
+  function spr(n, X, Y, qx, qy) {
+    const q = S / 2, dev = q * dpr;
+    if (Math.abs(dev - Math.round(dev / 16) * 16) < 0.01) { cx.imageSmoothingEnabled = false; cx.drawImage(tiles, n * 16, 0, 16, 16, X + qx * q, Y + qy * q, q, q); return; }
+    if (!tilesHi) { hiK = Math.ceil(dev / 16); tilesHi = document.createElement('canvas'); tilesHi.width = tiles.naturalWidth * hiK; tilesHi.height = 16 * hiK; const h = tilesHi.getContext('2d'); h.imageSmoothingEnabled = false; h.drawImage(tiles, 0, 0, tilesHi.width, tilesHi.height); }
+    cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+    cx.drawImage(tilesHi, n * 16 * hiK, 0, 16 * hiK, 16 * hiK, X + qx * q, Y + qy * q, q, q);
+  }
+  const Q4 = [[0, 0], [1, 0], [0, 1], [1, 1]];
+  function cellArt(i, X, Y, k, s, t, now) {
+    const c = cx;
+    c.imageSmoothingEnabled = false;
+    if (k === WATER) { const f = G.reduced ? 0 : Math.floor(t * 1.4 + hv(i, 5) * 2) % 2; Q4.forEach(([a, b], q) => spr(T.water + ((f + q) & 1), X, Y, a, b)); return; }
+    const base = s === 2 ? T.scorch : s === 1 ? T.smoulder : T.grass;
+    Q4.forEach(([a, b], q) => spr(base + (hv(i, q + 40) < 0.5 ? 0 : 1), X, Y, a, b));
+    if (k === 0 && s === 0) { for (let q = 0; q < 4; q++) if (hv(i, q + 50) < 0.3) spr(T.flowers, X, Y, Q4[q][0], Q4[q][1]); }
+    else if (k === ROCK) spr(T.rock, X, Y, 0.5, 0.5);
+    else if (k === TREE) {
+      const trees = burnt => Q4.forEach(([a, b], q) => spr(hv(i, q + 60) < 0.4 ? (burnt ? T.bpine : T.pine) : (burnt ? T.btree : T.tree), X, Y, a, b));
+      if (s === 3) {
+        const age = born[i] ? Math.min(1, (now - born[i]) / 300) : 1;
+        spr(T.log, X, Y, 0.5, 0.75);
+        if (age < 1 && !G.reduced) { c.globalAlpha = 1 - age; trees(false); c.globalAlpha = 1; }
+      } else trees(s === 1 || s === 2);
+    } else if (k === HOUSE) {
+      const h = pz.houses.indexOf(i) % 2, n = s ? T.bhouse[h] : T.house[h];
+      Q4.forEach(([a, b], q) => spr(n + q, X, Y, a, b));
+      if (!s) { // warm light in the window
+        const fl = G.reduced ? 1 : 0.85 + 0.15 * Math.sin(t * 3 + i), gx = X + S * 0.25, gy = Y + S * 0.72;
+        const g = c.createRadialGradient(gx, gy, 1, gx, gy, S * 0.32);
+        g.addColorStop(0, 'rgba(255,214,107,' + 0.4 * fl + ')'); g.addColorStop(1, 'rgba(255,214,107,0)');
+        c.fillStyle = g; c.fillRect(X, Y + S * 0.4, S * 0.6, S * 0.6);
+      }
+    }
+    c.imageSmoothingEnabled = true;
   }
   function seedLeaves() {
     leaves = [];
@@ -792,10 +838,11 @@ const FB = (() => {
   }
   function draw(now) {
     if (!pz) return;
-    const c = cx, t = now / 1000, W = pz.W, H = pz.H, nf = preview && !st.over && !done ? nextFire() : [];
+    const c = cx, t = now / 1000, W = pz.W, H = pz.H, nf = preview && !st.over && !done ? nextFire() : [], art = tiles.complete && tiles.naturalWidth > 0;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (let i = 0; i < W * H; i++) {
       const X = (i % W) * S, Y = ((i / W) | 0) * S, k = pz.g[i], s = st.s[i];
+      if (art) { cellArt(i, X, Y, k, s, t, now); if (k === WATER) continue; } else {
       if (k === WATER) {
         c.fillStyle = '#3D84B6'; c.fillRect(X, Y, S + 0.6, S + 0.6);
         c.strokeStyle = 'rgba(190,225,250,.55)'; c.lineWidth = Math.max(1, S * 0.03);
@@ -826,6 +873,7 @@ const FB = (() => {
           c.fillStyle = '#7A5634'; c.save(); c.translate(X + S * 0.24, Y + S * 0.3); c.rotate(-0.5); c.fillRect(-S * 0.13, -S * 0.04, S * 0.26, S * 0.08); c.restore();
         } else tree(X, Y, i, t, s === 1 || s === 2);
       } else if (k === HOUSE) house(X, Y, i, t, s);
+      }
       if (s === 1) {
         const grow = born[i] ? Math.max(0, Math.min(1, (now - born[i]) / 350)) : 1;
         flames(X, Y, i, t, G.reduced ? 1 : grow);

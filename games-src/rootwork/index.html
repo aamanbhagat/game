@@ -706,6 +706,32 @@ const RW = (() => {
     else { circle(r, '#6B5A7A'); g.fillStyle = '#C9A6FF'; for (let i = 0; i < 5; i++) { const a = i * 1.256; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8); g.lineTo(Math.cos(a + 0.5) * r * 0.5, Math.sin(a + 0.5) * r * 0.5); g.fill(); } }
     g.restore();
   }
+  // Kenney Pixel Platformer Farm Expansion: a dirt tile recoloured for each soil layer (36 px
+  // textures in row 0 of img/farm.png) and farm props for the surface (18 px tiles in row 1).
+  const farm = new Image(); farm.onload = () => { chunkCache.clear(); draw(0); }; farm.src = 'img/farm.png';
+  const farmOk = () => farm.complete && farm.naturalWidth > 0;
+  let soilPats = null, soilK = 0;
+  function soilPattern(g, L, c) {
+    const K = Math.max(1, Math.round(c / 12));
+    if (!soilPats || soilK !== K) {
+      soilK = K; soilPats = [];
+      for (let i = 0; i < 4; i++) { const t = document.createElement('canvas'); t.width = t.height = 36 * K; const x = t.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(farm, i * 36, 0, 36, 36, 0, 0, 36 * K, 36 * K); soilPats.push(t); }
+    }
+    return g.createPattern(soilPats[L], 'repeat');
+  }
+  const PROPS = { fenceL: 0, fence: 1, fence2: 2, fenceR: 3, pumpkin: 4, can: 6, bucket: 7, carrot: 8, tomato: 9, wheat: 10, bale: 11 };
+  function drawFarm(gy) {
+    const K = Math.max(1, Math.round(cp * dpr * 1.5 / 18)), sz = 18 * K / dpr, px = v => Math.round(v * dpr) / dpr, y = px(gy - sz + cp * 0.12);
+    const put = (n, x) => cx.drawImage(farm, n * 18, 36, 18, 18, px(x), y, sz, sz);
+    cx.imageSmoothingEnabled = false;
+    let x = cp * 2;
+    put(PROPS.fenceL, x); for (let i = 0; i < 5; i++) put(i % 2 ? PROPS.fence2 : PROPS.fence, x += sz); put(PROPS.fenceR, x += sz);
+    put(PROPS.bucket, x + sz * 1.4);
+    put(PROPS.can, cp * 23);
+    x = cp * 26; for (const n of [PROPS.carrot, PROPS.tomato, PROPS.wheat, PROPS.carrot, PROPS.tomato]) { put(n, x); x += sz; }
+    put(PROPS.pumpkin, x + sz * 0.6); put(PROPS.bale, Math.min(cw - sz * 1.2, x + sz * 2));
+    cx.imageSmoothingEnabled = true;
+  }
   function chunkImage(ci) {
     let img = chunkCache.get(ci);
     if (img && !dirty.has(ci)) return img;
@@ -714,12 +740,21 @@ const RW = (() => {
     const c = Math.max(1, Math.round(cp * dpr)), g = img.getContext('2d');
     img.width = W * c; img.height = CH * c;
     const y0 = ci * CH;
+    const art = farmOk();
+    if (art) { // soil texture: whole-number scale, lined up with the rows above and below this chunk
+      for (let r = 0; r < CH;) {
+        const Li = RW.layer(y0 + r); let n = 1; while (r + n < CH && RW.layer(y0 + r + n) === Li) n++;
+        const pat = soilPattern(g, Li, c), P = 36 * soilK;
+        if (pat.setTransform) pat.setTransform(new DOMMatrix().translate(0, -((y0 * c) % P)));
+        g.fillStyle = pat; g.fillRect(0, r * c, W * c, n * c); r += n;
+      }
+    }
     for (let r = 0; r < CH; r++) {
       const y = y0 + r, L = LAYER[RW.layer(y)];
       for (let x = 0; x < W; x++) {
         const h = RW.hash(s.soil, x, y) & 255;
-        g.fillStyle = h & 1 ? L[0] : L[1]; g.fillRect(x * c, r * c, c, c);
-        if (h > 200) { g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(x * c + (h & 7) / 8 * c, r * c + ((h >> 3) & 7) / 8 * c, c * 0.14, c * 0.14); }
+        if (!art) { g.fillStyle = h & 1 ? L[0] : L[1]; g.fillRect(x * c, r * c, c, c); }
+        if (!art && h > 200) { g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(x * c + (h & 7) / 8 * c, r * c + ((h >> 3) & 7) / 8 * c, c * 0.14, c * 0.14); }
         if (RW.layer(y) === 2 && h < 90) { g.fillStyle = 'rgba(30,26,24,.35)'; g.beginPath(); g.arc(x * c + c * ((h % 5) + 1) / 6, r * c + c * (((h >> 2) % 5) + 1) / 6, c * 0.12, 0, 7); g.fill(); }
       }
       if (y === RW.TOP || y === RW.CLAY || y === RW.GRAVEL) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, r * c, W * c, Math.max(1, c * 0.12)); }
@@ -753,6 +788,7 @@ const RW = (() => {
       const g = cx.createLinearGradient(0, ys(-SKY), 0, skyH); g.addColorStop(0, '#7FB3D9'); g.addColorStop(1, '#E7D7B5');
       cx.fillStyle = g; cx.fillRect(0, 0, cw, skyH);
       cx.fillStyle = 'rgba(255,250,230,.7)'; cx.beginPath(); cx.arc(cw * 0.82, ys(-SKY + 2.2), cp * 1.3, 0, 7); cx.fill();
+      if (farmOk()) drawFarm(ys(0));
       drawPlant(ys(0), red);
       cx.fillStyle = '#5E7B3A'; cx.fillRect(0, skyH - cp * 0.22, cw, cp * 0.3);
     }

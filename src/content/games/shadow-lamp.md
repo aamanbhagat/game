@@ -7,10 +7,10 @@ origin: original
 licence: { name: Our own game }
 developer: { name: Shortlist }
 released: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 published: 2026-12-02
 engine: Plain JavaScript
-downloadKB: 23
+downloadKB: 32
 session: 3–10 min
 sessionClass: short
 players: "1"
@@ -63,3 +63,7 @@ Every step of one cell counts as a move. Par is the fewest moves that can solve 
 ## Daily and Practice
 
 The **Daily** room is the same for everyone on the same date and changes at midnight. Solve it on consecutive days to build a streak; the result card shows your last 30 days and a short text summary you can copy and share. **Practice** gives you as many new rooms as you like at Easy, Normal and Hard. Every room is built backwards from a real solution, so each one can be solved.
+
+## Art and sound
+
+The stools, crates and pillars, and the metal plates on the bolted-down pieces, are from Kenney's Physics Assets, a free pack from kenney.nl released under CC0. The room, the lamp, the shadows and the sounds are made by the game. Every piece keeps its own shape and height dots, so nothing depends on colour.

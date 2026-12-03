@@ -7,10 +7,10 @@ origin: original
 licence: { name: Our own game }
 developer: { name: Shortlist }
 released: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 published: 2026-12-02
 engine: Plain JavaScript
-downloadKB: 24
+downloadKB: 31
 session: 2–6 min
 sessionClass: short
 players: "1"
@@ -62,3 +62,7 @@ On a phone, tilt it left or right to walk Percy. Hold it however you like and pr
 ## Modes and scoring
 
 Every second, your score grows by the number of pieces on the tray, so a tall tower kept up for a long time scores best. **Classic** is endless and gets busier the longer you last. **Calm** drops things more slowly, has gentler gusts and lets the tower lean further before it goes. Your best score for each mode is saved in this browser.
+
+## Art and sound
+
+Percy is the penguin from Kenney's Animal Pack Remastered (kenney.nl, CC0), with his flippers, bow tie and worried looks added by the game. The café, the teacups, the cakes and Marmalade the cat are drawn by the game.

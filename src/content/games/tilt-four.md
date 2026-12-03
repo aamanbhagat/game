@@ -7,10 +7,10 @@ origin: original
 licence: { name: Our own game }
 developer: { name: Shortlist }
 released: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 published: 2026-12-02
 engine: Plain JavaScript
-downloadKB: 19
+downloadKB: 20
 session: 3–15 min
 sessionClass: short
 players: "1–2"
@@ -61,3 +61,7 @@ If the board fills up with no four in a row, the round is also a draw.
 ## Ways to play
 
 Play a friend on one device and pass it across the table, with your own names and colours. The score is kept across rounds and the first move swaps every round. Or play the computer at **Easy**, **Normal** or **Hard**; Hard looks several moves ahead, tilts included, and is tough to beat. Undo takes back a move, and a round in progress is saved if you leave.
+
+## Art and sound
+
+The chip sounds of discs dropping, landing and sliding when the board tilts are from Kenney's Casino Audio, a free pack from kenney.nl released under CC0. They load after your first tap or key press. The board, the chip-style discs and the other sounds are drawn and made by the game.

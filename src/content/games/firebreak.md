@@ -7,10 +7,10 @@ origin: original
 licence: { name: Our own game }
 developer: { name: Shortlist }
 released: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 published: 2026-12-02
 engine: Plain JavaScript
-downloadKB: 22
+downloadKB: 25
 session: 2–10 min
 sessionClass: short
 players: "1"
@@ -59,3 +59,7 @@ Saving every house is the goal. Every tree the fire reaches is lost, whether it 
 ## Daily and practice
 
 The daily forest is the same for everyone on the same date, and a new one grows at midnight. Your result, streak and last 30 days are saved, and the result card gives you a short summary to copy and share. Practice forests never run out: Easy has a small forest and three houses, Medium four and Hard five, with a bigger fire.
+
+## Art and sound
+
+The meadows, trees, felled logs and houses are tiles from Kenney's Tiny Town pack (kenney.nl, CC0); burnt trees and houses are darkened copies of the same tiles. The rocks and water are drawn to match, and the fire is drawn by the game.

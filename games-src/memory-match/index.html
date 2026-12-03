@@ -59,19 +59,21 @@ kbd{font:inherit;font-size:.85em;padding:1px 6px;border:1px solid var(--line);bo
 @media (max-width:429px){.bar:has(#pauseBtn) .title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.bar:has(#pauseBtn){padding-left:10px}}
 
 /* ---- Memory Match ---- */
-.mm{--cols:4;--rows:4;display:grid;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:repeat(var(--rows),1fr);gap:clamp(6px,1.4cqmin,12px);width:min(100cqw,calc(100cqh * var(--cols) / var(--rows) * .82));aspect-ratio:calc(var(--cols) * .82)/var(--rows);container-type:inline-size}
-.card{position:relative;border:0;padding:0;background:transparent;perspective:600px;min-width:0;min-height:0;border-radius:12px}
+.mm{--cols:4;--rows:4;--u:2px;display:grid;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:repeat(var(--rows),1fr);gap:clamp(6px,1.4cqmin,12px);width:min(100cqw,calc(100cqh * var(--cols) / var(--rows) * .72));aspect-ratio:calc(var(--cols) * .72)/var(--rows);container-type:inline-size}
+.card{position:relative;border:0;padding:0;background:transparent;perspective:700px;min-width:0;min-height:0;border-radius:calc(2 * var(--u))}
 .card .in{position:absolute;inset:0;transition:transform .32s ease;transform-style:preserve-3d}
 .card.up .in{transform:rotateY(180deg)}
-.card .f,.card .b{position:absolute;inset:0;border-radius:12px;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.card .b{background:var(--accent);background-image:radial-gradient(circle at 50% 50%,transparent 0 22%,rgba(255,255,255,.18) 23% 27%,transparent 28%),repeating-linear-gradient(45deg,rgba(255,255,255,.08) 0 6px,transparent 6px 12px)}
-.card .f{background:var(--raised);border:1px solid var(--line);transform:rotateY(180deg);font-size:calc(100cqw / var(--cols) * .46);line-height:1}
-.card.done .f{background:var(--sunken);border-style:dashed}
-.card.done .f span{opacity:.55}
+/* Kenney playing-card frames, 9-sliced at a whole number of device pixels per art pixel (--u) so they stay crisp */
+.card .f,.card .b{position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;image-rendering:pixelated;border-style:solid}
+.card .b{border-image:url(img/card-back.png) 16 fill/calc(16 * var(--u)) stretch}
+.card .f{border-image:url(img/card-front.png) 4 fill/calc(4 * var(--u)) stretch;transform:rotateY(180deg)}
+.card .f i{display:block;width:84%;aspect-ratio:1;background:url(img/animals.png) no-repeat;background-size:600% 200%;image-rendering:auto}
+.card.done .f i{opacity:.5;filter:saturate(.6)}
+.card.done .f{filter:brightness(.93)}
 .card:hover:not(.up) .b{filter:brightness(1.08)}
 .card:focus-visible{outline-offset:3px}
 @media (prefers-reduced-motion:reduce){.card .in{transition:none}}
-@media (prefers-color-scheme:dark){.card .b{background-color:color-mix(in srgb,var(--accent) 55%,var(--raised))}}
+@media (prefers-color-scheme:dark){.card .b{filter:brightness(.85)}.card.done .f{filter:brightness(.8)}}
 </style>
 </head>
 <body>
@@ -137,7 +139,7 @@ const G = (() => {
   const live = $('#live'); let liveT = 0;
   function say(msg) { clearTimeout(liveT); live.textContent = ''; liveT = setTimeout(() => { live.textContent = msg; }, 50); }
 
-  // Sound: Web Audio only, created after the first user gesture.
+  // Sound: Web Audio tones plus Kenney card sounds (HTMLAudioElement, so they also work from file://), all created after the first user gesture.
   let ac = null, muted = !!store.get('muted', false);
   const muteBtn = $('#muteBtn');
   function unlock() {
@@ -145,6 +147,12 @@ const G = (() => {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try { ac = new AC(); } catch (e) { ac = null; }
+    for (const k in SFX) { try { const a = new Audio('sfx/' + k + '.ogg'); a.preload = 'auto'; a.volume = SFX[k]; sfx[k] = a; } catch (e) { /* no audio */ } }
+  }
+  const SFX = { flip: 0.7, back: 0.5, deal: 0.6 }, sfx = {};
+  function play(k) {
+    if (muted || paused() || !sfx[k]) return;
+    try { const a = sfx[k]; a.currentTime = 0; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore audio errors */ }
   }
   addEventListener('pointerdown', unlock, true);
   addEventListener('keydown', e => { if (e.key !== 'Escape') unlock(); }, true);
@@ -266,14 +274,16 @@ const G = (() => {
   const rand = n => Math.floor(Math.random() * n);
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   const pick = a => a[rand(a.length)];
-  return { $, store, say, tone, unlock, clock, gridNav, onKey, ready, rand, shuffle, pick, openHelp,
+  return { $, store, say, tone, play, unlock, clock, gridNav, onKey, ready, rand, shuffle, pick, openHelp,
     onPause: f => onP.push(f), onResume: f => onR.push(f), paused,
     get reduced() { return rmq.matches; }, get muted() { return muted; } };
 })();
 
 // ---- Memory Match ----
 (() => {
-  const ICONS = [['🍎', 'apple'], ['🌙', 'moon'], ['⭐', 'star'], ['🐢', 'turtle'], ['🌵', 'cactus'], ['🎈', 'balloon'], ['🍋', 'lemon'], ['🐟', 'fish'], ['🌻', 'sunflower'], ['🍄', 'mushroom'], ['🦋', 'butterfly'], ['🎲', 'dice'], ['🐝', 'bee'], ['🍉', 'watermelon'], ['🚲', 'bicycle'], ['🔑', 'key']];
+  // Animal heads from Kenney's Animal Pack, in img/animals.png (6 × 2 cells). Picked so every
+  // pair has its own outline (ears, horns, antennae, fins), not just its own colour.
+  const ICONS = ['rabbit', 'giraffe', 'elephant', 'dog', 'goat', 'monkey', 'frog', 'whale', 'chicken', 'panda', 'narwhal', 'pig'].map((n, i) => [i, n]);
   const SIZES = { small: [4, 3], medium: [4, 4], large: [6, 4] };
   const board = G.$('#board'), area = G.$('#area'), ov = G.$('#ov');
   const movesEl = G.$('#moves'), pairsEl = G.$('#pairs'), bestEl = G.$('#best');
@@ -281,6 +291,13 @@ const G = (() => {
   let size = G.store.get('size', 'medium'); if (!SIZES[size]) size = 'medium';
   let deck, cols, first, second, hideJob, moves, found, total, startT, playing;
   G.gridNav(board, '.card', () => cols);
+  // Size of one card-art pixel: a whole number of device pixels, so the frames never blur.
+  function fitPixels() {
+    const c = board.querySelector('.card'); if (!c) return;
+    const dpr = window.devicePixelRatio || 1, w = c.getBoundingClientRect().width;
+    board.style.setProperty('--u', Math.max(1, Math.min(Math.floor(w * dpr / 42), Math.floor(w * dpr * 0.3 / 16))) / dpr + 'px');
+  }
+  new ResizeObserver(fitPixels).observe(board);
 
   function showBest() { const b = G.store.get('best:' + size, null); bestEl.textContent = b ? b.moves : '–'; }
   function setSize(s) {
@@ -302,14 +319,14 @@ const G = (() => {
     deck.forEach((c, i) => {
       const bt = document.createElement('button');
       bt.type = 'button'; bt.className = 'card'; bt.dataset.i = i; bt.tabIndex = i === 0 ? 0 : -1;
-      bt.innerHTML = '<span class="in"><span class="b"></span><span class="f"><span></span></span></span>';
-      bt.querySelector('.f span').textContent = c.e;
+      bt.innerHTML = '<span class="in"><span class="b"></span><span class="f"><i></i></span></span>';
+      bt.querySelector('.f i').style.backgroundPosition = (c.e % 6) * 20 + '% ' + (c.e < 6 ? 0 : 100) + '%';
       c.el = bt; board.appendChild(bt);
     });
     first = second = null; clk.cancel(hideJob); hideJob = null;
     moves = 0; found = 0; playing = false; clk.stop();
     ov.hidden = true;
-    update(); showBest();
+    update(); showBest(); fitPixels();
   }
   function cardLabel(c, i) {
     return 'Card ' + (i + 1) + ': ' + (c.done ? c.n + ', matched' : c.up ? c.n : 'face down');
@@ -325,7 +342,7 @@ const G = (() => {
   }
   function hideMismatch() {
     if (!second) return;
-    first.up = false; second.up = false; first = second = null;
+    first.up = false; second.up = false; first = second = null; G.play('back');
     clk.cancel(hideJob); hideJob = null; update();
   }
   function flip(i) {
@@ -334,7 +351,8 @@ const G = (() => {
     if (second) hideMismatch();
     if (!playing) { playing = true; startT = clk.time; clk.start(); }
     c.up = true;
-    if (!first) { first = c; G.tone(600, .05, 'triangle', .06); update(); G.say(c.n); return; }
+    G.play('flip');
+    if (!first) { first = c; update(); G.say(c.n); return; }
     second = c; moves++;
     if (first.e === c.e) {
       first.done = c.done = true; first.up = c.up = false; found++;
@@ -366,9 +384,9 @@ const G = (() => {
     G.say('All pairs found. ' + msg);
   }
   board.addEventListener('click', e => { const b = e.target.closest('.card'); if (b) flip(+b.dataset.i); });
-  G.$('#sizes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSize(b.dataset.s); });
-  G.$('#newBtn').addEventListener('click', deal);
-  G.$('#again').addEventListener('click', () => { deal(); deck[0].el.focus(); });
+  G.$('#sizes').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setSize(b.dataset.s); G.play('deal'); } });
+  G.$('#newBtn').addEventListener('click', () => { deal(); G.play('deal'); });
+  G.$('#again').addEventListener('click', () => { deal(); G.play('deal'); deck[0].el.focus(); });
   G.onKey(e => { if (e.code === 'KeyN') { e.preventDefault(); deal(); } });
   G.onPause(() => clk.stop());
   G.onResume(() => { if (playing || hideJob) clk.start(); });

@@ -10,7 +10,7 @@ licence:
   sourceUrl: https://github.com/nmrugg/stockfish.js
 developer: { name: Shortlist }
 released: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 published: 2026-12-02
 engine: Plain JavaScript, chess.js and Stockfish 19 (WebAssembly)
 downloadKB: 26
@@ -65,3 +65,7 @@ You can play as White, Black or a random colour. On every level except Impossibl
 The board and move rules load in about 26 KB. The Stockfish engine, about 1 MB, downloads in the background while you choose a level, and your browser keeps it for next time. An unfinished game is saved and can be resumed. Your won, lost and drawn record against each level is saved too.
 
 Stockfish is free software by the Stockfish developers, used here in the stockfish.js build under the GNU General Public License version 3. The licence travels with the game, and the source is linked below.
+
+## Sound
+
+The move and capture sounds are from Kenney's Casino Audio, a free pack from kenney.nl released under CC0. They load after your first tap or key press; the check and end-of-game sounds are made by the game.

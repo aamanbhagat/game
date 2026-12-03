@@ -26,6 +26,7 @@ function unlock() {
   if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   try { ac = new AC(); } catch { ac = null; }
+  loadSfx();
 }
 addEventListener('pointerdown', unlock, true);
 addEventListener('keydown', (e) => { if (e.key !== 'Escape') unlock(); }, true);
@@ -36,9 +37,29 @@ function knock(f, d, vol, when = 0, type = 'triangle') {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.02); } catch { /* ignore */ }
 }
+// Recorded move and capture sounds from Kenney's Casino Audio (CC0, sfx/): a chip laid down, and two
+// chips knocking together. Fetched only after the first input; until they have loaded, or where they
+// cannot be (a file:// page, no Ogg support), the old synthesised knocks play instead.
+const SFX = {};
+let sfxAsked = false;
+function loadSfx() {
+  if (sfxAsked || !ac || !window.fetch || location.protocol === 'file:') return;
+  sfxAsked = true;
+  for (const n of ['chip-lay-2', 'chips-collide-3']) {
+    fetch('sfx/' + n + '.ogg').then((r) => { if (!r.ok) throw new Error('sfx ' + r.status); return r.arrayBuffer(); })
+      .then((b) => new Promise((res, rej) => ac.decodeAudioData(b, res, rej))).then((buf) => { SFX[n] = buf; }).catch(() => { /* keep the knock */ });
+  }
+}
+function sample(n, vol) {
+  if (!ac || muted) return true;
+  const b = SFX[n];
+  if (!b) return false;
+  try { const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = b; g.gain.value = vol; src.connect(g); g.connect(ac.destination); src.start(); } catch { /* ignore */ }
+  return true;
+}
 const sfx = {
-  move() { knock(520, 0.08, 0.16); knock(260, 0.06, 0.08, 0.005, 'sine'); },
-  capture() { knock(380, 0.12, 0.2); knock(190, 0.1, 0.12, 0.01, 'square'); },
+  move() { if (!sample('chip-lay-2', 0.6)) { knock(520, 0.08, 0.16); knock(260, 0.06, 0.08, 0.005, 'sine'); } },
+  capture() { if (!sample('chips-collide-3', 0.7)) { knock(380, 0.12, 0.2); knock(190, 0.1, 0.12, 0.01, 'square'); } },
   check() { knock(880, 0.12, 0.1, 0, 'sine'); knock(1175, 0.16, 0.1, 0.09, 'sine'); },
   end(win) { (win ? [523, 659, 784, 1046] : [392, 349, 311, 262]).forEach((f, i) => knock(f, 0.3, 0.1, i * 0.12, 'sine')); },
 };

@@ -687,6 +687,9 @@ const G = (() => {
   let cw = 0, ch = 0, dpr = 1, ts = 10, ox = 0, oy = 0, mazeDirty = true;
   const bgCv = document.createElement('canvas'), hedgeCv = document.createElement('canvas');
   const sprites = {};
+  // Kenney Tiny Town tiles (16 px): grass ×3, dirt ×3, bush, fence, mushrooms.
+  const tiles = new Image(); tiles.onload = () => { mazeDirty = true; draw(1); }; tiles.src = 'img/tiles.png';
+  const TL = { grass: [0, 1, 2], dirt: [3, 3, 3, 3, 3, 3, 4, 5], bush: 6, fence: 7, shroom: 8 };
   function layout() {
     const r = view.getBoundingClientRect();
     cw = Math.max(1, r.width); ch = Math.max(1, r.height); dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -697,8 +700,13 @@ const G = (() => {
     if (wide && !pStart.hidden && !ov.hidden) { const pr = pStart.getBoundingClientRect(); aw = Math.max(cw * 0.4, pr.left - r.left - 8); }
     if (state === 'title' && ch > cw * 1.2 && !pStart.hidden && !ov.hidden) { const pr = pStart.getBoundingClientRect(); ah = Math.max(ch * 0.45, pr.top - r.top - 4); }
     const pad = Math.min(cw, ch) < 400 ? 4 : 10;
-    const nts = Math.max(4, Math.min((aw - pad * 2) / W, (ah - pad * 2) / ROWS));
-    const nox = Math.round(ax + (aw - W * nts) / 2), noy = Math.round(Math.max(pad, (ah - ROWS * nts) / 2) + 0.1 * nts);
+    let nts = Math.max(4, Math.min((aw - pad * 2) / W, (ah - pad * 2) / ROWS));
+    // Tiles are 16 px pixel art: use a whole number of device pixels per art pixel when that costs
+    // little room; otherwise the maze art is built one step sharper and scaled down smoothly.
+    const kf = Math.floor(nts * dpr / 16);
+    if (kf >= 1 && kf * 16 / dpr >= nts * 0.84) nts = kf * 16 / dpr;
+    const snap = v => Math.round(v * dpr) / dpr;
+    const nox = snap(ax + (aw - W * nts) / 2), noy = snap(Math.max(pad, (ah - ROWS * nts) / 2) + 0.1 * nts);
     if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr) || nts !== ts || nox !== ox || noy !== oy) {
       cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
       ts = nts; ox = nox; oy = noy; mazeDirty = true; makeSprites();
@@ -754,7 +762,26 @@ const G = (() => {
       for (let k = 0; k < 5; k++) { const a = k * 1.2566; x.beginPath(); x.arc(px + Math.cos(a) * 2, py + Math.sin(a) * 2, 1.4, 0, 7); x.fill(); }
       x.fillStyle = 'rgba(255,220,120,.7)'; x.beginPath(); x.arc(px, py, 1.1, 0, 7); x.fill();
     }
-    // path floor
+    const art = tiles.complete && tiles.naturalWidth > 0;
+    // tile art for the maze, built at a whole-number scale (T device px per tile)
+    const K = Math.max(1, Math.round(ts * dpr / 16 + 0.49)), T = 16 * K;
+    const tcan = () => { const cc = document.createElement('canvas'); cc.width = W * T; cc.height = H * T; const t = cc.getContext('2d'); t.imageSmoothingEnabled = false; return [cc, t]; };
+    const put = (t, n, tx, ty) => t.drawImage(tiles, n * 16, 0, 16, 16, Math.round(tx * T), Math.round(ty * T), T, T);
+    const night = (t, a) => { t.globalCompositeOperation = 'source-atop'; t.fillStyle = 'rgba(10,30,42,' + a + ')'; t.fillRect(0, 0, W * T, H * T); t.globalCompositeOperation = 'source-over'; };
+    const blit = (dst, src) => { dst.save(); dst.imageSmoothingEnabled = T !== Math.round(ts * dpr); dst.imageSmoothingQuality = 'high'; dst.drawImage(src, ox, oy, W * ts, H * ts); dst.restore(); };
+    if (art) {
+      const [gc, t] = tcan();
+      for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) {
+        const v = (R2() * 1000) | 0;
+        put(t, g[y * W + i] ? TL.dirt[v % TL.dirt.length] : TL.grass[v % 3], i, y);
+      }
+      night(t, 0.42);
+      x.fillStyle = '#6A5440';
+      for (const y of maze.tun) { x.fillRect(0, oy + y * ts, ox + 1, ts); x.fillRect(ox + W * ts - 1, oy + y * ts, cw - ox - W * ts + 1, ts); }
+      blit(x, gc);
+    }
+    // path floor (drawn fallback until the tiles load)
+    if (!art) {
     x.fillStyle = '#2E2B23';
     for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) if (g[y * W + i]) x.fillRect(ox + i * ts - 0.5, oy + y * ts - 0.5, ts + 1, ts + 1);
     for (const y of maze.tun) { x.fillRect(0, oy + y * ts, ox + 1, ts); x.fillRect(ox + W * ts - 1, oy + y * ts, cw - ox - W * ts + 1, ts); }
@@ -763,10 +790,11 @@ const G = (() => {
       x.fillStyle = R2() < 0.5 ? 'rgba(255,240,210,.06)' : 'rgba(0,0,0,.18)';
       x.beginPath(); x.arc(ox + (tx + R2()) * ts, oy + (ty + R2()) * ts, ts * (0.03 + R2() * 0.05), 0, 7); x.fill();
     }
+    }
     // den burrow floor with straw
     const dx0 = ox + DEN.x0 * ts, dy0 = oy + DEN.y0 * ts, dw = (DEN.x1 - DEN.x0 + 1) * ts, dh = (DEN.y1 - DEN.y0 + 1) * ts;
     gr = x.createRadialGradient(dx0 + dw / 2, dy0 + dh / 2, 0, dx0 + dw / 2, dy0 + dh / 2, dw * 0.6);
-    gr.addColorStop(0, '#4A3624'); gr.addColorStop(1, '#241912');
+    gr.addColorStop(0, art ? 'rgba(74,54,36,.55)' : '#4A3624'); gr.addColorStop(1, art ? 'rgba(36,25,18,.75)' : '#241912');
     x.fillStyle = gr; x.beginPath(); x.roundRect(dx0 - 0.1 * ts, dy0 - 0.1 * ts, dw + 0.2 * ts, dh + 0.2 * ts, ts * 0.45); x.fill();
     x.strokeStyle = 'rgba(232,196,120,.35)'; x.lineWidth = Math.max(1, ts * 0.05); x.lineCap = 'round';
     for (let i = 0; i < 26; i++) { const sx = dx0 + R2() * dw, sy = dy0 + dh * (0.45 + R2() * 0.5), a = (R2() - 0.5) * 1.2, l = ts * (0.25 + R2() * 0.3); x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + Math.cos(a) * l, sy + Math.sin(a) * l); x.stroke(); }
@@ -775,6 +803,23 @@ const G = (() => {
     hedgeCv.width = cv.width; hedgeCv.height = cv.height;
     x = hedgeCv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
     const wall = (i, y) => i >= 0 && i < W && y >= 0 && y < H && g[y * W + i] === 0;
+    if (art) {
+      // a row of Tiny Town bushes along every wall, with half-step bushes joining neighbours into one hedge
+      const [bc, b] = tcan();
+      for (let y = 0; y < H; y++) {
+        for (let i = 0; i < W; i++) if (wall(i, y) && wall(i, y - 1)) put(b, TL.bush, i, y - 0.5);
+        for (let i = 0; i < W; i++) if (wall(i, y) && wall(i + 1, y)) put(b, TL.bush, i + 0.5, y);
+        for (let i = 0; i < W; i++) if (wall(i, y)) put(b, TL.bush, i, y);
+      }
+      for (let k = 0; k < 7; k++) { const i = (R2() * W) | 0, y = (R2() * H) | 0; if (wall(i, y) && wall(i, y + 1) && !wall(i, y - 1)) put(b, TL.shroom, i, y - 0.15); }
+      night(b, 0.34);
+      const [hc, h] = tcan();
+      h.shadowColor = 'rgba(0,8,6,.6)'; h.shadowOffsetY = 2 * K; h.drawImage(bc, 0, 0);
+      blit(x, hc);
+      const gx = OUT[0], gy = OUT[1] + 1, [fc, f] = tcan();
+      put(f, TL.fence, gx, gy - 0.2); night(f, 0.3); blit(x, fc);
+      return;
+    }
     const m = ts * 0.13, shape = new Path2D(), bumps = [];
     for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) {
       if (!wall(i, y)) continue;

@@ -9,10 +9,10 @@ licence:
 developer:
   name: "Shortlist"
 released: 2026-12-02
-updated: 2026-12-02
+updated: 2026-12-03
 published: 2026-12-02
 engine: "Plain JavaScript"
-downloadKB: 11
+downloadKB: 39
 session: "2–4 min"
 sessionClass: short
 players: "1"
@@ -29,7 +29,7 @@ accessibility:
   withoutSound: true
   withoutColour: true
   withoutTimePressure: true
-  notes: "There is no time limit. Each picture has a spoken name for screen readers."
+  notes: "There is no time limit. Each picture has a spoken name for screen readers, and every animal has its own outline, so pairs do not depend on colour."
 flashingWarning: false
 aspect: 1
 orientation: any
@@ -65,9 +65,13 @@ The first few moves are mostly luck. After that, every card you have seen is inf
 ## Tips
 
 - Work in one area of the board at a time so the positions are easier to recall.
-- Say the pictures to yourself as you see them, for example "apple, top left".
+- Say the pictures to yourself as you see them, for example "rabbit, top left".
 - When you turn a new card, first think whether you have seen its partner before turning the second.
 
 ## What is saved
 
 Your fewest moves for each board size, with the time taken, are kept in this browser on this device.
+
+## Art and sound
+
+The cards are from Kenney's Playing Cards Pack, the animal pictures from Kenney's Animal Pack Remastered and the card sounds from Kenney's Casino Audio. All three are free packs from kenney.nl, released under CC0. Every animal has its own outline (long ears, horns, antennae, a fin, a comb), so pairs can be told apart without relying on colour.
