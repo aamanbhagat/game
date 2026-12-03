@@ -1,0 +1,4 @@
+{
+  "allowHosts": ["creativecommons.org", "support.kenney.nl", "request.kenney.nl", "patreon.com", "twitter.com"],
+  "why": "These hosts appear only as text inside the bundled Kenney licence (KENNEY-LICENSE.txt, CC0). The game makes no requests to them."
+}

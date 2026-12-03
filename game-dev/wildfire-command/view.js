@@ -8,6 +8,7 @@ import { treeGeos, houseGeos, unitGeo, rotorGeo, bucketGeo, planeGeo } from './m
 import { TYPES } from './sim.js';
 import { NOISE } from './fx.js';
 import { hashf, clamp } from './util.js';
+import { HOUSES } from './kit.js';
 
 const PX = 8; // ground texture pixels per cell
 export const WATER_Y = -0.12;
@@ -18,7 +19,8 @@ const KIND = {
   barn: { s: [1.4, 1.3, 1.15], wall: 0xa8322a, roof: 0x4a4440 }, cabin: { s: [0.9, 0.95, 0.9], wall: 0x8a5a36, roof: 0x3f5d3a }, lodge: { s: [1.6, 1.4, 1.45], wall: 0x7a4e2e, roof: 0x2f4a33 },
 };
 
-export function createView(scene) {
+/** K: prepared Kenney models (kit.js), or null to draw everything procedurally. */
+export function createView(scene, K = null) {
   const G = { ...treeGeos(), ...houseGeos() };
   const vc = new THREE.MeshLambertMaterial({ vertexColors: true });
   const unitG = Object.fromEntries(TYPES.map((t) => [t, unitGeo(t)]));
@@ -126,11 +128,17 @@ export function createView(scene) {
     }
     const inst = KINDS.map((k) => {
       const n = Math.max(1, counts[k]);
-      const m = new THREE.InstancedMesh(G[k], vc, n); m.count = counts[k];
-      m.castShadow = k !== 'bale' && k !== 'rock'; m.receiveShadow = false;
+      const parts = K && K.veg[k] ? K.veg[k] : [{ geometry: G[k], material: vc }];
+      // one InstancedMesh per material; the others share the first one's matrices and colours
+      const ms = parts.map((pt, j) => {
+        const m = new THREE.InstancedMesh(pt.geometry, pt.material, j ? 1 : n); m.count = counts[k];
+        m.castShadow = k !== 'bale' && k !== 'rock'; m.receiveShadow = false;
+        group.add(m); return m;
+      });
+      const m = ms[0];
       m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
-      group.add(m);
-      return { m, base: new Float32Array(n * 3), tr: new Float32Array(n * 5) };
+      for (const x of ms.slice(1)) { x.instanceMatrix = m.instanceMatrix; x.instanceColor = m.instanceColor; }
+      return { m, ms, base: new Float32Array(n * 3), tr: new Float32Array(n * 5) };
     });
     const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), vp = new THREE.Vector3(), vs = new THREE.Vector3(), col = new THREE.Color();
     for (const [k, id, x, y, s, rot, tint] of plan) {
@@ -146,7 +154,7 @@ export function createView(scene) {
       vp.set(I.tr[o], I.tr[o + 1] - 0.02, I.tr[o + 2]); vs.set(I.tr[o + 3] * sxz, I.tr[o + 3] * sy, I.tr[o + 3] * sxz);
       mtx.compose(vp, q, vs); I.m.setMatrixAt(id, mtx);
     }
-    for (const I of inst) { I.m.instanceMatrix.needsUpdate = true; I.m.instanceColor.needsUpdate = true; I.m.computeBoundingSphere(); }
+    for (const I of inst) { I.m.instanceMatrix.needsUpdate = true; I.m.instanceColor.needsUpdate = true; for (const m of I.ms) m.computeBoundingSphere(); }
 
     // ---- houses ----
     const NH = Math.max(1, sim.houses.length);
@@ -154,12 +162,30 @@ export function createView(scene) {
     const winMat = new THREE.MeshBasicMaterial({ color: 0xffd27a }), wins = new THREE.InstancedMesh(G.windows, winMat, NH);
     for (const m of [walls, roofs, rubble]) { m.castShadow = true; m.receiveShadow = true; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(NH * 3), 3); group.add(m); }
     group.add(wins); wins.visible = !!night;
+    // Kenney houses: one InstancedMesh per model (and material); barns stay ours
+    const kh = {}, hSlot = [];
+    if (K) K.night.value = night ? 1 : 0;
+    sim.houses.forEach((o) => {
+      const list = K && HOUSES[o.kind];
+      if (!list) { hSlot.push(null); return; }
+      const name = list[(hashf(o.id, 5, sim.def.seed) * list.length) | 0];
+      if (!kh[name]) kh[name] = { n: 0 };
+      hSlot.push([name, kh[name].n++]);
+    });
+    for (const [name, h] of Object.entries(kh)) {
+      h.ms = K.houses[name].map((pt) => {
+        const m = new THREE.InstancedMesh(pt.geometry, pt.material, h.n); m.castShadow = true; m.receiveShadow = true;
+        m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(h.n * 3), 3);
+        pt.geometry.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array(h.n * 3).fill(1), 3));
+        group.add(m); return m;
+      });
+    }
     const hBase = [];
     sim.houses.forEach((o, k) => {
       const K = KIND[o.kind] || KIND.house, r = (n) => hashf(o.id, n, sim.def.seed);
       const wall = K.wall ?? WALLS[(r(1) * WALLS.length) | 0], roof = K.roof ?? ROOFS[(r(2) * ROOFS.length) | 0];
       const y = gy(o.x, o.y) - 0.03, rot = [0, Math.PI / 2, Math.PI, -Math.PI / 2][o.rot] || 0;
-      hBase.push({ x: o.x, y, z: o.y, rot, s: K.s, wall, roof });
+      hBase.push({ x: o.x, y, z: o.y, rot, s: K.s, wall, roof, kind: o.kind });
       col.set(wall); walls.instanceColor.setXYZ(k, col.r, col.g, col.b);
       col.set(roof); roofs.instanceColor.setXYZ(k, col.r, col.g, col.b);
       rubble.instanceColor.setXYZ(k, 1, 1, 1);
@@ -167,20 +193,30 @@ export function createView(scene) {
     });
     function houseM(k, state) {
       const b = hBase[k]; e.set(0, b.rot, 0); q.setFromEuler(e); vp.set(b.x, b.y, b.z);
-      const lost = state === 'lost';
-      vs.set(lost ? 0 : b.s[0], lost ? 0 : b.s[1], lost ? 0 : b.s[2]); mtx.compose(vp, q, vs); walls.setMatrixAt(k, mtx); roofs.setMatrixAt(k, mtx); wins.setMatrixAt(k, mtx);
-      vs.set(lost ? b.s[0] : 0, lost ? 1 : 0, lost ? b.s[2] : 0); mtx.compose(vp, q, vs); rubble.setMatrixAt(k, mtx);
+      const lost = state === 'lost', sl = hSlot[k];
       const f = state === 'burning' ? [1.25, 0.62, 0.42] : state === 'saved' ? [0.62, 0.58, 0.55] : [1, 1, 1];
+      if (sl) {
+        const h = kh[sl[0]], j = sl[1], sk = lost ? 0 : b.kind === 'lodge' ? 1.2 : 1;
+        vs.set(sk, sk, sk); mtx.compose(vp, q, vs); col.set(b.roof);
+        for (const m of h.ms) { m.setMatrixAt(j, mtx); m.instanceColor.setXYZ(j, col.r, col.g, col.b); m.geometry.attributes.aTint.setXYZ(j, f[0], f[1], f[2]); m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; m.geometry.attributes.aTint.needsUpdate = true; }
+      }
+      vs.set(lost || sl ? 0 : b.s[0], lost || sl ? 0 : b.s[1], lost || sl ? 0 : b.s[2]); mtx.compose(vp, q, vs); walls.setMatrixAt(k, mtx); roofs.setMatrixAt(k, mtx); wins.setMatrixAt(k, mtx);
+      vs.set(lost ? b.s[0] : 0, lost ? 1 : 0, lost ? b.s[2] : 0); mtx.compose(vp, q, vs); rubble.setMatrixAt(k, mtx);
       col.set(b.wall); walls.instanceColor.setXYZ(k, col.r * f[0], col.g * f[1], col.b * f[2]);
       col.set(b.roof); roofs.instanceColor.setXYZ(k, col.r * f[0], col.g * f[1], col.b * f[2]);
       for (const m of [walls, roofs, rubble, wins]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     }
     for (const m of [walls, roofs, rubble, wins]) m.computeBoundingSphere();
+    for (const h of Object.values(kh)) for (const m of h.ms) m.computeBoundingSphere();
     // station, hydrants, bridges
     const st = new THREE.Mesh(G.station, vc); const bp = M.base.pad;
     st.position.set(bp.x, gy(bp.x, bp.y) - 0.02, bp.y);
     st.rotation.y = M.base.side === 'n' ? Math.PI : M.base.side === 'e' ? Math.PI / 2 : M.base.side === 'w' ? -Math.PI / 2 : 0;
     st.castShadow = true; st.receiveShadow = true; st.scale.setScalar(1.05); group.add(st);
+    if (K) { // a parked ambulance beside the station
+      const amb = new THREE.Group(); for (const pt of K.ambulance) { const m = new THREE.Mesh(pt.geometry, pt.material); m.castShadow = true; amb.add(m); }
+      amb.position.set(-1.3, 0, 0.78); amb.rotation.y = -Math.PI / 2; st.add(amb);
+    }
     const hyd = M.hydrants.slice(0, -1);
     const hm = new THREE.InstancedMesh(G.hydrant, vc, Math.max(1, hyd.length)); hm.count = hyd.length;
     hyd.forEach((c, k) => { const x = (c % W) + 0.82, y = ((c / W) | 0) + 0.82; mtx.makeTranslation(x, gy(x, y), y); hm.setMatrixAt(k, mtx); });
@@ -219,7 +255,7 @@ export function createView(scene) {
   function dispose() {
     if (!V) return;
     scene.remove(V.group);
-    V.group.traverse((o) => { if (o.isMesh || o.isLine || o.isSprite) { if (o.geometry && !Object.values(G).includes(o.geometry) && !Object.values(unitG).includes(o.geometry) && o.geometry !== rotorG && o.geometry !== bucketG && o.geometry !== planeG && o.geometry !== ringG && o.geometry !== discG && o.geometry !== barG) o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) if (m && m !== vc) m.dispose(); } });
+    V.group.traverse((o) => { if (o.isMesh || o.isLine || o.isSprite) { if (o.geometry && !(K && K.keep.has(o.geometry)) && !Object.values(G).includes(o.geometry) && !Object.values(unitG).includes(o.geometry) && o.geometry !== rotorG && o.geometry !== bucketG && o.geometry !== planeG && o.geometry !== ringG && o.geometry !== discG && o.geometry !== barG) o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) if (m && m !== vc && !(K && K.keep.has(m))) m.dispose(); } });
     V.groundTex.dispose(); V.stateTex.dispose();
     V = null;
   }
@@ -304,7 +340,9 @@ export function createView(scene) {
       seen.add(u.id);
       let o = V.units.get(u.id);
       if (!o) {
-        const mesh = new THREE.Mesh(unitG[u.type], vc); mesh.castShadow = true;
+        let mesh;
+        if (K && K.units[u.type]) { mesh = new THREE.Group(); for (const pt of K.units[u.type]) { const m = new THREE.Mesh(pt.geometry, pt.material); m.castShadow = true; mesh.add(m); } }
+        else { mesh = new THREE.Mesh(unitG[u.type], vc); mesh.castShadow = true; }
         const ring = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: 0x7cfc4a, transparent: true, opacity: 0.95, depthWrite: false })); ring.renderOrder = 5;
         const shadow = new THREE.Mesh(discG, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false })); shadow.renderOrder = 1;
         const gauge = new THREE.Group(), bg = new THREE.Mesh(barG, new THREE.MeshBasicMaterial({ color: 0x14161f, transparent: true, opacity: 0.8, depthTest: false })), fill = new THREE.Mesh(barG, new THREE.MeshBasicMaterial({ color: 0x4fc3ff, depthTest: false })), hp = new THREE.Mesh(barG, new THREE.MeshBasicMaterial({ color: 0x7cfc4a, depthTest: false }));

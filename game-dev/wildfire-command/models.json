@@ -1,0 +1,20 @@
+{
+  "models": {
+    "pine": "nature-kit/Models/GLTF format/tree_pineTallA.glb",
+    "oak": "nature-kit/Models/GLTF format/tree_default.glb",
+    "bush": "nature-kit/Models/GLTF format/plant_bush.glb",
+    "rock": "nature-kit/Models/GLTF format/rock_largeA.glb",
+    "house-a": "city-kit-suburban/Models/GLB format/building-type-a.glb",
+    "house-c": "city-kit-suburban/Models/GLB format/building-type-c.glb",
+    "house-g": "city-kit-suburban/Models/GLB format/building-type-g.glb",
+    "house-h": "city-kit-suburban/Models/GLB format/building-type-h.glb",
+    "house-i": "city-kit-suburban/Models/GLB format/building-type-i.glb",
+    "house-k": "city-kit-suburban/Models/GLB format/building-type-k.glb",
+    "house-m": "city-kit-suburban/Models/GLB format/building-type-m.glb",
+    "firetruck": "car-kit/Models/GLB format/firetruck.glb",
+    "police": "car-kit/Models/GLB format/police.glb",
+    "van": "car-kit/Models/GLB format/van.glb",
+    "tractor-shovel": "car-kit/Models/GLB format/tractor-shovel.glb",
+    "ambulance": "car-kit/Models/GLB format/ambulance.glb"
+  }
+}

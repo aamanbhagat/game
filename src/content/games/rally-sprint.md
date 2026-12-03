@@ -10,7 +10,7 @@ released: 2026-12-02
 updated: 2026-12-02
 published: 2026-12-02
 engine: Three.js (WebGL)
-downloadKB: 175
+downloadKB: 243
 session: 3–8 min
 sessionClass: medium
 players: "1"
@@ -62,4 +62,4 @@ The pace notes run from **6** (nearly flat out) down to **1** and **hairpin**, w
 
 Choose clear dusk, rain, fog, falling snow or night with headlights. Bronze, silver and gold times earn medal points, which unlock three more cars, from a nineties four-wheel-drive turbo saloon to a long-travel buggy, each with its own liveries. Every car, maker and paint scheme is our own invention.
 
-After a run you can watch a replay from trackside cameras. Everything you see and hear, including the engine note, is made in code, with no downloaded pictures, models or sounds. If your device struggles, the game lowers its own detail to stay smooth. Built with the three.js library (MIT licence).
+After a run you can watch a replay from trackside cameras. The cars, trees, rocks, rails, barriers, grandstands, tents, banner towers, flags and cones are 3D models from Kenney's free Car Kit, Racing Kit and Nature Kit (kenney.nl, CC0); the roads, terrain, weather, crowds, gantries and sounds, including the engine note, are made in code. If your device struggles, the game lowers its own detail to stay smooth. Built with the three.js library (MIT licence).

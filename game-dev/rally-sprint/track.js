@@ -7,6 +7,9 @@ import { DS, COLS, NC, B_RAIL, B_ROCK, B_TREES, B_SNOW, B_WALL, S_TARMAC, S_GRAV
 import { rng, fbm2, clamp, lerp } from './util.js';
 
 const C = new THREE.Color();
+// Kenney's models (kit.js), set once models.glb has loaded; null keeps everything procedural
+let KIT = null;
+export function useTrackKit(k) { KIT = k; }
 const lin = (hex) => new THREE.Color(hex);
 
 const PAL = {
@@ -342,9 +345,9 @@ export function buildTrack(st, o) {
 
   // ---- instanced props ----
   const dens = o.density;
-  const { trees: tGeos, rock: rockGeo } = treeGeos(st.biome);
-  own(rockGeo); tGeos.forEach(own);
-  const propMat = own(new THREE.MeshLambertMaterial({ vertexColors: true }));
+  const { trees: tGeos, rock: rockGeo } = KIT ? KIT.treeGeos(st.biome) : treeGeos(st.biome);
+  if (!KIT) { own(rockGeo); tGeos.forEach(own); }
+  const propMat = KIT ? KIT.propMat : own(new THREE.MeshLambertMaterial({ vertexColors: true }));
   const M4 = new THREE.Matrix4(), QT = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   const chunkOf = (i) => Math.floor(i / 96);
   const nChunks = chunkOf(N - 1) + 1;
@@ -392,7 +395,7 @@ export function buildTrack(st, o) {
       const im = new THREE.InstancedMesh(geo, propMat, arr.length);
       arr.forEach(([x, y, z, s, rot, sy, tint], k) => {
         QT.setFromAxisAngle(UP, rot); SC.set(s, s * sy, s); V.set(x, y, z);
-        if (type === 'rock') { QT.setFromEuler(new THREE.Euler(rot * 0.7, rot, rot * 1.3)); }
+        if (type === 'rock') { if (KIT) { QT.setFromEuler(new THREE.Euler((rot % 1) * 0.3 - 0.15, rot, 0)); SC.set(s, s * (0.8 + (rot % 1) * 0.6), s); V.y += 0.15 * s; } else QT.setFromEuler(new THREE.Euler(rot * 0.7, rot, rot * 1.3)); }
         M4.compose(V, QT, SC); im.setMatrixAt(k, M4);
         im.setColorAt(k, C.set(tint ?? (type === 'rock' ? 0xffffff : 0xffffff)));
       });
@@ -406,7 +409,7 @@ export function buildTrack(st, o) {
   // ---- barriers: guardrails, stone walls, marker posts ----
   const railMat = own(new THREE.MeshStandardMaterial({ color: 0xb9bec4, metalness: 0.6, roughness: 0.45, envMap: o.envMap || null }));
   const wallMat = own(new THREE.MeshLambertMaterial({ color: st.biome === 'coast' ? 0xa89c88 : 0x8f8a80 }));
-  const posts = [], markers = [];
+  const posts = [], markers = [], railSegs = [];
   for (let side = 0; side < 2; side++) {
     let run = null;
     const flush = () => {
@@ -423,12 +426,14 @@ export function buildTrack(st, o) {
         pos.push(x, y + h0, z, x, y + h1, z, x + ox, y + h1, z + oz, x + ox, y + h0 - (isRail ? 0 : 0.6), z + oz);
         nor.push(-nx(i) * sg, 0.2, -nzf(i) * sg, -nx(i) * sg, 0.6, -nzf(i) * sg, 0, 1, 0, nx(i) * sg, 0, nzf(i) * sg);
         if (isRail && k % 2 === 0) posts.push([x + ox * 0.5, y, z + oz * 0.5]);
+        if (isRail && KIT && k > 0) { const pp = run.pts; railSegs.push([pp[0], pp[1], pp[2], x + ox * 0.5, y, z + oz * 0.5, side]); }
+        if (isRail) run.pts = [x + ox * 0.5, y, z + oz * 0.5];
         if (k > 0) { const A = (k - 1) * 4, B = k * 4; for (let f = 0; f < 3; f++) { if (side) idx.push(A + f, B + f, A + f + 1, B + f, B + f + 1, A + f + 1); else idx.push(A + f, A + f + 1, B + f, B + f, A + f + 1, B + f + 1); } }
       }
       const g = own(new THREE.BufferGeometry());
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
       g.computeVertexNormals(); g.computeBoundingSphere();
-      const mesh = new THREE.Mesh(g, isRail ? railMat : wallMat); mesh.castShadow = !isRail; mesh.receiveShadow = true; group.add(mesh);
+      if (!(isRail && KIT)) { const mesh = new THREE.Mesh(g, isRail ? railMat : wallMat); mesh.castShadow = !isRail; mesh.receiveShadow = true; group.add(mesh); }
       run = null;
     };
     for (let i = 0; i < N; i += 2) {
@@ -439,6 +444,17 @@ export function buildTrack(st, o) {
     flush();
   }
   const postGeo = own(colorGeo(new THREE.BoxGeometry(0.12, 0.85, 0.12).translate(0, 0.42, 0), 0x8a8f96, 0xa7adb5));
+  if (KIT) posts.length = 0; // the Kenney rail has its own posts
+  if (railSegs.length) { // Racing Kit guardrail, one piece stretched over each 4 m segment
+    const im = new THREE.InstancedMesh(KIT.props.rail, propMat, railSegs.length), ax = new THREE.Vector3(), az = new THREE.Vector3();
+    railSegs.forEach(([x0, y0, z0, x1, y1, z1, side], k) => {
+      ax.set(x1 - x0, y1 - y0, z1 - z0); const len = ax.length(); ax.divideScalar(len || 1);
+      az.crossVectors(ax, UP).normalize(); if (side) { ax.negate(); az.negate(); } // turn the rail round, never mirror it
+      M4.makeBasis(ax.multiplyScalar(len + 0.06), V.set(0, 5, 0), az.multiplyScalar(5)); M4.setPosition((x0 + x1) / 2, (y0 + y1) / 2 - 0.04, (z0 + z1) / 2);
+      im.setMatrixAt(k, M4);
+    });
+    im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); group.add(im);
+  }
   if (posts.length) { const im = new THREE.InstancedMesh(postGeo, propMat, posts.length); posts.forEach((p, k) => { M4.makeTranslation(p[0], p[1] - 0.05, p[2]); im.setMatrixAt(k, M4); }); im.castShadow = true; group.add(im); }
   const markGeo = own(merge([colorGeo(new THREE.BoxGeometry(0.12, 1.0, 0.12).translate(0, 0.5, 0), 0xf2f2f2), colorGeo(new THREE.BoxGeometry(0.13, 0.16, 0.13).translate(0, 0.84, 0), 0x202020)]));
   const reflectMat = own(new THREE.MeshBasicMaterial({ color: o.night ? 0xffb030 : 0xd08020 }));
@@ -523,6 +539,51 @@ export function buildTrack(st, o) {
         gr.members.push(people.length); people.push({ x, y: g.h, z, yaw: face + (R() - 0.5) * 0.8, ph: R() * 6.3, col: jackets[Math.floor(R() * jackets.length)], hop: 0 });
       }
       if (gr.members.length) groups.push(gr);
+    }
+  }
+  if (KIT) placeKitProps();
+  // Racing Kit dressing: barriers in front of the spectators, flags, a grandstand and tents
+  // by the start and finish, banner towers by the gantries and cones at the hairpins
+  function placeKitProps() {
+    const P = {}, add = (type, x, y, z, yaw, sx = 1) => (P[type] ||= []).push([x, y, z, yaw, sx]);
+    const tangentYaw = (i) => Math.atan2(-st.tz[i], st.tx[i]);
+    const faceRoad = (i, side) => Math.atan2(-(nx(i) * (side ? 1 : -1)), -(nzf(i) * (side ? 1 : -1)));
+    const spot = (type, i, side, e, maxSlope = 0.35, yawOff = 0) => {
+      const g = groundAt(i, side, e); if (g.slope > maxSlope) return false;
+      const [x, z] = pointAt(i, side, e); add(type, x, g.h - 0.1, z, faceRoad(i, side) + yawOff); return true;
+    };
+    for (const gr of groups) {
+      const i0 = Math.floor(gr.s / DS), m0 = people[gr.members[0]];
+      const side = (m0.x - st.x[S(i0)]) * nx(S(i0)) + (m0.z - st.z[S(i0)]) * nzf(S(i0)) > 0 ? 1 : 0;
+      for (let d = -9; d <= 9; d++) {
+        const i = S(i0 + d), e = st.lim[i * 2 + side] - st.hw[i] + 1.3, g = groundAt(i, side, e), [x, z] = pointAt(i, side, e);
+        add((d & 1) ? 'barrierWhite' : 'barrierRed', x, g.h - 0.02, z, tangentYaw(i), DS / 1.25);
+      }
+      for (const d of [-11, 11]) { const i = S(i0 + d); spot(d < 0 ? 'flagRed' : 'flagGreen', i, side, st.lim[i * 2 + side] - st.hw[i] + 2.4, 0.6); }
+    }
+    spots.slice(0, 2).forEach((s0, k) => {
+      const i0 = S(Math.floor(s0 / DS));
+      for (let side = 0; side < 2; side++) {
+        const lim = st.lim[i0 * 2 + side] - st.hw[i0], ext = extent[side][i0];
+        if (ext < lim + 16) continue;
+        if ((side + k) % 2 === 0) spot('grandStand', S(i0 + 12), side, lim + 10, 0.3);
+        else { spot('tent', S(i0 + 8), side, lim + 7, 0.35, 0.3); spot('tentLong', S(i0 + 14), side, lim + 8, 0.35); }
+      }
+    });
+    for (const g0 of [st.loop ? 0 : st.startS, st.loop ? null : st.finishS]) {
+      if (g0 === null) continue;
+      const i = S(Math.floor(g0 / DS) + 3);
+      for (let side = 0; side < 2; side++) spot(side ? 'bannerGreen' : 'bannerRed', i, side, st.lim[i * 2 + side] - st.hw[i] + 2.6, 0.6);
+    }
+    for (const n of st.notes) {
+      if (n.sev !== 'hairpin' || n.crest) continue;
+      const side = n.dir === 'right' ? 1 : 0, mid = Math.floor((n.s + n.s1) / 2 / DS);
+      for (const d of [-4, 0, 4]) { const i = S(mid + d), g = groundAt(i, side, 0.45), [x, z] = pointAt(i, side, 0.45); add('cone', x, g.h - 0.02, z, d); }
+    }
+    for (const [type, arr] of Object.entries(P)) {
+      const im = new THREE.InstancedMesh(KIT.props[type], propMat, arr.length);
+      arr.forEach(([x, y, z, yaw, sx], k) => { QT.setFromAxisAngle(UP, yaw); V.set(x, y, z); SC.set(sx, 1, 1); M4.compose(V, QT, SC); im.setMatrixAt(k, M4); });
+      im.castShadow = true; im.receiveShadow = type !== 'cone'; im.computeBoundingSphere(); group.add(im);
     }
   }
   let crowd = null;

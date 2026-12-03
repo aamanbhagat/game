@@ -14,8 +14,16 @@
 //  and no page errors or console errors along the way.
 // Usage: node tools/rally-sprint-bot.cjs [seededStages=14]
 const { chromium } = require('playwright');
-const path = require('path'), url = require('url');
-const BASE = url.pathToFileURL(path.join(__dirname, '../games-src/rally-sprint/index.html')).href;
+const path = require('path'), http = require('http'), fs = require('fs');
+// The game fetches models.glb, which browsers block from file://, so serve the folder.
+const DIR = path.join(__dirname, '../games-src/rally-sprint'), PORT = 4709;
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.txt': 'text/plain', '.png': 'image/png', '.json': 'application/json' };
+const server = http.createServer((req, res) => {
+  const f = path.join(DIR, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  if (!f.startsWith(DIR)) { res.writeHead(403); res.end(); return; }
+  fs.readFile(f, (e, buf) => { if (e) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); res.end(buf); });
+});
+const BASE = `http://127.0.0.1:${PORT}/index.html`;
 const PAGE = BASE + '?debug&q=3';
 const NSEED = Number(process.argv[2]) || 14;
 
@@ -24,6 +32,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
 
 (async () => {
   const t0 = Date.now();
+  await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: { width: 480, height: 300 } });
   const errs = [];
@@ -160,7 +169,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
   check(q.q1 > q.q0, `several frames over 100 ms drop the quality straight away (level ${q.q0} → ${q.q1})`);
 
   check(errs.length === 0, `no page or console errors${errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''}`);
-  await b.close();
+  await b.close(); server.close();
   console.log(`${failed ? 'FAILED' : 'passed'} in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   process.exitCode = failed ? 1 : 0;
-})().catch((e) => { console.error(e); process.exitCode = 1; });
+})().catch((e) => { console.error(e); process.exitCode = 1; server.close(); process.exit(1); });

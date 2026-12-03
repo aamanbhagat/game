@@ -1,11 +1,14 @@
 // Wildfire Command: an original real-time firefighting strategy game.
 // Command engines, hand crews, dozers, water helicopters, an air tanker and
 // evacuation buses against a cell-based wildfire on a seeded low-poly
-// landscape. Made by Shortlist; every model, texture and sound is made in code.
+// landscape. Made by Shortlist. The vehicles, trees, rocks and houses are 3D
+// models from Kenney's free kits (kenney.nl, CC0); the rest is made in code.
 import * as THREE from 'three';
 import { createSim, UNIT, TANKER, TYPES, DT, compass, fmt } from './sim.js';
 import { CAMPAIGN, seasonMission } from './missions.js';
 import { createView } from './view.js';
+import { loadKit } from '../shared/kenney.js';
+import { prepareKit } from './kit.js';
 import { createFlames, createParticles, createRain } from './fx.js';
 import { createAudio } from './audio.js';
 import { createG } from './g.js';
@@ -35,7 +38,9 @@ scene.add(hemi, sun, sun.target);
 const SUN_DIR = new THREE.Vector3(-0.55, 1, 0.45).normalize();
 const fireLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xff8a3a, 0, 26, 1.5); l.userData = { x: 0, y: 0, i: 0 }; scene.add(l); return l; });
 scene.fog = new THREE.Fog(0xbcd3e0, 80, 240);
-const view = createView(scene);
+// Kenney models load while the page starts; without them the game draws its own
+const kitP = loadKit('models.glb').then(prepareKit).catch((e) => { console.warn('models.glb did not load; drawing procedural models', e); return null; });
+let view = null;
 const flames = createFlames(scene, 2600);
 const smoke = createParticles(scene, 800, { soft: true, order: 4 });
 const glow = createParticles(scene, 600, { additive: true, order: 5 });
@@ -402,7 +407,7 @@ function centerOn(us) { if (!us.length) return; cam.tx = us.reduce((s, u) => s +
 
 // ---------------- input ----------------
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), V3 = new THREE.Vector3(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-function groundAt(sx, sy) { if (!view.V) return null; ndc.set((sx / innerWidth) * 2 - 1, -(sy / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); return view.groundAt(ray.ray); }
+function groundAt(sx, sy) { if (!view || !view.V) return null; ndc.set((sx / innerWidth) * 2 - 1, -(sy / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); return view.groundAt(ray.ray); }
 function planeAt(sx, sy) { ndc.set((sx / innerWidth) * 2 - 1, -(sy / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); plane.constant = -cam.gy; return ray.ray.intersectPlane(plane, V3) ? { x: V3.x, y: V3.z } : null; }
 function screenOf(x, y, z) { V3.set(x, z, y).project(camera); return { x: (V3.x * 0.5 + 0.5) * innerWidth, y: (1 - (V3.y * 0.5 + 0.5)) * innerHeight, front: V3.z < 1 }; }
 function unitAt(sx, sy, r) {
@@ -729,6 +734,7 @@ function simulate(dt) {
 function render() { renderer.info.reset(); renderer.render(scene, camera); }
 function frame(now) {
   raf = 0; if (!running) return;
+  if (!view) { running = false; return; }
   const raw = now - (last || now); last = now;
   const dt = Math.min(0.05, raw / 1000);
   time += dt;
@@ -749,14 +755,18 @@ audio.setBlocked(() => G.paused());
 // ---------------- boot ----------------
 document.body.classList.toggle('touch', touchUI);
 if (coarse) $('#keys').textContent = 'Tap a unit, then tap where it should go · pinch to zoom · drag to look around';
-applyQuality();
-toTitle();
-update(0.016);
-renderer.compile(scene, camera);
-loop();
+(async () => {
+  view = createView(scene, await kitP);
+  applyQuality();
+  toTitle();
+  update(0.016);
+  renderer.compile(scene, camera);
+  loop();
+  if (DEBUG) installDebug();
+})();
 
 // ---------------- debug hook ----------------
-if (DEBUG) {
+function installDebug() {
   const snap = () => {
     if (!sim) return { state };
     const c = sim.counts2();
@@ -780,6 +790,7 @@ if (DEBUG) {
     set commanderOn(v) { commanderOn = v; }, get commanderOn() { return commanderOn; },
     select(ids) { selected.clear(); ids.forEach((id) => selected.add(id)); onSelection(); }, orderAt, setMode, command, setSpeed,
     cam, render, resume() { loop(); }, halt,
+    scene, get view() { return view; },
     fps() { const f = fpsN ? fpsN / fpsAcc : 0; fpsAcc = 0; fpsN = 0; return f; },
     info() { const r = renderer.info.render; return { calls: r.calls, triangles: r.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; },
     save, persist, unlockedCount,

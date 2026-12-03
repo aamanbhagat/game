@@ -10,7 +10,7 @@ released: 2026-12-02
 updated: 2026-12-02
 published: 2026-12-02
 engine: Three.js (WebGL)
-downloadKB: 180
+downloadKB: 315
 session: 5–12 min
 sessionClass: medium
 players: "1"
@@ -67,4 +67,4 @@ Grass burns fast and briefly, brush longer, and forest slowly and hot, sometimes
 
 The campaign has thirteen missions, from a small grass fire near a hamlet to a night operation and a firestorm bearing down on two towns. Each has objectives, such as saving most of the homes, evacuating everyone or keeping to a budget, plus bonus goals for up to three stars. Fire Season gives you a new seeded landscape every day, harder as the season goes on.
 
-You can pause the fire at any time and still give orders, or speed it up to 2× and 4×. Everything is drawn and synthesised in code, with no downloaded pictures, models or sounds. If your device struggles, the game lowers its own detail to stay smooth. Built with the three.js library (MIT licence).
+You can pause the fire at any time and still give orders, or speed it up to 2× and 4×. The fire engines, police car, evacuation bus, bulldozer, trees, bushes, rocks and houses are 3D models from Kenney's free Car Kit, Nature Kit and City Kit (Suburban) (kenney.nl, CC0); the crews, helicopters, air tanker, fire station, flames and sounds are made in code. If your device struggles, the game lowers its own detail to stay smooth. Built with the three.js library (MIT licence).

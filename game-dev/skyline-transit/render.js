@@ -1,14 +1,19 @@
 // The miniature city in three.js: a diorama slab of tiles, road and rail
 // pieces chosen by their connections, monorail beams on pillars, instanced
-// buildings (with shiny glass), trees, stations, and small cars, buses and
-// trains sampled from the simulated flows. Overlays tint the map for traffic,
-// transit coverage and land value. A tilt-shift pass gives the toy-town look.
+// buildings, trees, stations, and small cars, buses and trains sampled from
+// the simulated flows. Overlays tint the map for traffic, transit coverage
+// and land value. A tilt-shift pass gives the toy-town look.
+// Buildings, roads, track, trees and vehicles are Kenney's City, Train and Car
+// Kits (CC0) when models.glb has loaded (K from kit.js); if it could not load,
+// the code-built models in models.js stand in. Stations, monorail beams and
+// the civic hall are ours either way.
 import * as THREE from 'three';
 import { N, NN, WATER, FOREST, Z_RES, Z_COM, Z_IND, P_PARK, P_CIVIC, TR_RAIL, TR_METRO, TR_MONO, MODES, CAP, xy } from './sim.js';
 import { buildArchetypes, treeGeos, stationGeos, vehicleGeos } from './models.js';
 import { hash4, clamp } from './util.js';
+import { BUILDINGS, CARS, CAR_WEIGHTS, CAR_COLORS, farParts } from './kit.js';
 
-const C = new THREE.Color(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+const C = new THREE.Color(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const hf = (a, b, c) => hash4(a, b, c) / 4294967296;
 const TINT = { 1: [0xfff4e8, 0xffe9e2, 0xeaf3ff, 0xfffadc, 0xecf8ea, 0xf6ecff], 2: [0xeef5ff, 0xf4f4fa, 0xe8fbff, 0xfff6ea], 3: [0xf6f2ea, 0xebeef2, 0xf2f2f2] };
 const ZONE_TILE = { 1: 0xb9e4a4, 2: 0xb4d6f2, 3: 0xf0dca4 };
@@ -46,7 +51,7 @@ function railGeo(m) {
   return mergeG(g);
 }
 
-export function createView(canvas, opts = {}) {
+export function createView(canvas, K = null) {
   let renderer;
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -88,22 +93,77 @@ export function createView(canvas, opts = {}) {
   function grow(mesh, need) { if (mesh.instanceMatrix.count >= need) return mesh; const im = new THREE.InstancedMesh(mesh.geometry, mesh.material, Math.max(need, Math.ceil(mesh.instanceMatrix.count * 1.6))); im.castShadow = mesh.castShadow; im.receiveShadow = mesh.receiveShadow; im.frustumCulled = false; im.name = mesh.name; mesh.parent.add(im); mesh.removeFromParent(); mesh.dispose(); return im; }
   const group = new THREE.Group(); scene.add(group);
   const mk = (geo, mat, cap, shadow = true, name = '') => { const im = new THREE.InstancedMesh(geo, mat, cap); im.count = 0; im.castShadow = shadow; im.receiveShadow = true; im.frustumCulled = false; im.name = name; group.add(im); return im; };
-  const roadMeshes = []; for (let m = 0; m < 16; m++) roadMeshes.push(mk(own(roadGeo(m)), lambertV, 64, false, 'road'));
-  const railMeshes = []; for (let m = 0; m < 16; m++) railMeshes.push(mk(own(railGeo(m)), lambertV, 16, false, 'rail'));
+  // one model as a set of InstancedMeshes (one per material), grown and filled together
+  function multi(parts, cap, shadow, name) {
+    const o = { meshes: parts.map((p) => mk(p.geometry, p.material, cap, shadow, name)), n: 0, tiles: [], kenney: !!K };
+    o.ensure = (n) => { o.meshes = o.meshes.map((m) => grow(m, n)); };
+    o.cap = () => o.meshes[0].instanceMatrix.count;
+    o.set = (k, mx) => { for (const m of o.meshes) m.setMatrixAt(k, mx); };
+    o.color = (k, c) => { for (const m of o.meshes) m.setColorAt(k, c); };
+    o.done = (n = o.n) => { o.n = n; for (const m of o.meshes) { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } };
+    o.done(0);
+    return o;
+  }
+  const FAR_AREA = 0.0012, FAR_ZOOM = 14;
+  const plain = (geo, mat = lambertV) => [{ geometry: own(geo), material: mat }];
+  // roads: one piece per connection mask, turned to fit (1 north, 2 east, 4 south, 8 west)
+  const rot90 = (m) => (m & 2 ? 1 : 0) | (m & 1 ? 8 : 0) | (m & 8 ? 4 : 0) | (m & 4 ? 2 : 0);
+  const roadPiece = new Array(16), roadPieces = [];
+  if (K) {
+    for (const [name, base] of [['road-square', 0], ['road-end-round', 2], ['road-straight', 10], ['road-bend', 12], ['road-intersection', 14], ['road-crossroad', 15]]) {
+      const o = multi(K.get(name, { center: false }), 64, false, 'road'); roadPieces.push(o);
+      let m = base; for (let k = 0; k < 4; k++) { if (!roadPiece[m]) roadPiece[m] = { o, ang: k * Math.PI / 2 }; m = rot90(m); }
+    }
+  } else for (let m = 0; m < 16; m++) { const o = multi(plain(roadGeo(m)), 64, false, 'road'); roadPieces.push(o); roadPiece[m] = { o, ang: 0 }; }
+  const bridgeDeck = K ? multi(K.get('road-bridge', { center: false }), 16, true, 'road') : null;
+  const BRIDGE_Y = K ? 0.075 - K.get('road-bridge', { center: false }).height : 0; // the deck meets the banks; its legs stand in the river
+  if (bridgeDeck) roadPieces.push(bridgeDeck);
+  const track = K ? multi(K.get('track', { center: false }), 64, false, 'rail') : null;
+  const railMeshes = []; if (!K) for (let m = 0; m < 16; m++) railMeshes.push(multi(plain(railGeo(m)), 16, false, 'rail'));
+  const TRACK = { len: 1, cross: 0.4, h: 0.45 };
   const pillarGeo = own(colorBox(0.12, 1.45, 0.12, 0, 0, 0, 0xe4e6ea)), beamGeo = own(colorBox(0.2, 0.14, 1, 0, 1.45, 0, 0xf2f3f5));
   let pillars = mk(pillarGeo, lambertV, 64, true, 'pillar'), beams = mk(beamGeo, lambertV, 64, true, 'beam');
   const bridgeGeo = own(colorBox(0.16, 0.5, 0.16, 0, -0.5, 0, 0xb8b2a8));
   let bridgePillars = mk(bridgeGeo, lambertV, 16, true, 'bridge');
-  const lightPole = own(mergeG([colorBox(0.03, 0.34, 0.03, 0, 0, 0, 0x50565f), colorBox(0.05, 0.1, 0.05, 0, 0.32, 0, 0x30343a)])), lampGeo = own(colorBox(0.035, 0.035, 0.06, 0, 0.36, 0.03, 0xffffff));
-  let poles = mk(lightPole, lambertV, 64, false, 'pole'), lamps = mk(lampGeo, own(new THREE.MeshBasicMaterial({ color: 0xffffff })), 64, false, 'lamp');
+  const poles = K ? multi(K.get('traffic-light', { scale: 0.5 }), 64, false, 'pole') : multi(plain(mergeG([colorBox(0.03, 0.34, 0.03, 0, 0, 0, 0x50565f), colorBox(0.05, 0.1, 0.05, 0, 0.32, 0, 0x30343a)])), 64, false, 'pole');
+  const lamps = K ? null : multi(plain(colorBox(0.035, 0.035, 0.06, 0, 0.36, 0.03, 0xffffff), own(new THREE.MeshBasicMaterial({ color: 0xffffff }))), 64, false, 'lamp');
+  // buildings: each zone and level has a few models; the civic hall is ours
   const A = buildArchetypes(); for (const k in A) { own(A[k].matte); if (A[k].glass) own(A[k].glass); }
-  const bmesh = {}; for (const k in A) bmesh[k] = { matte: mk(A[k].matte, lambertV, 32, true, 'b-' + k), glass: A[k].glass ? mk(A[k].glass, glassV, 32, true, 'g-' + k) : null };
-  const TG = treeGeos().map(own); let treeMeshes = TG.map((g) => mk(g, lambertV, 256, true, 'tree'));
+  const bvar = {};
+  for (const k in A) {
+    if (K && BUILDINGS[k]) bvar[k] = BUILDINGS[k].map((n) => {
+      const parts = K.building(n), o = multi(parts, 16, false, 'b-' + k); o.size = parts.size; o.gable = n.startsWith('house');
+      for (const m of o.meshes) m.receiveShadow = false;
+      // seen from afar (the whole island on screen) the sub-pixel trims and sills are left out
+      o.lod = [parts.map((p) => p.geometry), farParts(parts, FAR_AREA).map((p) => own(p.geometry))];
+      return o;
+    });
+    else { const o = multi([{ geometry: A[k].matte, material: lambertV }, ...(A[k].glass ? [{ geometry: A[k].glass, material: glassV }] : [])], 32, true, 'b-' + k); o.kenney = false; bvar[k] = [o]; }
+  }
+  const treeMeshes = K ? [multi(K.get('tree-large', { scale: 0.8, roof: true }), 256, true, 'tree'), multi(K.get('tree-small', { scale: 0.9, roof: true }), 256, true, 'tree'), multi(K.get('tree-large', { scale: 0.62, roof: true }), 256, true, 'tree')]
+    : treeGeos().map((g) => multi(plain(g), 256, true, 'tree'));
   const SG = stationGeos(), stMesh = {};
   for (const k in SG) { stMesh[k] = {}; for (const part of ['matte', 'glass', 'accent']) if (SG[k][part]) { own(SG[k][part]); stMesh[k][part] = mk(SG[k][part], part === 'glass' ? glassV : part === 'accent' ? own(new THREE.MeshLambertMaterial({ color: 0xffffff })) : lambertV, 16, true, 'st-' + k); } }
-  const VG = vehicleGeos(); for (const k in VG) own(VG[k]);
   const vehMat = own(new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.2, envMap, envMapIntensity: 0.6 }));
-  const cars = mk(VG.car, vehMat, 420, true, 'car'), buses = mk(VG.bus, vehMat, 80, true, 'bus'), trains = mk(VG.train, vehMat, 160, true, 'train'), monos = mk(VG.mono, vehMat, 120, true, 'mono');
+  const VG = K ? null : vehicleGeos(); if (VG) for (const k in VG) own(VG[k]);
+  const CAR_CAP = 420, carW = CAR_WEIGHTS.reduce((a, b) => a + b, 0);
+  // Kenney cars close up; from further out, where a car is a few pixels long, the little code-built
+  // car in the model's colour (a fifth of the triangles of a Kenney body)
+  const carTypes = K ? CARS.map((n) => multi(K.get(n, { scale: 0.1, boxWheels: true }), 32, false, 'car')) : [];
+  const carLow = multi([{ geometry: own(vehicleGeos().car), material: lambertV }], CAR_CAP, false, 'car');
+  const CAR_NEAR = 11, frustum = new THREE.Frustum(), sphere = new THREE.Sphere(new THREE.Vector3(), 0.4), PV = new THREE.Matrix4();
+  const buses = K ? multi(K.get('van', { scale: 0.115, stretch: [1.05, 1.05, 1.35], boxWheels: true }), 80, true, 'bus') : multi([{ geometry: VG.bus, material: vehMat }], 80, true, 'bus');
+  // three cars a train: Kenney's head, middle and tail cars
+  const trains = K ? ['a', 'b', 'c'].map((c) => multi(K.get('train-electric-city-' + c, { scale: 0.245, boxWheels: true }), 60, true, 'train')) : [multi([{ geometry: VG.train, material: vehMat }], 160, true, 'train')];
+  const monos = K ? ['a', 'b', 'c'].map((c) => multi(K.get('train-electric-bullet-' + c, { scale: 0.26, boxWheels: true }), 40, true, 'mono')) : [multi([{ geometry: VG.mono, material: vehMat }], 120, true, 'mono')];
+  // Kenney buildings are detailed (about a thousand triangles each), so their shadows come from
+  // one box per building on layer 1, which only the sun's shadow camera sees; the buildings
+  // themselves neither cast nor receive, and the ground, roads and trees still get the shadows
+  let proxies = null;
+  if (K) { proxies = mk(own(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)), own(new THREE.MeshBasicMaterial({ color: 0 })), NN, true, 'shadow'); proxies.layers.set(1); proxies.receiveShadow = false; sun.shadow.camera.layers.enable(1); }
+  let far = false;
+  function setFar(f) { if (f === far || !K) return; far = f; for (const k in bvar) for (const o of bvar[k]) if (o.lod) o.meshes.forEach((m, i) => { m.geometry = o.lod[+far][i]; }); }
+  const ROOFS = [0xcf534f, 0xb06041, 0x7486ad, 0xe0703f, 0x5fae7f, 0xa35a4a, 0x66708a];
   // overlay quads, line ribbons, previews
   const overlayMat = own(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.62, depthWrite: false }));
   const overlay = new THREE.InstancedMesh(own(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)), overlayMat, NN); overlay.visible = false; overlay.renderOrder = 3; overlay.frustumCulled = false; scene.add(overlay);
@@ -187,29 +247,27 @@ export function createView(canvas, opts = {}) {
     tiles.instanceMatrix.needsUpdate = true; tiles.instanceColor.needsUpdate = true; waterMesh.instanceMatrix.needsUpdate = true;
   }
   function rebuildRoads(S) {
-    const cnt = new Array(16).fill(0), lists = Array.from({ length: 16 }, () => []);
-    let nb = 0, np = 0; const bp = [], pp = [];
+    const lists = new Map(roadPieces.map((o) => [o, []])), bp = [], pp = [];
     for (let i = 0; i < NN; i++) {
       if (!S.road[i]) continue;
       const [x, y] = xy(i);
       const m = (y > 0 && S.road[i - N] ? 1 : 0) | (x < N - 1 && S.road[i + 1] ? 2 : 0) | (y < N - 1 && S.road[i + N] ? 4 : 0) | (x > 0 && S.road[i - 1] ? 8 : 0);
-      lists[m].push(i);
-      if (S.terrain[i] === WATER) bp.push(i);
+      const wet = S.terrain[i] === WATER;
+      if (wet && bridgeDeck && (m === 5 || m === 10)) lists.get(bridgeDeck).push([i, m === 5 ? 0 : Math.PI / 2, BRIDGE_Y]);
+      else { const r = roadPiece[m]; lists.get(r.o).push([i, r.ang, wet ? 0.06 : 0]); if (wet) bp.push(i); }
       if (S.deg[i] >= 3) pp.push(i);
     }
-    for (let m = 0; m < 16; m++) {
-      roadMeshes[m] = grow(roadMeshes[m], lists[m].length);
-      const im = roadMeshes[m]; im.count = lists[m].length; im.userData.tiles = lists[m];
-      lists[m].forEach((i, k) => { const [x, y] = xy(i); M4.makeTranslation(x + 0.5, S.terrain[i] === WATER ? 0.06 : 0, y + 0.5); im.setMatrixAt(k, M4); im.setColorAt(k, C.set(0xffffff)); });
-      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
-      cnt[m] = lists[m].length;
+    for (const [o, list] of lists) {
+      o.ensure(list.length); o.tiles = list.map((e) => e[0]);
+      list.forEach(([i, ang, h], k) => { const [x, y] = xy(i); Q.setFromAxisAngle(UP, ang); V.set(x + 0.5, h, y + 0.5); SC.set(1, 1, 1); M4.compose(V, Q, SC); o.set(k, M4); o.color(k, C.set(0xffffff)); });
+      o.done(list.length);
     }
     bridgePillars = grow(bridgePillars, bp.length); bridgePillars.count = bp.length;
     bp.forEach((i, k) => { const [x, y] = xy(i); M4.makeTranslation(x + 0.5, 0.06, y + 0.5); bridgePillars.setMatrixAt(k, M4); }); bridgePillars.instanceMatrix.needsUpdate = true;
-    poles = grow(poles, pp.length); lamps = grow(lamps, pp.length); poles.count = lamps.count = pp.length; poles.userData.tiles = pp;
-    pp.forEach((i, k) => { const [x, y] = xy(i); M4.makeTranslation(x + 0.9, 0.04, y + 0.9); poles.setMatrixAt(k, M4); lamps.setMatrixAt(k, M4); lamps.setColorAt(k, C.set(0x5bea6a)); });
-    poles.instanceMatrix.needsUpdate = true; lamps.instanceMatrix.needsUpdate = true; if (lamps.instanceColor) lamps.instanceColor.needsUpdate = true;
-    void nb; void np;
+    // a traffic light on the corner of each junction, facing into it
+    poles.ensure(pp.length); poles.tiles = pp; if (lamps) lamps.ensure(pp.length);
+    pp.forEach((i, k) => { const [x, y] = xy(i), h = S.terrain[i] === WATER ? 0.06 : 0; Q.setFromAxisAngle(UP, Math.PI * 1.25); V.set(x + (K ? 0.87 : 0.9), h + (K ? 0.02 : 0.04), y + (K ? 0.87 : 0.9)); SC.set(1, 1, 1); M4.compose(V, Q, SC); poles.set(k, M4); if (lamps) { M4.makeTranslation(x + 0.9, h + 0.04, y + 0.9); lamps.set(k, M4); lamps.color(k, C.set(0x5bea6a)); } });
+    poles.done(pp.length); if (lamps) lamps.done(pp.length);
   }
   function rebuildTracks(S) {
     const lists = Array.from({ length: 16 }, () => []), mono = [], beam = [];
@@ -220,7 +278,18 @@ export function createView(canvas, opts = {}) {
       if (t & TR_MONO) { mono.push(i); const r = (j) => S.track[j] & TR_MONO; if (x < N - 1 && r(i + 1)) beam.push([i, 0]); if (y < N - 1 && r(i + N)) beam.push([i, 1]); }
     }
     // only beams between consecutive monorail stops are real; neighbours on different lines still join (fine at this scale)
-    for (let m = 0; m < 16; m++) { railMeshes[m] = grow(railMeshes[m], lists[m].length); const im = railMeshes[m]; im.count = lists[m].length; lists[m].forEach((i, k) => { const [x, y] = xy(i); M4.makeTranslation(x + 0.5, S.road[i] ? 0.03 : 0, y + 0.5); im.setMatrixAt(k, M4); }); im.instanceMatrix.needsUpdate = true; }
+    if (track) {
+      // Kenney track runs along x: a full piece for a straight, half pieces out to each arm otherwise
+      const segs = [];
+      for (let m = 0; m < 16; m++) for (const i of lists[m]) {
+        const [x, y] = xy(i), h = S.road[i] ? 0.02 : 0.004;
+        if (m === 5 || m === 10 || m === 0 || m === 1 || m === 4 || m === 2 || m === 8) segs.push([x + 0.5, y + 0.5, m & 5 || !m ? Math.PI / 2 : 0, 1, h]);
+        else for (const b of [1, 2, 4, 8]) if (m & b) { const [dx, dz] = { 1: [0, -1], 2: [1, 0], 4: [0, 1], 8: [-1, 0] }[b]; segs.push([x + 0.5 + dx * 0.25, y + 0.5 + dz * 0.25, b & 5 ? Math.PI / 2 : 0, 0.5, h]); }
+      }
+      track.ensure(segs.length);
+      segs.forEach(([px, pz, ang, len, h], k) => { Q.setFromAxisAngle(UP, ang); V.set(px, h, pz); SC.set(len * TRACK.len, TRACK.h, TRACK.cross); M4.compose(V, Q, SC); track.set(k, M4); });
+      track.done(segs.length);
+    } else for (let m = 0; m < 16; m++) { const o = railMeshes[m]; o.ensure(lists[m].length); lists[m].forEach((i, k) => { const [x, y] = xy(i); M4.makeTranslation(x + 0.5, S.road[i] ? 0.03 : 0, y + 0.5); o.set(k, M4); }); o.done(lists[m].length); }
     pillars = grow(pillars, mono.length); pillars.count = mono.length; mono.forEach((i, k) => { const [x, y] = xy(i); M4.makeTranslation(x + 0.5, 0, y + 0.5); pillars.setMatrixAt(k, M4); }); pillars.instanceMatrix.needsUpdate = true;
     beams = grow(beams, beam.length); beams.count = beam.length;
     beam.forEach(([i, d], k) => { const [x, y] = xy(i); Q.setFromAxisAngle(UP, d ? 0 : Math.PI / 2); V.set(x + 0.5 + (d ? 0 : 0.5), 0, y + 0.5 + (d ? 0.5 : 0)); SC.set(1, 1, 1); M4.compose(V, Q, SC); beams.setMatrixAt(k, M4); });
@@ -269,52 +338,61 @@ export function createView(canvas, opts = {}) {
         for (let k = 0; k < n; k++) trees[hash4(i, k, 9) % 3].push([i, k]);
       }
     }
-    anim = [];
-    for (const k in A) {
-      const list = lists[k], parts = bmesh[k];
-      for (const part of ['matte', 'glass']) {
-        if (!parts[part]) continue;
-        parts[part] = grow(parts[part], list.length); const im = parts[part]; im.count = list.length;
+    anim = []; let np = 0;
+    for (const k in bvar) {
+      const vs = bvar[k], per = vs.map(() => []);
+      for (const i of lists[k]) per[S.vari[i] % vs.length].push(i);
+      vs.forEach((o, vi) => {
+        const list = per[vi]; o.ensure(list.length);
         list.forEach((i, j) => {
           const [x, y] = xy(i), v = S.vari[i];
-          const hs = k === 'civic' ? 1 : 0.82 + (v % 7) * 0.06;
+          const hs = o.kenney ? 0.94 + (v % 5) * 0.03 : k === 'civic' ? 1 : 0.82 + (v % 7) * 0.06;
           const t = clamp((clock - born[i]) / 0.7, 0, 1), e = 1 - (1 - t) ** 3;
-          if (t < 1 && part === 'matte') anim.push([k, j, i, hs]);
-          Q.setFromAxisAngle(UP, facing(S, i)); V.set(x + 0.5, 0, y + 0.5); SC.set(1, hs * Math.max(0.02, e), 1); M4.compose(V, Q, SC); im.setMatrixAt(j, M4);
-          const tints = TINT[S.zone[i]] || [0xffffff]; im.setColorAt(j, C.set(part === 'glass' ? 0xffffff : tints[v % tints.length]));
+          if (t < 1) anim.push([o, j, i, hs, o.size ? np : -1]);
+          Q.setFromAxisAngle(UP, facing(S, i)); V.set(x + 0.5, 0, y + 0.5); SC.set(1, hs * Math.max(0.02, e), 1); M4.compose(V, Q, SC); o.set(j, M4);
+          if (o.size) { SC.set(o.size.x * 0.9, o.size.y * hs * Math.max(0.02, e) * (o.gable ? 0.8 : 0.97), o.size.z * 0.9); M4.compose(V, Q, SC); if (np < proxies.instanceMatrix.count) proxies.setMatrixAt(np++, M4); }
+          if (o.kenney && S.zone[i] === Z_RES && k < 'r3') C.set(ROOFS[(v >> 2) % ROOFS.length]);
+          else { const tints = TINT[S.zone[i]] || [0xffffff]; C.set(tints[v % tints.length]); }
+          o.color(j, C);
         });
-        im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
-      }
+        o.done(list.length);
+      });
     }
+    if (proxies) { proxies.count = np; proxies.instanceMatrix.needsUpdate = true; }
     trees.forEach((list, ti) => {
-      treeMeshes[ti] = grow(treeMeshes[ti], list.length); const im = treeMeshes[ti]; im.count = list.length;
-      list.forEach(([i, k], j) => { const [x, y] = xy(i), ox = hf(i, k, 1) * 0.7 + 0.15, oz = hf(i, k, 2) * 0.7 + 0.15, s = 0.75 + hf(i, k, 3) * 0.6; Q.setFromAxisAngle(UP, hf(i, k, 4) * 6.3); V.set(x + ox, 0, y + oz); SC.set(s, s, s); M4.compose(V, Q, SC); im.setMatrixAt(j, M4); im.setColorAt(j, C.setHSL(0.27 + hf(i, k, 5) * 0.08, 0.35, 0.72 + hf(i, k, 6) * 0.2)); });
-      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      const o = treeMeshes[ti]; o.ensure(list.length);
+      list.forEach(([i, k], j) => {
+        const [x, y] = xy(i), ox = hf(i, k, 1) * 0.7 + 0.15, oz = hf(i, k, 2) * 0.7 + 0.15, s = 0.75 + hf(i, k, 3) * 0.6; Q.setFromAxisAngle(UP, hf(i, k, 4) * 6.3); V.set(x + ox, 0, y + oz); SC.set(s, s, s); M4.compose(V, Q, SC); o.set(j, M4);
+        if (K) C.setHSL(0.3 + hf(i, k, 5) * 0.09, 0.42 + hf(i, k, 7) * 0.15, 0.36 + hf(i, k, 6) * 0.14, THREE.SRGBColorSpace); else C.setHSL(0.27 + hf(i, k, 5) * 0.08, 0.35, 0.72 + hf(i, k, 6) * 0.2);
+        o.color(j, C);
+      });
+      o.done(list.length);
     });
   }
   function animateBuildings() {
     if (!anim.length) return;
     const still = [];
-    for (const [k, j, i, hs] of anim) {
+    for (const [o, j, i, hs, pk] of anim) {
       const [x, y] = xy(i), t = clamp((clock - born[i]) / 0.7, 0, 1), e = 1 - (1 - t) ** 3;
       Q.setFromAxisAngle(UP, facing(S0, i)); V.set(x + 0.5, 0, y + 0.5); SC.set(1, hs * Math.max(0.02, e), 1); M4.compose(V, Q, SC);
-      for (const part of ['matte', 'glass']) { const im = bmesh[k][part]; if (im && j < im.count) { im.setMatrixAt(j, M4); im.instanceMatrix.needsUpdate = true; } }
-      if (t < 1) still.push([k, j, i, hs]);
+      if (j < o.n) { o.set(j, M4); for (const m of o.meshes) m.instanceMatrix.needsUpdate = true; }
+      if (pk >= 0 && pk < proxies.count) { SC.set(o.size.x * 0.9, o.size.y * hs * Math.max(0.02, e) * (o.gable ? 0.8 : 0.97), o.size.z * 0.9); M4.compose(V, Q, SC); proxies.setMatrixAt(pk, M4); proxies.instanceMatrix.needsUpdate = true; }
+      if (t < 1) still.push([o, j, i, hs, pk]);
     }
     anim = still;
   }
   // ---- overlays and congestion tint ----
   function applyColors(S) {
-    for (let m = 0; m < 16; m++) {
-      const im = roadMeshes[m], list = im.userData.tiles || [];
+    for (const o of roadPieces) {
+      const list = o.tiles;
       list.forEach((i, k) => {
         const [x, y] = xy(i), vc = Math.max(S.flow[i * 2], S.flow[i * 2 + 1], x > 0 ? S.flow[(i - 1) * 2] : 0, y > 0 ? S.flow[(i - N) * 2 + 1] : 0) / CAP;
         if (overlayMode === 'traffic') C.setRGB(1, 1, 1).lerp(vc < 0.6 ? C2.set(0x5fd46a) : vc < 1 ? C2.set(0xf5c542) : C2.set(0xf0503c), 0.85);
         else if (vc > 1) C.setRGB(1, 1, 1).lerp(C2.set(0xff7a68), clamp((vc - 1) * 0.6, 0.12, 0.5));
         else C.setRGB(1, 1, 1);
-        im.setColorAt(k, C);
+        o.color(k, C);
       });
-      if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      o.done();
     }
     overlay.visible = overlayMode !== 'none';
     if (overlayMode === 'none') return;
@@ -347,12 +425,15 @@ export function createView(canvas, opts = {}) {
     const e = edgeIdx[lo], i = e >> 1, j = e & 1 ? i + N : i + 1;
     if (Math.random() < 0.5) { a.from = i; a.to = j; } else { a.from = j; a.to = i; }
     a.t = Math.random(); a.on = true; a.life = 6 + Math.random() * 16; a.col = [0xe8505b, 0x2f8fde, 0xf5f5f5, 0x3a3f4a, 0xf5c542, 0x7ac0a8, 0xff8a5c, 0xb7c0cc][(Math.random() * 8) | 0];
+    if (a.type === undefined) { let r2 = Math.random() * carW, t = 0; while (t < CAR_WEIGHTS.length - 1 && r2 > CAR_WEIGHTS[t]) { r2 -= CAR_WEIGHTS[t]; t++; } a.type = K ? t : 0; }
   }
   function stepAgents(S, dt, simSpeed) {
-    const want = Math.min(cars.instanceMatrix.count, Math.round(Math.min(400, totalFlow / 18)));
+    const want = Math.min(CAR_CAP, Math.round(Math.min(400, totalFlow / 18)));
     while (agents.length < want) { const a = {}; spawnAgent(S, a); agents.push(a); }
     if (agents.length > want) agents.length = want;
-    let n = 0;
+    const near = K && view.zoom < CAR_NEAR, nt = carTypes.map(() => 0); let nl = 0;
+    if (near) for (const o of carTypes) o.ensure(agents.length);
+    PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(PV);
     for (const a of agents) {
       if (!a.on) { spawnAgent(S, a); if (!a.on) continue; }
       const e = Math.min(a.from, a.to) * 2 + (Math.abs(a.to - a.from) === N ? 1 : 0), et = S.edgeT[e];
@@ -369,15 +450,16 @@ export function createView(canvas, opts = {}) {
       }
       const [fx, fy] = xy(a.from), [tx, ty] = xy(a.to), dx = tx - fx, dy = ty - fy;
       const px = fx + 0.5 + dx * a.t - dy * 0.17, pz = fy + 0.5 + dy * a.t + dx * 0.17;
-      Q.setFromAxisAngle(UP, Math.atan2(dx, dy)); V.set(px, S.terrain[a.from] === WATER ? 0.09 : 0.035, pz); SC.set(1, 1, 1); M4.compose(V, Q, SC);
-      cars.setMatrixAt(n, M4); cars.setColorAt(n, C.set(a.col)); n++;
+      Q.setFromAxisAngle(UP, Math.atan2(dx, dy)); V.set(px, (S.terrain[a.from] === WATER ? 0.06 : 0) + (K ? 0.02 : 0.035), pz); SC.set(1, 1, 1); M4.compose(V, Q, SC);
+      sphere.center.copy(V); if (!frustum.intersectsSphere(sphere)) continue;
+      if (near) { const o = carTypes[a.type]; o.set(nt[a.type]++, M4); } else { carLow.set(nl, M4); carLow.color(nl++, C.set(K ? CAR_COLORS[a.type] : a.col)); }
     }
-    cars.count = n; cars.instanceMatrix.needsUpdate = true; if (cars.instanceColor) cars.instanceColor.needsUpdate = true;
+    carTypes.forEach((o, t) => o.done(nt[t])); carLow.done(nl);
   }
   // trains and buses run along their lines
   const runs = new Map();
   function stepTransit(S, dt, simSpeed) {
-    let nb = 0, nt = 0, nm = 0;
+    let nb = 0; const nt = trains.map(() => 0), nm = monos.map(() => 0);
     const seen = new Set();
     for (const L of S.lines) {
       seen.add(L.id);
@@ -406,21 +488,30 @@ export function createView(canvas, opts = {}) {
           const kk = Math.floor(ss), ff = ss - kk, [px0, py0] = xy(L.path[kk]), [px1, py1] = xy(L.path[Math.min(len, kk + 1)]);
           const px = px0 + (px1 - px0) * ff + 0.5, pz = py0 + (py1 - py0) * ff + 0.5;
           const sdx = px1 - px0, sdy = py1 - py0;
-          Q.setFromAxisAngle(UP, Math.atan2(sdx || dx, sdy || dy));
-          if (L.mode === 'bus') { V.set(px - (sdy || dy) * 0.17 * dir, 0.035, pz + (sdx || dx) * 0.17 * dir); SC.set(1, 1, 1); M4.compose(V, Q, SC); if (nb < buses.instanceMatrix.count) { buses.setMatrixAt(nb, M4); buses.setColorAt(nb, C.set(L.color)); nb++; } }
-          else if (L.mode === 'mono') { V.set(px, 1.52, pz); SC.set(1, 1, 1); M4.compose(V, Q, SC); if (nm < monos.instanceMatrix.count) { monos.setMatrixAt(nm, M4); monos.setColorAt(nm, C.set(L.color)); nm++; } }
-          else { V.set(px, 0.05, pz); SC.set(1, 1, 1); M4.compose(V, Q, SC); if (nt < trains.instanceMatrix.count) { trains.setMatrixAt(nt, M4); trains.setColorAt(nt, C.set(L.color)); nt++; } }
+          const seg = sdx || sdy, hx = seg ? sdx * dir : dx, hy = seg ? sdy * dir : dy;
+          Q.setFromAxisAngle(UP, Math.atan2(hx, hy));
+          lineTint(L.color);
+          if (L.mode === 'bus') { const wet = S.terrain[L.path[kk]] === WATER ? 0.06 : 0; V.set(px - (sdy || dy) * 0.17 * dir, wet + (K ? 0.02 : 0.035), pz + (sdx || dx) * 0.17 * dir); SC.set(1, 1, 1); M4.compose(V, Q, SC); if (nb < buses.cap()) { buses.set(nb, M4); buses.color(nb, C); nb++; } }
+          else {
+            // the head car leads (Kenney models face +z), the tail car is the head turned round
+            const mono = L.mode === 'mono', set = mono ? monos : trains, cnt = mono ? nm : nt, ci = Math.min(c, set.length - 1), o = set[ci];
+            if (K && ci === 2) Q.multiply(Q2.setFromAxisAngle(UP, 0));
+            V.set(px, mono ? (K ? 1.59 : 1.52) : K ? (S.road[L.path[kk]] ? 0.02 : 0.004) + 0.15 * TRACK.h : 0.05, pz); SC.set(1, 1, 1); M4.compose(V, Q, SC);
+            if (cnt[ci] < o.cap()) { o.set(cnt[ci], M4); o.color(cnt[ci]++, C); }
+          }
           void f;
         }
       }
     }
     for (const id of [...runs.keys()]) if (!seen.has(id)) runs.delete(id);
-    for (const [im, n] of [[buses, nb], [trains, nt], [monos, nm]]) { im.count = n; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
+    buses.done(nb); trains.forEach((o, k) => o.done(nt[k])); monos.forEach((o, k) => o.done(nm[k]));
   }
+  // line colours on Kenney's trains and buses: a strong tint that keeps their windows readable
+  function lineTint(col) { C.set(col); if (K) C.lerp(C2.set(0xffffff), 0.35); return C; }
   function stepLights() {
-    const tiles2 = poles.userData.tiles || [];
-    tiles2.forEach((i, k) => { const ph = Math.floor((clock + (i % 7) * 0.7) / 3) % 3; lamps.setColorAt(k, C.set(ph === 0 ? 0x5bea6a : ph === 1 ? 0xf5c542 : 0xf0503c)); });
-    if (lamps.instanceColor) lamps.instanceColor.needsUpdate = true;
+    if (!lamps) return;
+    poles.tiles.forEach((i, k) => { const ph = Math.floor((clock + (i % 7) * 0.7) / 3) % 3; lamps.color(k, C.set(ph === 0 ? 0x5bea6a : ph === 1 ? 0xf5c542 : 0xf0503c)); });
+    lamps.done();
   }
 
   return {
@@ -457,11 +548,17 @@ export function createView(canvas, opts = {}) {
       // camera easing
       view.yaw += (view.yawT - view.yaw) * Math.min(1, dt * 8); view.zoom += (view.zoomT - view.zoom) * Math.min(1, dt * 10);
       view.tx += (view.txT - view.tx) * Math.min(1, dt * 12); view.tz += (view.tzT - view.tz) * Math.min(1, dt * 12);
-      placeCamera();
+      placeCamera(); setFar(view.zoom > FAR_ZOOM);
       if (S) { animateBuildings(); stepAgents(S, dt, simSpeed); stepTransit(S, dt, simSpeed); stepLights(); }
     },
     render() { renderer.info.reset(); post.render(); },
-    counts() { let b = 0; for (const k in bmesh) b += bmesh[k].matte.count; return { buildings: b, cars: cars.count, buses: buses.count, trains: trains.count, monos: monos.count, trees: treeMeshes.reduce((a, m) => a + m.count, 0), caps: { cars: cars.instanceMatrix.count, buses: buses.instanceMatrix.count, trains: trains.instanceMatrix.count } }; },
+    /** compile every program up front, the hidden instanced meshes included, so the first frames do not stall */
+    precompile() {
+      const hidden = []; scene.traverse((o) => { if (!o.visible && o.isMesh) { hidden.push(o); o.visible = true; } });
+      renderer.compile(scene, camera);
+      for (const o of hidden) o.visible = false;
+    },
+    counts() { let b = 0; for (const k in bvar) for (const o of bvar[k]) b += o.n; return { buildings: b, cars: carTypes.reduce((a, o) => a + o.n, carLow.n), buses: buses.n, trains: trains.reduce((a, o) => a + o.n, 0), monos: monos.reduce((a, o) => a + o.n, 0), trees: treeMeshes.reduce((a, o) => a + o.n, 0), caps: { cars: CAR_CAP, buses: buses.cap(), trains: trains.reduce((a, o) => a + o.cap(), 0) } }; },
     dispose() { for (const d of disp) d.dispose && d.dispose(); },
   };
 }

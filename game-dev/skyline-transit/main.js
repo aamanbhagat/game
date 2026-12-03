@@ -1,8 +1,12 @@
 // Skyline Transit: an original isometric city builder about commutes. Zone,
 // connect and keep the city moving with buses, rail, metro and monorail.
-// Made by Shortlist. Everything is generated and synthesised in code.
+// Made by Shortlist. The buildings, roads, track and vehicles are Kenney's
+// free City, Train and Car Kits (CC0, kenney.nl); everything else is
+// generated and synthesised in code.
 import * as sim from './sim.js';
 import { createView } from './render.js';
+import { loadKit } from '../shared/kenney.js';
+import { prepareKit } from './kit.js';
 import { createAudio } from './audio.js';
 import { growCity, demoCity, solveScenario, helpers } from './plans.js';
 import { clamp } from './util.js';
@@ -25,9 +29,9 @@ const money = (n) => (n < 0 ? '−$' : '$') + fmt(Math.abs(n));
 
 // ---------------- renderer ----------------
 const canvas = $('#cv');
-let view;
-try { view = createView(canvas); }
-catch { $('#nogl').hidden = false; $('#title').hidden = true; if (SL && SL.ready) SL.ready(); throw new Error('WebGL is not available'); }
+let view = null;
+// the models download while the title city is simulated; without them the code-built models stand in
+const kitP = loadKit('models.glb').then(prepareKit).catch((e) => { console.warn('Skyline Transit: models.glb did not load, using the built-in models', e); return null; });
 const audio = createAudio(store), sfx = audio.sfx;
 
 const QUAL = [
@@ -45,13 +49,14 @@ function applyQuality() {
   resize();
 }
 function resize() { view.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, QUAL[quality].pr)); view.placeCamera(); }
-addEventListener('resize', () => { resize(); if (!running) render(); });
+addEventListener('resize', () => { if (!view) return; resize(); if (!running) render(); });
 
 // ---------------- game state ----------------
 let S = null, state = 'title', speed = 1, simAcc = 0, tool = 'inspect', draft = null, undoStack = [], drag = null, hoverTile = -1, scen = SCENARIOS[store.get('scen', 'first')] ? store.get('scen', 'first') : 'first', titleS = null;
 const DAYS_PER_SEC = { 0: 0, 1: 0.9, 3: 3 };
 const progress = store.get('progress', {});
 function newGame(sc, seed) {
+  if (!view) return;
   scen = sc; store.set('scen', sc);
   S = sim.createState(seed ?? ((Date.now() / 1000) | 0) % 100000, sc);
   undoStack = []; tool = 'inspect'; draft = null; speed = 1;
@@ -61,6 +66,7 @@ function newGame(sc, seed) {
   loop();
 }
 function loadGame(str, quiet) {
+  if (!view) return false;
   const s2 = sim.deserialize(str); if (!s2) { toast('That save could not be read'); return false; }
   S = s2; scen = S.scen; undoStack = []; tool = 'inspect'; draft = null; speed = 1;
   centerView(); view.setState(S); state = 'play'; showUI(); renderTools(); updateHud(true);
@@ -269,7 +275,7 @@ function frame(now) {
   fpsAcc += dt; fpsN++;
   raf = requestAnimationFrame(frame);
 }
-function loop() { if (!running) { running = true; last = 0; raf = requestAnimationFrame(frame); } }
+function loop() { if (!view) return; if (!running) { running = true; last = 0; raf = requestAnimationFrame(frame); } }
 function halt() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
 let paused = false, portalPaused = false;
 function pauseAll() { if (paused) return; paused = true; halt(); audio.suspend(); if (state === 'play') autosave(); }
@@ -447,13 +453,20 @@ addEventListener('blur', () => held.clear());
 if (coarse) $('#keys').textContent = 'Tap a tool and drag to build · two fingers pan, pinch and twist';
 
 // ---------------- boot ----------------
-applyQuality();
-toTitle(true);
-view.renderer.compile(view.scene, view.camera);
-loop();
+(async () => {
+  titleS = demoCity(sim.createState, sim.assign, sim.refresh);
+  const kit = await kitP;
+  try { view = createView(canvas, kit); }
+  catch (e) { console.warn(e); $('#nogl').hidden = false; $('#title').hidden = true; if (SL && SL.ready) SL.ready(); return; }
+  applyQuality();
+  toTitle(true);
+  view.precompile();
+  loop();
+  if (DEBUG) installDebug();
+})();
 
 // ---------------- debug hook ----------------
-if (DEBUG) {
+function installDebug() {
   window.__st = {
     sim, helpers, growCity, solveScenario, demoCity: () => demoCity(sim.createState, sim.assign, sim.refresh),
     newGame(sc = 'sandbox', seed = 1) { titleS = null; newGame(sc, seed); speed = 0; return this.snap(); },

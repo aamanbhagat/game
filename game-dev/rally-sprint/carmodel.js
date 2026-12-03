@@ -18,6 +18,10 @@ export const LIVERIES = [
 export const CAR_LIVERIES = { wren: [0, 1, 2, 7], tarn: [0, 3, 2, 5], corvid: [3, 6, 1, 2], mako: [5, 4, 1, 0] };
 const NUMBERS = { wren: '7', tarn: '22', corvid: '9', mako: '44' };
 
+// Kenney's Car Kit models (kit.js), set once models.glb has loaded; null draws our own cars
+let KIT = null;
+export function useCarKit(k) { KIT = k; }
+
 // side profiles: [u from the nose, v from the ground]; cabins likewise
 const KINDS = {
   hatch: { L: 3.9, W: 1.72, H: 1.38, uf: 0.78, wb: 2.42, wr: 0.31,
@@ -82,6 +86,7 @@ function topLivery(lv, kind) {
  * opts.ghost: translucent single-colour version.
  */
 export function buildCar(def, liveryIdx = 0, envMap = null, opts = {}) {
+  if (KIT) return buildKitCar(def, liveryIdx, envMap, opts);
   const K = KINDS[def.kind];
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const disp = [];
@@ -247,4 +252,78 @@ export function buildCar(def, liveryIdx = 0, envMap = null, opts = {}) {
     setLights(head, tail, podOn) { if (ghost) return; headMat.emissiveIntensity = head; tailMat.emissiveIntensity = tail; pod.visible = podOn; },
     dispose() { root.removeFromParent(); for (const x of disp) x.dispose && x.dispose(); if (!ghost) { sideMat.map && sideMat.map.dispose(); topMat.map && topMat.map.dispose(); } },
   };
+}
+
+/**
+ * A Car Kit car refitted to this car's wheelbase and track: the body is scaled so its
+ * arches sit over the physics wheels, and each Kenney wheel spins and steers in the same
+ * pivot/spin groups as our own cars. The body paint takes the livery's main colour.
+ */
+function buildKitCar(def, liveryIdx, envMap, opts) {
+  const k = KIT.car(def.kind), ghost = !!opts.ghost;
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const disp = [], own = (x) => { disp.push(x); return x; };
+  const a = def.wb * (1 - def.front);
+  const ids = CAR_LIVERIES[def.id] || [0, 1, 2, 3];
+  let lv = LIVERIES[ids[liveryIdx % ids.length]];
+  const ghostMat = ghost ? own(new THREE.MeshBasicMaterial({ color: 0xbfe4ff, transparent: true, opacity: 0.3, depthWrite: false })) : null;
+  const paintMat = ghost ? ghostMat : own(new THREE.MeshStandardMaterial({ map: k.map, roughness: 0.5, metalness: 0.15, envMap, envMapIntensity: 0.7 }));
+  if (!ghost) paintShaderFor(paintMat, k.hue, lv.base);
+  const wheelMat = ghost ? ghostMat : own(new THREE.MeshStandardMaterial({ map: k.map, roughness: 0.75, metalness: 0.1 }));
+  // fit: Kenney cars face +z with their left wheels at +x; ours face -z with the left at -x
+  // scaled to our car's length and width, nose where our own car's nose is, tyres on the ground
+  const K = KINDS[def.kind];
+  if (!k.bodyG.boundingBox) k.bodyG.computeBoundingBox();
+  const kb = k.bodyG.boundingBox, s = Math.min(K.L / (kb.max.z - kb.min.z), K.W / (kb.max.x - kb.min.x));
+  const nose = -a - K.uf;
+  const g = own(k.bodyG.clone());
+  g.translate(0, 0, -kb.max.z).scale(s, s, s).rotateY(Math.PI).translate(0, -def.cgH, nose);
+  // where the Kenney wheel centres land in the car's frame
+  const kw = (key) => { const c = k.wc[key]; return new THREE.Vector3(-c.x * s, c.y * s - def.cgH, nose - (c.z - kb.max.z) * s); };
+  const bm = new THREE.Mesh(g, paintMat); bm.castShadow = true; body.add(bm);
+  g.computeBoundingBox(); const bb = g.boundingBox;
+  // lights: lenses on the nose and tail, plus the night pod
+  const headMat = ghost ? ghostMat : own(new THREE.MeshStandardMaterial({ color: 0xfff6dc, emissive: 0xfff1c8, emissiveIntensity: 0.6, roughness: 0.2 }));
+  const tailMat = ghost ? ghostMat : own(new THREE.MeshStandardMaterial({ color: 0x5a0a0a, emissive: 0xff2a1a, emissiveIntensity: 0.5, roughness: 0.3 }));
+  const lens = own(new THREE.BoxGeometry(0.26, 0.09, 0.03)), hy = bb.min.y + (bb.max.y - bb.min.y) * 0.42;
+  for (const sg of [-1, 1]) {
+    const h = new THREE.Mesh(lens, headMat); h.position.set(sg * (bb.max.x - 0.32), hy, bb.min.z - 0.005); body.add(h);
+    const t = new THREE.Mesh(lens, tailMat); t.position.set(sg * (bb.max.x - 0.3), hy + 0.06, bb.max.z + 0.005); body.add(t);
+  }
+  const pod = new THREE.Group(); body.add(pod);
+  const podMat = ghost ? ghostMat : own(new THREE.MeshStandardMaterial({ color: 0xfffbe8, emissive: 0xfff4d0, emissiveIntensity: 2.2 }));
+  const podG = own(new THREE.CylinderGeometry(0.07, 0.07, 0.03, 10).rotateX(Math.PI / 2));
+  for (const x of [-0.45, -0.15, 0.15, 0.45]) { const l = new THREE.Mesh(podG, podMat); l.position.set(x, hy - 0.04, bb.min.z - 0.03); pod.add(l); }
+  pod.visible = false;
+  // wheels
+  const wheels = [], ws = s;
+  for (let i = 0; i < 4; i++) {
+    const front = i < 2, left = i % 2 === 0;
+    const pivot = new THREE.Group(), spin = new THREE.Group(); pivot.add(spin); root.add(pivot);
+    const wg = own(k.wheels[(front ? 'front' : 'back') + '-' + (left ? 'left' : 'right')].clone().scale(ws, ws, ws).rotateY(Math.PI));
+    const m = new THREE.Mesh(wg, wheelMat); m.castShadow = true; spin.add(m);
+    pivot.position.set((left ? -1 : 1) * def.track / 2, def.wr - def.cgH, front ? -a : def.wb * def.front);
+    // the wheel sits in the Kenney arch, offset from the physics wheel it follows
+    spin.position.copy(kw((front ? 'front' : 'back') + '-' + (left ? 'left' : 'right'))).sub(pivot.position);
+    wheels.push({ pivot, spin, front, left });
+  }
+  return {
+    root, body, wheels, def,
+    get livery() { return lv; },
+    paint(idx) { lv = LIVERIES[ids[idx % ids.length]]; if (!ghost) paintMat.userData.paint.value.set(lv.base); },
+    setLights(head, tail, podOn) { if (ghost) return; headMat.emissiveIntensity = head; tailMat.emissiveIntensity = tail; pod.visible = podOn; },
+    dispose() { root.removeFromParent(); for (const x of disp) x.dispose && x.dispose(); },
+  };
+}
+function paintShaderFor(m, hue, color) {
+  const o = hue === 'g' ? ['g', 'r', 'b'] : ['r', 'g', 'b'];
+  m.userData.paint = { value: new THREE.Color(color) };
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uPaint = m.userData.paint;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uPaint;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+  float pk = smoothstep(${hue === 'g' ? '0.03, 0.12' : '0.16, 0.3'}, diffuseColor.${o[0]} - max(diffuseColor.${o[1]}, diffuseColor.${o[2]}));
+  diffuseColor.rgb = mix(diffuseColor.rgb, uPaint * clamp(diffuseColor.${o[0]} / ${hue === 'g' ? '0.42' : '0.8'}, 0.6, 1.25), pk);`);
+  };
+  m.customProgramCacheKey = () => 'rs-paint-' + hue;
 }

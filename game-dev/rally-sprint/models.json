@@ -1,0 +1,24 @@
+{
+  "models": {
+    "hatchback-sports": "car-kit/Models/GLB format/hatchback-sports.glb",
+    "sedan-sports": "car-kit/Models/GLB format/sedan-sports.glb",
+    "race": "car-kit/Models/GLB format/race.glb",
+    "suv": "car-kit/Models/GLB format/suv.glb",
+    "cone": "car-kit/Models/GLB format/cone.glb",
+    "spruce": "nature-kit/Models/GLTF format/tree_pineTallB.glb",
+    "broad": "nature-kit/Models/GLTF format/tree_fat.glb",
+    "pine": "nature-kit/Models/GLTF format/tree_tall.glb",
+    "cypress": "nature-kit/Models/GLTF format/tree_cone.glb",
+    "rock": "nature-kit/Models/GLTF format/rock_tallE.glb",
+    "rail": "racing-kit/Models/GLTF format/rail.glb",
+    "barrierRed": "racing-kit/Models/GLTF format/barrierRed.glb",
+    "barrierWhite": "racing-kit/Models/GLTF format/barrierWhite.glb",
+    "grandStandCovered": "racing-kit/Models/GLTF format/grandStandCovered.glb",
+    "tent": "racing-kit/Models/GLTF format/tent.glb",
+    "tentLong": "racing-kit/Models/GLTF format/tentLong.glb",
+    "bannerTowerRed": "racing-kit/Models/GLTF format/bannerTowerRed.glb",
+    "bannerTowerGreen": "racing-kit/Models/GLTF format/bannerTowerGreen.glb",
+    "flagRed": "racing-kit/Models/GLTF format/flagRed.glb",
+    "flagGreen": "racing-kit/Models/GLTF format/flagGreen.glb"
+  }
+}

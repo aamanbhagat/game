@@ -1,15 +1,19 @@
 // Rally Sprint: an original arcade rally game. Seeded and classic stages
 // through mountains, forest, coast and snow; dusk, rain, fog, snowfall and
 // night; ghosts, replays, medals and unlockable cars. Made by Shortlist.
-// Everything is generated and synthesised in code.
+// The cars, trees, rocks, guardrails, barriers, grandstands, tents, flags and
+// cones are 3D models from Kenney's free kits (kenney.nl, CC0); the roads,
+// terrain, sky and sounds are generated and synthesised in code.
 import * as THREE from 'three';
 import { buildStage, CLASSICS, seededSpec, dailySpec, parTime, at, DS, SURFACES, WEATHER, stageWeathers, BIOMES, S_TARMAC, S_GRAVEL, S_SNOW, S_MUD, S_WATER, S_GRASS, S_ICE, query } from './stages.js';
 import { CARS, carById, createCar, placeCar, stepCar, setConditions, resetToRoad, snapState, startPose, DT } from './physics.js';
 import { createDriver, simulate } from './driver.js';
-import { buildTrack, buildMountains } from './track.js';
+import { buildTrack, buildMountains, useTrackKit } from './track.js';
+import { loadKit } from '../shared/kenney.js';
+import { prepareKit } from './kit.js';
 import { createEnv, createPrecip, LOOKS } from './env.js';
 import { createFx, createSkids } from './fx.js';
-import { buildCar, LIVERIES, CAR_LIVERIES } from './carmodel.js';
+import { buildCar, LIVERIES, CAR_LIVERIES, useCarKit } from './carmodel.js';
 import { createAudio } from './audio.js';
 import { createHud } from './hud.js';
 import { createRecorder, poseAt, timeAtS, quant, createInputLog, expandInputs, ghostStore, decodeGhost, encodeGhost, GHOST_RATE, REPLAY_RATE } from './ghost.js';
@@ -607,8 +611,10 @@ function render() {
   renderer.render(scene, camera);
   hud.draw(hudState());
 }
+let booted = false; // set once the models have loaded and the title stage is built
 function frame(now) {
   raf = 0; if (!running) return;
+  if (!booted) { running = false; return; }
   const raw = now - (last || now), dt = Math.min(0.05, raw / 1000); last = now;
   pollPad();
   if (state === 'race' && pc.car) stuckT = pc.car.speed < 1 && (keys.up || touch.gas || pad.thr > 0.5) ? stuckT + dt : 0;
@@ -814,19 +820,25 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 if (coarse) $('#keys').textContent = 'Steer on the left, gas and brake on the right. Tilt steering is in Settings.';
 
 // ---------------- boot ----------------
-{
-  const spec = currentSpec(); loadStage(spec, currentWeather(spec)); ensurePlayerModel(); parkCar();
-}
-applyQuality();
-setupTouch();
-showUI();
-if (save.settings.steer === 'tilt') { save.settings.steer = 'buttons'; } // tilt needs a fresh tap to allow it each visit
-update(0.016);
-renderer.compile(scene, camera);
-loop();
+// Kenney models load first (without them the game builds its own); then the title stage
+const kitP = loadKit('models.glb').then(prepareKit).catch((e) => { console.warn('models.glb did not load; building procedural models', e); return null; });
+(async () => {
+  const kit = await kitP;
+  useCarKit(kit); useTrackKit(kit);
+  { const spec = currentSpec(); loadStage(spec, currentWeather(spec)); ensurePlayerModel(); parkCar(); }
+  applyQuality();
+  setupTouch();
+  showUI();
+  if (save.settings.steer === 'tilt') { save.settings.steer = 'buttons'; } // tilt needs a fresh tap to allow it each visit
+  booted = true;
+  update(0.016);
+  renderer.compile(scene, camera);
+  loop();
+  if (DEBUG) installDebug();
+})();
 
 // ---------------- debug hook ----------------
-if (DEBUG) {
+function installDebug() {
   const specOf = (o) => (typeof o === 'string' ? (o.startsWith('d-') ? dailySpec(o.slice(2)) : CLASSICS.find((c) => c.id === o)) : o && o.seed !== undefined ? o : seededSpec(o | 0));
   const snap = () => {
     const car = pc.car, r = race;

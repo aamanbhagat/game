@@ -10,7 +10,7 @@ released: 2026-12-02
 updated: 2026-12-02
 published: 2026-12-02
 engine: Three.js (WebGL)
-downloadKB: 157
+downloadKB: 545
 session: 10–40 min
 sessionClass: long
 players: "1"
@@ -63,4 +63,4 @@ Open a good line and you can watch drivers switch to it: the roads clear, commut
 
 New tools unlock as the population grows, with a grant at each milestone. **Sandbox** is free building on an empty valley. Four scenarios set a goal: grow a village into a town with short commutes, reach 20,000 people, unjam a gridlocked downtown, or join a town split by a wide river. Taxes and fares pay for upkeep, and the bank will lend you money if you need it.
 
-Map views show traffic, transit coverage and land value, and tapping any tile tells you what is there. Everything, from the buildings to the little cars and trains, is made in code. If your device struggles, the game lowers its own detail to stay smooth. Built with the three.js library (MIT licence).
+Map views show traffic, transit coverage and land value, and tapping any tile tells you what is there. The houses, shops, towers, factories, roads, bridges, rail track, trains, cars and trees are 3D models from Kenney's free City Kits, Train Kit and Car Kit (kenney.nl, CC0); the civic halls, stations, the monorail beam, the terrain and everything else are made in code. If your device struggles, the game lowers its own detail to stay smooth. Built with the three.js library (MIT licence).
