@@ -91,6 +91,10 @@ node tools/intake.mjs <buildDir> --slug <slug> [--version N] [--exception] [--no
    and writes `public/media/{slug}/poster.avif` (800×500, ≤ 50 KB),
    `poster-400.avif` (400×250, ≤ 20 KB), `og.jpg` (1200×750), `shot-1.avif`
    and `shot-2.avif` (1280×800; the second after a click and a key press in the centre).
+   If `assets-src/covers/{slug}.jpg` exists, the posters (≤ 38 KB) and `og.jpg` are
+   made from that cover art instead of the screenshot, keeping the whole picture
+   with a blurred fill above and below. `npm run media:covers [slug…]` redoes just
+   those files without loading the game.
 7. **Scaffold** `src/content/games/{slug}.md` with TODO placeholders and `draft: true`
    if it does not exist. An existing page file is never edited; intake prints a
    note when its `buildVersion` or `downloadKB` differs from this build.

@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { ensureDevHost } from '../dev-game-host.mjs';
 import { startHarness, waitForMessage } from './harness.mjs';
+import { coverPath, writeCoverMedia } from './cover.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -118,10 +119,14 @@ export async function captureGame(o) {
         'shot-2.avif': s2,
         'og.jpg': { buf: og, q: 80 },
       };
+      // Cover art (assets-src/covers/<slug>.jpg), when there is one, replaces the posters and og image.
+      const cover = coverPath(o.slug);
+      if (cover) for (const n of ['poster.avif', 'poster-400.avif', 'og.jpg']) delete files[n];
       for (const [name, f] of Object.entries(files)) {
         writeFileSync(join(o.mediaDir, name), f.buf);
         result.media[name] = { bytes: f.buf.length, quality: f.q };
       }
+      if (cover) Object.assign(result.media, await writeCoverMedia(cover, o.mediaDir));
     }
     await context.close();
   } finally {

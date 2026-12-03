@@ -39,7 +39,8 @@
     "test:rally-sprint": "node tools/rally-sprint-bot.cjs",
     "test:skyline-transit": "node tools/skyline-transit-bot.cjs",
     "test:wildfire-command": "node tools/wildfire-command-bot.cjs",
-    "test:shadow-protocol": "node tools/shadow-protocol-bot.cjs"
+    "test:shadow-protocol": "node tools/shadow-protocol-bot.cjs",
+    "media:covers": "node tools/lib/cover.mjs"
   },
   "engines": {
     "node": ">=22"
