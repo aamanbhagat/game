@@ -10,7 +10,7 @@ released: 2026-12-02
 updated: 2026-12-02
 published: 2026-12-02
 engine: Three.js (WebGL)
-downloadKB: 134
+downloadKB: 187
 session: 2–10 min
 sessionClass: medium
 players: "1"
@@ -66,4 +66,4 @@ The trail passes through four worlds in turn: a green meadow, an autumn forest a
 - Look two obstacles ahead. A lane change takes a moment, and later on there is less time between rows.
 - Beside a long trunk there is always a way through, but you may have to jump or slide.
 
-The whole game is drawn in code, with no downloaded pictures or models, so it loads in about 130 KB. If your device struggles, the game lowers its own detail to stay smooth. Your best score is saved in this browser.
+The trees, rocks, plants, flowers, mushrooms and logs (a different set in each world) and the ember coins are 3D models from Kenney's free Nature Kit and Platformer Kit (kenney.nl, CC0); the fox, sky, trail, gates and everything else are made in code. If your device struggles, the game lowers its own detail to stay smooth. Your best score is saved in this browser.

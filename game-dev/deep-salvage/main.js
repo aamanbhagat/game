@@ -1,6 +1,7 @@
 // Deep Salvage: an original 3D salvage-diving game. Drop from the boat over a seeded
 // reef or trench, find valuables in wrecks and caves, and bring them up before your air
-// runs out. Made by Shortlist. Every model, texture and sound is made in code.
+// runs out. Made by Shortlist. The wrecks' ships, wreckage, chests, boulders, reef plants
+// and the dive boat are Kenney models (CC0, models.glb); everything else is made in code.
 import * as THREE from 'three';
 import { U, causticTexture, createRays, createSnow, createBubbles, createGlints, createSurface, createPost } from './gfx.js';
 import { generateSite, fingerprint, siteDef, RATING, ZONES, zoneOf } from './site.js';
@@ -9,6 +10,7 @@ import { createCreatures } from './creatures.js';
 import { createAudio } from './audio.js';
 import { buildDiver, buildBoat, ITEMS } from './models.js';
 import { clamp, lerp, damp, sstep, TAU } from './util.js';
+import { loadKit } from '../shared/kenney.js';
 
 // ---------------------------------------------------------------- G: storage, speech, pausing, ready
 const SLUG = 'deep-salvage', SL = window.SL, $ = (s) => document.querySelector(s);
@@ -68,7 +70,8 @@ const audio = createAudio(G.store), sfx = audio.sfx;
 const rays = createRays(scene, 16), snow = createSnow(scene, 1800), bubbles = createBubbles(scene, 320), glints = createGlints(scene, 96), surface = createSurface(scene);
 const post = createPost(renderer);
 const creatures = createCreatures(scene);
-const boat = buildBoat(); boat.position.set(0, 0, 0); scene.add(boat);
+let kit = null; // the Kenney models, once loaded
+const boat = new THREE.Group(); boat.position.set(0, 0, 0); scene.add(boat);
 const diver = buildDiver(); scene.add(diver.root); diver.root.visible = false;
 // a soft, additive cone that reads as the lamp beam in murky water
 const beamGeo = new THREE.ConeGeometry(2.6, 11, 18, 1, true); beamGeo.translate(0, -5.5, 0); beamGeo.rotateX(-Math.PI / 2);
@@ -137,7 +140,7 @@ function loadSite(i) {
   site = generateSite(i, BASE_SEED); siteIdx = i;
   const taken = new Set(save.taken[i] || []);
   for (const it of site.items) if (taken.has(it.id)) it.taken = true;
-  siteMesh = buildSiteMeshes(site); scene.add(siteMesh.group);
+  siteMesh = buildSiteMeshes(site, kit); scene.add(siteMesh.group);
   boat.rotation.y = Math.atan2(-site.az, site.ax);
   for (const it of site.items) if (it.taken) siteMesh.hideItem(it.id);
   glints.set(site.items);
@@ -737,14 +740,35 @@ if (G.coarse) $('#keys').textContent = 'Left thumb swims · drag right side to l
 
 // ---------------------------------------------------------------- boot
 applyQuality();
-loadSite(save.site);
-showUI();
-update(0.016);
-renderer.compile(scene, camera);
-loop();
+// Load the Kenney models first; if they fail or take too long, the code-made ones stand in.
+Promise.race([loadKit('models.glb'), new Promise((res) => setTimeout(() => res(null), 10000))])
+  .catch((e) => { console.warn('Deep Salvage: models.glb did not load; using the built-in models.', e); return null; })
+  .then((k) => {
+    kit = k;
+    boat.add(kit ? kitBoat(kit) : buildBoat());
+    loadSite(save.site);
+    showUI();
+    update(0.016);
+    renderer.compile(scene, camera);
+    loop();
+    if (DEBUG) debugHook();
+  });
+/** The dive boat: Kenney's small fishing boat at 2.3×, riding with its hull under the surface. */
+function kitBoat(kit) {
+  const g = kit.clone('boat');
+  g.scale.setScalar(2.3); g.position.y = -1.05;
+  g.traverse((o) => { if (o.isMesh) { o.material = new THREE.MeshLambertMaterial({ map: o.material.map, color: o.material.color }); o.castShadow = false; } });
+  // our dive ladder hangs over the side
+  const ladder = new THREE.Group(), steel = new THREE.MeshLambertMaterial({ color: 0xb8bcbe });
+  for (const x of [-0.42, 0.42]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.4, 0.07), steel); m.position.set(x, -0.6, 0); ladder.add(m); }
+  for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.06, 0.06), steel); m.position.set(0, 0.3 - i * 0.4, 0); ladder.add(m); }
+  ladder.rotation.y = Math.PI / 2; ladder.position.set(2.12, 0, -1.2);
+  const out = new THREE.Group(); out.add(g, ladder);
+  return out;
+}
 
 // ---------------------------------------------------------------- debug hook
-if (DEBUG) {
+function debugHook() {
   const bot = { target: null, tT: 0, px: 0, py: 0, pz: 0, stuck: 0, rise: 0, skip: new Set(), mode: 'collect' };
   function botInput(dt) {
     const out = { dir: [0, 0, 0], act: false, sprint: false };
@@ -815,7 +839,7 @@ if (DEBUG) {
     grabAt(id) { const it = site.items.find((x) => x.id === id); return it ? grab(it) : false; },
     toTitle, pickSite, get state() { return state; }, get quality() { return quality; }, save,
     fps() { const f = fpsN ? fpsN / fpsAcc : 0; fpsAcc = 0; fpsN = 0; return f; },
-    resume() { loop(); }, keys, edge,
+    resume() { loop(); }, keys, edge, get kitLoaded() { return !!kit; },
     info() { const r = renderer.info.render; return { calls: r.calls, triangles: r.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, programs: renderer.info.programs ? renderer.info.programs.length : 0 }; },
     shot(x, y, z, lx, ly, lz) { halt(); camera.position.set(x, y, z); camera.lookAt(lx, ly, lz); updateFx(0.016); render(); },
   };

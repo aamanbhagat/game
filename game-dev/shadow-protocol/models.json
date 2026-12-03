@@ -1,0 +1,20 @@
+{
+  "models": {
+    "agent": { "src": "mini-characters/Models/GLB format/character-female-d.glb", "anims": ["idle", "walk", "sprint", "crouch", "interact-right", "pick-up", "die"] },
+    "security": "mini-characters/Models/GLB format/character-male-c.glb",
+    "staff": "mini-characters/Models/GLB format/character-male-d.glb",
+    "lab": "mini-characters/Models/GLB format/character-female-e.glb",
+    "dock": "mini-characters/Models/GLB format/character-worker.glb",
+    "table": "furniture-kit/Models/GLTF format/table.glb",
+    "tableCrossCloth": "furniture-kit/Models/GLTF format/tableCrossCloth.glb",
+    "desk": "furniture-kit/Models/GLTF format/desk.glb",
+    "computerScreen": "furniture-kit/Models/GLTF format/computerScreen.glb",
+    "chairDesk": "furniture-kit/Models/GLTF format/chairDesk.glb",
+    "cardboardBoxClosed": "furniture-kit/Models/GLTF format/cardboardBoxClosed.glb",
+    "pottedPlant": "furniture-kit/Models/GLTF format/pottedPlant.glb",
+    "bookcaseClosedDoors": "furniture-kit/Models/GLTF format/bookcaseClosedDoors.glb",
+    "lampRoundFloor": "furniture-kit/Models/GLTF format/lampRoundFloor.glb",
+    "loungeDesignSofa": "furniture-kit/Models/GLTF format/loungeDesignSofa.glb",
+    "tableCoffeeGlass": "furniture-kit/Models/GLTF format/tableCoffeeGlass.glb"
+  }
+}

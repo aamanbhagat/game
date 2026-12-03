@@ -10,7 +10,7 @@ released: 2026-12-02
 updated: 2026-12-02
 published: 2026-12-02
 engine: Three.js (WebGL)
-downloadKB: 158
+downloadKB: 233
 session: 2–6 min
 sessionClass: medium
 players: "1"
@@ -64,4 +64,4 @@ Every guard sees in a cone in front of them, plus a little all round when you ar
 
 Ten missions across four places: a museum gala, a research lab, a harbour warehouse and a rooftop penthouse, starting with a gentle tutorial. Most have more than one way through, and a bonus objective. Each is rated on time, alarms and takedowns, with a Ghost badge if nobody ever got a proper look at you. Infiltration builds a new seeded building of guarded rooms every level, harder as you climb.
 
-Everything is drawn and synthesised in code, with no downloaded pictures, models or sounds. If your device struggles, the game lowers its own detail to stay smooth. Built with the three.js library (MIT licence).
+The 3D people and furniture are from Kenney's free Mini Characters and Furniture Kit packs (kenney.nl, CC0); everything else is drawn and synthesised in code. If your device struggles, the game lowers its own detail to stay smooth. Built with the three.js library (MIT licence).

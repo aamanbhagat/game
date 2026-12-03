@@ -211,7 +211,7 @@ export function generateSite(index, baseSeed) {
     }
     for (const it of k.items) rawItems.push({ kind: it.kind, x: it.p.x, y: it.p.y, z: it.p.z });
     for (const e of k.eels) eels.push({ x: e.p.x, y: e.p.y, z: e.p.z, dx: e.d.x, dy: e.d.y, dz: e.d.z });
-    if (k.g.length) kits.push({ f, kit: k });
+    if (k.g.length || k.alt.length || k.models.length || k.col.length) kits.push({ f, kit: k });
   }
   // scattered seabed boulders and valuables
   for (let i = 0; i < 110; i++) {

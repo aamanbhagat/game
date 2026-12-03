@@ -1,11 +1,13 @@
 // Orbital Salvagers: an original zero-gravity physics puzzle. Fly a suited salvager
 // round a banded gas giant, tether drifting cargo and tow it into your ship's bay.
-// Made by Shortlist. Every model, texture and sound is made in code.
+// Made by Shortlist. The salvager, containers, rocks, debris, girders and station modules are
+// Kenney models (models.glb, CC0); everything else, and every sound, is made in code.
 import * as THREE from 'three';
 import { createSim, DT, RANGE, CARGO } from './physics.js';
 import { createPilot, solve } from './pilot.js';
 import { LEVELS, SECTORS, genRound } from './levels.js';
 import { createRender } from './render.js';
+import { loadKit } from '../shared/kenney.js';
 import { createAudio } from './audio.js';
 import { clamp } from './util.js';
 
@@ -298,13 +300,21 @@ if (G.coarse) $('#keys').textContent = 'Left thumb thrusts · tap a container to
 
 // ---------------------------------------------------------------- boot
 applyQuality();
-toTitle();
-update(0.016);
-renderer.compile(scene, camera);
-loop();
+let kitLoaded = false;
+// Wait for the Kenney models (at most 10 s); if they fail, the shapes built in code stand in.
+Promise.race([loadKit('models.glb'), new Promise((r) => setTimeout(() => r(null), 10000))])
+  .catch((e) => { console.warn('models.glb did not load; using the built-in shapes', e); return null; })
+  .then((kit) => {
+    if (kit) { R.setKit(kit); kitLoaded = true; }
+    if (state === 'title') toTitle(); // (unless a contract was started from the title meanwhile)
+    update(0.016);
+    renderer.compile(scene, camera);
+    loop();
+    if (DEBUG) debugHook();
+  });
 
 // ---------------------------------------------------------------- debug hook
-if (DEBUG) {
+function debugHook() {
   const snap = () => ({ state, simState: S ? S.state : null, reason: S ? S.reason : '', level: levelIdx, t: S ? +S.t.toFixed(2) : 0, delivered: S ? S.delivered : 0, total: S ? S.total : 0, lost: S ? S.lost : 0, fuelUsed: S ? +S.fuelUsed.toFixed(1) : 0, o2: S ? +S.o2.toFixed(1) : 0, stars: S && S.state === 'won' ? S.stars() : null, saved: { ...save.stars }, done: { ...save.done }, best: save.best, run: run ? { ...run } : null, quality, finite: S ? S.bodies.every((b) => [b.x, b.y, b.vx, b.vy].every(Number.isFinite)) : true, maxV: S ? Math.max(...S.bodies.map((b) => Math.hypot(b.vx, b.vy))) : 0 });
   window.__os = {
     LEVELS, genRound, createSim, solve, snap,
@@ -322,6 +332,7 @@ if (DEBUG) {
     get sim() { return S; }, get state() { return state; }, save, toTitle,
     setO2(v) { if (S) S.o2 = v; }, setFuel(v) { if (S) S.fuel = v; },
     fps() { const f = fpsN ? fpsN / fpsAcc : 0; fpsAcc = 0; fpsN = 0; return f; }, resume() { loop(); },
+    get kitLoaded() { return kitLoaded; },
     info() { const r = renderer.info.render; return { calls: r.calls, triangles: r.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; },
     render,
   };

@@ -1,6 +1,9 @@
 // Turns a generated site into meshes: the seabed, one merged mesh per wreck, instanced
 // rocks, kelp, seagrass, coral, glowing plants and crystals, valuables, the lift buoys,
 // air pockets and the boat's descent line. Everything here is disposed between dives.
+// With the Kenney models loaded, wrecks, wreckage, chests, boulders and reef plants are
+// Kenney models (Pirate Kit, Watercraft Pack, Nature Kit), drawn as InstancedMeshes with
+// our underwater materials: caustics, fog and a cold, wet tint.
 import * as THREE from 'three';
 import { patch, U } from './gfx.js';
 import { ITEMS, itemGeo, kelpGeo, grassGeo, coralGeo, glowPlantGeo, crystalGeo, rockGeo, sailGeo, buildBuoyGeo, buildBasketGeo, Kit } from './models.js';
@@ -37,7 +40,49 @@ function sharedGeos() {
   return shared;
 }
 
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color();
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _c = new THREE.Color(), _c2 = new THREE.Color();
+// ---- Kenney models
+// Boulders: Nature Kit rocks with mossy tops in the shallows, bare stones deeper down.
+const ROCKS = { shallow: ['rock_largeD', 'rock_tallA'], deep: ['stone_largeD', 'stone_tallA'] };
+const SEA_PLANTS = ['plant_bushDetailed', 'grass_leafsLarge'];
+// Underwater: Kenney's bright colours pushed toward the sea's blue-green and darkened a little.
+const WET = new THREE.Color(0.7, 0.86, 0.84);
+let kitMats = null;
+/** Our patched (caustics, fog) Lambert copies of the kit's materials, one set per options. */
+function kitMat(src, o = {}) {
+  kitMats = kitMats || new Map();
+  const key = src.uuid + JSON.stringify(o);
+  if (!kitMats.has(key)) {
+    const col = src.color.clone().multiply(WET);
+    // Nature Kit's bright grass tops become dark olive weed, its earth a muddier brown
+    if (!src.map && src.color.g > src.color.r * 1.2 && src.color.g > src.color.b) col.multiply(_c2.setRGB(0.62, 0.62, 0.5));
+    else if (!src.map && src.color.r > src.color.b * 1.3) col.multiply(_c2.setRGB(0.85, 0.85, 0.9));
+    const m = new THREE.MeshLambertMaterial({ map: src.map || null, color: col, side: o.side || THREE.FrontSide, emissive: o.emissive || 0x000000 });
+    kitMats.set(key, patch(m, o.sway ? { sway: o.sway, height: o.height || 1 } : {}));
+  }
+  return kitMats.get(key);
+}
+/** A unit-sized boulder from a Kenney rock: centred, about 2.3 wide and 1.9 tall like ours. */
+const rockFit = new Map();
+function rockMatrix(kit, name) {
+  if (!rockFit.has(name)) {
+    const b = new THREE.Box3(); for (const { geometry } of kit.parts(name)) { geometry.computeBoundingBox(); b.union(geometry.boundingBox); }
+    const c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3());
+    rockFit.set(name, new THREE.Matrix4().makeScale(2.3 / z.x, 1.9 / z.y, 2.3 / z.z).multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z)));
+  }
+  return rockFit.get(name);
+}
+/** InstancedMeshes (one per part) of a kit model; `local` is applied before each instance matrix. */
+function kitInst(kit, name, list, setup, o = {}) {
+  const out = [];
+  for (const { geometry, material } of kit.parts(name)) {
+    const m = inst(geometry, kitMat(material, o), list, setup, o.shadow);
+    if (o.local) { const L = o.local; for (let i = 0; i < list.length; i++) { m.getMatrixAt(i, _m); m.setMatrixAt(i, _m.multiply(L)); } m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); }
+    m.userData.kit = true; out.push(m);
+  }
+  return out;
+}
+
 function inst(geo, mat, list, setup, shadow = false) {
   const m = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length));
   list.forEach((o, i) => { setup(o, _p, _q, _s, _c); _m.compose(_p, _q, _s); m.setMatrixAt(i, _m); m.setColorAt(i, _c); });
@@ -47,7 +92,7 @@ function inst(geo, mat, list, setup, shadow = false) {
   return m;
 }
 
-export function buildSiteMeshes(site) {
+export function buildSiteMeshes(site, kit = null) {
   const G = sharedGeos(), group = new THREE.Group(), own = [];
   // --- seabed: sand in the shallows, silt and rock deeper, darker in the trench
   const N = site.N, n1 = N + 1, pos = new Float32Array(n1 * n1 * 3), col = new Float32Array(n1 * n1 * 3), idx = [];
@@ -74,18 +119,45 @@ export function buildSiteMeshes(site) {
   const lineH = -site.boat.floor - 1;
   const lx = 3.8 * site.az, lz = -3.8 * site.ax, line = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, lineH, 5), MATS.rope); line.position.set(lx, -1 - lineH / 2, lz); group.add(line); own.push(line.geometry);
   const weight = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.4, 0.5, 8), MATS.rope); weight.position.set(lx, site.heightAt(lx, lz) + 0.25, lz); group.add(weight); own.push(weight.geometry);
+  const placed = new Map();
   for (const kk of [...site.kits.map((k) => k.kit), misc]) {
-    const geo = kk.build(); if (!geo) continue;
+    for (const md of kk.models) (placed.get(md.name) || placed.set(md.name, []).get(md.name)).push(md.m);
+    const geo = kk.build(!kit); kk.models = [];
+    if (!geo) continue;
     const m = new THREE.Mesh(geo, MATS.wreck); m.castShadow = true; m.receiveShadow = true; group.add(m); own.push(geo);
+  }
+  const kitMeshes = [];
+  if (kit) for (const [name, ms] of placed) {
+    const big = name === 'ship-wreck' || name.startsWith('cargo');
+    for (const m of kitInst(kit, name, ms, (mx, p, q, s, c) => { mx.decompose(p, q, s); c.setScalar(big ? 0.82 : 0.9); }, { shadow: true, side: big ? THREE.DoubleSide : THREE.FrontSide })) { kitMeshes.push(m); group.add(m); }
   }
   for (const s of site.sails) { const g = sailGeo(s.w, s.h, s.seed); const m = new THREE.Mesh(g, MATS.sail); m.matrixAutoUpdate = false; m.matrix.copy(s.m); m.castShadow = true; group.add(m); own.push(g); }
   // --- instanced scenery
-  const rocksA = site.rocks.filter((_, i) => i % 2 === 0), rocksB = site.rocks.filter((_, i) => i % 2 === 1);
   const rockSetup = (o, p, q, s, c) => { p.set(o.x, o.y, o.z); q.setFromEuler(_e.set(0.3 * Math.sin(o.ry * 3), o.ry, 0.2 * Math.cos(o.ry * 5))); s.set(o.s, o.sy, o.s); c.setHex(o.tint ? 0x7c8288 : 0x9a9488).multiplyScalar(0.85 + 0.3 * Math.abs(Math.sin(o.ry * 7))); };
-  const rockMeshes = [inst(G.rocks[0], MATS.rock, rocksA, rockSetup, true), inst(G.rocks[1], MATS.rock, rocksB, rockSetup, true)];
+  let rockMeshes;
+  if (kit) {
+    // the cavern's dome stays our lumpy boulders; the rest are Kenney rocks, picked by depth
+    const cave = site.rocks.filter((o) => o.tint), open = site.rocks.filter((o) => !o.tint);
+    rockMeshes = [inst(G.rocks[0], MATS.rock, cave, rockSetup, true)];
+    const kitRockSetup = (o, p, q, s, c) => { rockSetup(o, p, q, s, c); c.setHex(o.y > -30 ? 0xa8a49a : 0x8e9498).multiplyScalar(0.8 + 0.25 * Math.abs(Math.sin(o.ry * 7))); };
+    for (const band of ['shallow', 'deep']) ROCKS[band].forEach((name, i) => {
+      const list = open.filter((o, k) => (o.y > -30) === (band === 'shallow') && k % ROCKS[band].length === i);
+      if (list.length) rockMeshes.push(...kitInst(kit, name, list, kitRockSetup, { shadow: true, local: rockMatrix(kit, name) }));
+    });
+  } else {
+    const rocksA = site.rocks.filter((_, i) => i % 2 === 0), rocksB = site.rocks.filter((_, i) => i % 2 === 1);
+    rockMeshes = [inst(G.rocks[0], MATS.rock, rocksA, rockSetup, true), inst(G.rocks[1], MATS.rock, rocksB, rockSetup, true)];
+  }
   const kelp = inst(G.kelp, MATS.kelp, site.kelp, (o, p, q, s, c) => { p.set(o.x, o.y, o.z); q.setFromEuler(_e.set(0, o.ry, 0)); s.set(o.s * 0.55, o.s, o.s * 0.55); c.setRGB(0.8 + o.c * 0.4, 0.85 + o.c * 0.3, 0.7 + o.c * 0.2); }, true);
   const grass = inst(G.grass, MATS.grass, site.grass, (o, p, q, s, c) => { p.set(o.x, o.y, o.z); q.setFromEuler(_e.set(0, o.ry, 0)); s.set(o.s, o.s, o.s); c.setRGB(0.75 + o.c * 0.5, 0.8 + o.c * 0.35, 0.6 + o.c * 0.3); });
-  const corals = [0, 1, 2, 3].map((t) => inst(G.coral[t], MATS.coral, site.coral.filter((o) => o.t === t), (o, p, q, s, c) => { p.set(o.x, o.y - 0.05, o.z); q.setFromEuler(_e.set(0, o.ry, 0)); s.set(o.s, o.s, o.s); c.setHex(CORAL_COL[o.c]); }));
+  // coral: ours, except that with the models the sea fans become Nature Kit bushes and leafy clumps
+  const coralSetup = (o, p, q, s, c) => { p.set(o.x, o.y - 0.05, o.z); q.setFromEuler(_e.set(0, o.ry, 0)); s.set(o.s, o.s, o.s); c.setHex(CORAL_COL[o.c]); };
+  const corals = [0, 1, 2, 3].filter((t) => !kit || t !== 2).map((t) => inst(G.coral[t], MATS.coral, site.coral.filter((o) => o.t === t), coralSetup));
+  if (kit) SEA_PLANTS.forEach((name, i) => {
+    const list = site.coral.filter((o, k) => o.t === 2 && k % 2 === i);
+    const setup = (o, p, q, s, c) => { coralSetup(o, p, q, s, c); s.multiplyScalar(i ? 2.6 : 2.0); c.lerp(_c2.setRGB(0.55, 0.9, 0.7), 0.35); };
+    corals.push(...kitInst(kit, name, list, setup, { sway: 0.25, height: 1.2, side: THREE.DoubleSide }));
+  });
   const glow = inst(G.glow, MATS.glow, site.glow, (o, p, q, s, c) => { p.set(o.x, o.y, o.z); q.setFromEuler(_e.set(0, o.ry, 0)); s.set(o.s, o.s, o.s); c.setHex(o.c); });
   const crystals = inst(G.crystal, MATS.crystal, site.crystals, (o, p, q, s, c) => { p.set(o.x, o.y, o.z); q.setFromEuler(_e.set(Math.sin(o.s * 9) * 0.3, o.s * 7, Math.cos(o.s * 5) * 0.3)); s.set(o.s, o.s, o.s); c.setHex(o.c); });
   for (const m of [...rockMeshes, kelp, grass, ...corals, glow, crystals]) group.add(m);
@@ -93,7 +165,8 @@ export function buildSiteMeshes(site) {
   const itemMeshes = {}, slot = [];
   for (const kind of Object.keys(ITEMS)) {
     const list = site.items.filter((it) => it.kind === kind); if (!list.length) continue;
-    const m = inst(G.items[kind], MATS.item, list, (o, p, q, s, c) => { p.set(o.x, o.y, o.z); q.setFromEuler(_e.set(0, o.ry, 0)); s.set(1, 1, 1); c.setHex(kind === 'gem' ? [0xff4060, 0x40e070, 0x5080ff][o.id % 3] : 0xffffff); });
+    const setup = (o, p, q, s, c) => { p.set(o.x, o.y, o.z); q.setFromEuler(_e.set(0, o.ry, 0)); s.set(1, 1, 1); c.setHex(kind === 'gem' ? [0xff4060, 0x40e070, 0x5080ff][o.id % 3] : 0xffffff); };
+    const m = kit && kind === 'chest' ? kitInst(kit, 'chest', list, setup, { local: new THREE.Matrix4().makeScale(0.75, 0.75, 0.75), emissive: 0x1a1408 })[0] : inst(G.items[kind], MATS.item, list, setup);
     m.castShadow = true; itemMeshes[kind] = m; group.add(m);
     list.forEach((it, i) => { slot[it.id] = { mesh: m, i }; });
   }
@@ -108,6 +181,7 @@ export function buildSiteMeshes(site) {
   for (const pk of site.pockets) { const g = new THREE.CircleGeometry(pk.r + 0.6, 20); g.rotateX(Math.PI / 2); const m = new THREE.Mesh(g, MATS.pocket); m.position.set(pk.x, pk.y + 0.5, pk.z); m.renderOrder = 4; group.add(m); pk.mesh = m; own.push(g); }
 
   const dense = [kelp, grass, ...corals, glow];
+  void kitMeshes;
   return {
     group, terrain, itemMeshes, buoyMeshes,
     get instances() { let s = 0; group.traverse((o) => { if (o.isInstancedMesh) s += o.count; }); return s; },

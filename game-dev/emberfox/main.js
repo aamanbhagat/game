@@ -1,5 +1,8 @@
-// Emberfox: an original three-lane endless runner. Made by Shortlist.
+// Emberfox: an original three-lane endless runner. Made by Shortlist. The fox, sky, terrain,
+// trail, gates and sounds are made in code; the scenery, logs, boulders and coins are Kenney
+// models (models.glb, CC0), loaded before the first frame (see Boot).
 import * as THREE from 'three';
+import { loadKit } from '../shared/kenney.js';
 import { createWorld, LANE, lerp, clamp, rr, bend } from './world.js';
 import { createFox, createParticles, createTrail, POWERS } from './actors.js';
 
@@ -23,10 +26,9 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 900);
-const world = createWorld(scene);
+let world = null, trail = null; // built at boot, once models.glb has loaded (or failed)
 const fox = createFox(); scene.add(fox.root);
 const sparks = createParticles(scene);
-const trail = createTrail(world);
 
 // Quality: 0 best, 2 lightest. Phones start one step down; slow frames step down again, never up.
 let quality = qs.has('q') ? Number(qs.get('q')) : coarse ? 1 : 0, qLock = qs.has('q'), pxRatio = 1;
@@ -106,6 +108,7 @@ let shake = 0, camBlend = 0, slowmo = 1, overT = 0, frames = 0, slowAcc = 0, slo
 const speedAt = (s) => 14 + 20 * (1 - Math.exp(-s / 3000));
 
 function startRun() {
+  if (!trail) return; // still loading
   dist = Math.max(0, dist); // keep the scenery; the run starts where the title screen was trotting
   runStart = dist; score = 0; embers = 0; emberStreak = 0;
   Object.assign(player, { lane: 1, x: 0, y: 0, vy: 0, onGround: true, sliding: false, slideT: 0, dead: -1, buffer: null });
@@ -236,7 +239,7 @@ function frame(now) {
   if (!qLock && quality < 2 && frames > 30) { slowAcc += dt; slowN++; if (slowN >= 90) { if (slowAcc / slowN > 1 / 42) { quality++; applyQuality(); } slowAcc = 0; slowN = 0; } }
   raf = requestAnimationFrame(frame);
 }
-function loop() { if (!running) { running = true; last = 0; raf = requestAnimationFrame(frame); } }
+function loop() { if (!world) return; if (!running) { running = true; last = 0; raf = requestAnimationFrame(frame); } }
 function halt() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
 
 // ---------------- Pause ----------------
@@ -294,14 +297,23 @@ $('#helpClose').addEventListener('click', () => help.close());
 if (coarse) $('#keys').textContent = 'Swipe left or right to change lane · up to jump · down to slide';
 
 // ---------------- Boot ----------------
-applyQuality();
-trail.reset(0);
-renderHud(true);
-update(0.016);
-renderer.compile(scene, camera);
-loop();
+// Wait for the Kenney models (at most 10 s); if they fail, the shapes built in code stand in.
+let kitLoaded = false;
+Promise.race([loadKit('models.glb'), new Promise((r) => setTimeout(() => r(null), 10000))])
+  .catch((e) => { console.warn('models.glb did not load; using the built-in shapes', e); return null; })
+  .then((kit) => {
+    kitLoaded = !!kit;
+    world = createWorld(scene, kit); trail = createTrail(world);
+    applyQuality();
+    trail.reset(0);
+    renderHud(true);
+    update(0.016);
+    renderer.compile(scene, camera);
+    loop();
+    if (DEBUG) debugHook();
+  });
 
-if (DEBUG) {
+function debugHook() {
   // Test hook: step the game without waiting for real time, with a bot that reads the trail.
   const bot = () => {
     if (state !== 'run') return;
@@ -314,6 +326,7 @@ if (DEBUG) {
     for (const o of next) { if (o.type === 'log' && player.onGround && o.s0 - dist < speed * 0.2) act('jump'); if (o.type === 'gate' && !player.sliding && player.onGround && o.s0 - dist < speed * 0.22) act('slide'); }
   };
   window.__ef = {
+    get kitLoaded() { return kitLoaded; },
     start: startRun, act, warp(d) { dist = d; trail.reset(dist); for (let i = 0; i < 12; i++) update(0); }, get state() { return state; }, get dist() { return runDist(); }, get score() { return Math.floor(score); }, get quality() { return quality; }, powers,
     /** Advance game time by `sec` in fixed steps without drawing; optionally let the bot play. */
     advance(sec, auto) { halt(); for (let t = 0; t < sec && state !== 'paused'; t += 1 / 60) { if (auto) bot(); update(1 / 60); } render(); return state; },

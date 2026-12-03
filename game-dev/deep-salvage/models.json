@@ -1,0 +1,20 @@
+{
+  "models": {
+    "ship-wreck": "pirate-kit/Models/GLB format/ship-wreck.glb",
+    "mast": "pirate-kit/Models/GLB format/mast.glb",
+    "cannon": "pirate-kit/Models/GLB format/cannon.glb",
+    "barrel": "pirate-kit/Models/GLB format/barrel.glb",
+    "crate": "pirate-kit/Models/GLB format/crate.glb",
+    "chest": "pirate-kit/Models/GLB format/chest.glb",
+    "boat": "watercraft-pack/Models/GLB format/boat-fishing-small.glb",
+    "cargo-container-a": "watercraft-pack/Models/GLB format/cargo-container-a.glb",
+    "cargo-container-b": "watercraft-pack/Models/GLB format/cargo-container-b.glb",
+    "cargo-container-c": "watercraft-pack/Models/GLB format/cargo-container-c.glb",
+    "rock_largeD": "nature-kit/Models/GLTF format/rock_largeD.glb",
+    "rock_tallA": "nature-kit/Models/GLTF format/rock_tallA.glb",
+    "stone_largeD": "nature-kit/Models/GLTF format/stone_largeD.glb",
+    "stone_tallA": "nature-kit/Models/GLTF format/stone_tallA.glb",
+    "plant_bushDetailed": "nature-kit/Models/GLTF format/plant_bushDetailed.glb",
+    "grass_leafsLarge": "nature-kit/Models/GLTF format/grass_leafsLarge.glb"
+  }
+}

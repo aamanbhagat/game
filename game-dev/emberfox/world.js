@@ -1,5 +1,8 @@
-// Emberfox: sky, light, terrain, path and scenery. Everything is generated in
-// code; there are no image or model files.
+// Emberfox: sky, light, terrain, path and scenery. The sky, light, terrain and path are
+// generated in code. The trees, rocks, plants, flowers and mushrooms beside the trail are
+// Kenney models (nature-kit and platformer-kit, CC0, from models.glb), a different set for
+// each of the four worlds, baked into vertex colours so each stays one instanced draw; if
+// the models are missing, the shapes built here stand in.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -55,6 +58,44 @@ export const at = (geo, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = s
   return geo.applyMatrix4(m);
 };
 
+// ---- Kenney models baked to one vertex-coloured geometry (so they share mVC and instancing).
+const texPixels = new Map();
+function texel(tex, u, v, out) {
+  let px = texPixels.get(tex);
+  if (!px) { const im = tex.image, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); px = { d: g.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }; texPixels.set(tex, px); }
+  const x = clamp(Math.floor((u - Math.floor(u)) * px.w), 0, px.w - 1), y = clamp(Math.floor((v - Math.floor(v)) * px.h), 0, px.h - 1), k = (y * px.w + x) * 4;
+  return out.setRGB(px.d[k] / 255, px.d[k + 1] / 255, px.d[k + 2] / 255, THREE.SRGBColorSpace);
+}
+/**
+ * One model as a single geometry with its colours baked in, centred on x/z, standing on y = 0.
+ * fit: 'h' height 1, 'max' largest side 1, 'box' every side 1 (for obstacles fitted to their hit box).
+ * leaf: recolour the green parts to this world's foliage colour (keeping their light and dark);
+ * tint: [r, g, b] multiplier; snow: 0..1 blend toward white; mid: centre on y too.
+ */
+export function bakeKit(kit, name, { fit = 'h', tint = null, snow = 0, mid = false, leaf = null, bark = 1 } = {}) {
+  const out = [], c = new THREE.Color(), white = new THREE.Color(1, 1, 1), lc = leaf && new THREE.Color(leaf);
+  for (const { geometry, material } of kit.parts(name)) {
+    const g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+    const uv = g.attributes.uv, n = g.attributes.position.count, col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      if (material.map && uv) texel(material.map, uv.getX(i), uv.getY(i), c).multiply(material.color); else c.copy(material.color);
+      if (lc && c.g > c.r * 1.3 && c.g >= c.b * 0.9) c.copy(lc).multiplyScalar(clamp((c.r + c.g + c.b) / 3 / 0.3, 0.75, 1.3));
+      else if (bark !== 1 && c.r > c.g * 1.08 && c.g >= c.b) c.multiplyScalar(bark);
+      if (tint) { c.r *= tint[0]; c.g *= tint[1]; c.b *= tint[2]; }
+      if (snow) c.lerp(white, snow);
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); out.push(g);
+  }
+  const g = mergeGeometries(out); g.computeBoundingBox();
+  const b = g.boundingBox, sz = b.getSize(new THREE.Vector3());
+  g.translate(-(b.min.x + b.max.x) / 2, mid ? -(b.min.y + b.max.y) / 2 : -b.min.y, -(b.min.z + b.max.z) / 2);
+  if (fit === 'box') g.scale(1 / sz.x, 1 / sz.y, 1 / sz.z);
+  else g.scale(...Array(3).fill(1 / (fit === 'h' ? sz.y : Math.max(sz.x, sz.y, sz.z))));
+  return g;
+}
+
 // ---- Biomes: the trail passes through four worlds and loops.
 const C = (h) => new THREE.Color(h);
 export const BIOMES = [
@@ -82,7 +123,16 @@ export function groundH(x, s) {
   return smooth(5, 17, ax) * (n1 * 4.4 + n2 * 1.2 - 1.0) + smooth(24, 100, ax) * (9 + n1 * 18);
 }
 
-export function createWorld(scene) {
+// The Kenney set for each world, in BIOMES order: [model key, bake options].
+const MOON = [0.75, 0.9, 1.1];
+export const KIT_SETS = [
+  { pine: [['m_pine', { leaf: '#2F8546', bark: 0.6 }]], tree: [['m_oak', { leaf: '#58B356', bark: 0.6 }]], rock: [['m_rock', { fit: 'max', leaf: '#5FA845' }]], tuft: [['a_leafs', { fit: 'max', leaf: '#4FA640' }]], flower: [['m_flowerRed', { leaf: '#4d8a3f' }], ['m_flowerYellow', { leaf: '#4d8a3f' }]], block: ['m_block'] },
+  { pine: [['a_cone', { tint: [1.25, 1.0, 0.75] }]], tree: [['a_tree', { tint: [1.25, 1.0, 0.75] }]], rock: [['a_rock', { fit: 'max', leaf: '#B8762E' }]], tuft: [['a_leafs', { fit: 'max', leaf: '#C9852B' }]], flower: [['a_mushrooms', { fit: 'max' }], ['m_flowerYellow', { leaf: '#8A6A2A' }]], block: ['a_block', { leaf: '#B8762E' }] },
+  { pine: [['f_pine']], tree: [['f_tree']], rock: [['f_rocks', { fit: 'max', snow: 0.25 }]], tuft: [['f_bush', { fit: 'max', snow: 0.75 }]], flower: [['f_flower', { snow: 0.35 }]], block: ['f_block', { snow: 0.35 }] },
+  { pine: [['n_pine', { leaf: '#2A7C93', tint: MOON }]], tree: [['n_tree', { leaf: '#3273AE', tint: MOON }]], rock: [['n_rock', { fit: 'max', tint: MOON }]], tuft: [['n_bush', { fit: 'max', leaf: '#39ACA0', tint: MOON }]], flower: [['n_mushrooms', { fit: 'max' }], ['n_shrooms', { fit: 'max' }]], block: ['n_block', { tint: MOON }] },
+];
+
+export function createWorld(scene, kit = null) {
   const env = {};
   const tmpA = new THREE.Color(), tmpB = new THREE.Color();
 
@@ -233,6 +283,10 @@ export function createWorld(scene) {
   const tuftG = merge([paint(at(new THREE.ConeGeometry(0.06, 0.5, 3), 0, 0.25, 0, 0, 0, 0.2), '#aaaaaa', '#ffffff'), paint(at(new THREE.ConeGeometry(0.06, 0.42, 3), 0.1, 0.2, 0.04, 0, 1, -0.35), '#aaaaaa', '#ffffff'), paint(at(new THREE.ConeGeometry(0.05, 0.36, 3), -0.09, 0.18, -0.03, 0.2, 2, 0.3), '#aaaaaa', '#ffffff')]);
   const flowerG = merge([paint(at(new THREE.CylinderGeometry(0.015, 0.02, 0.34, 3), 0, 0.17, 0), '#4d8a3f'), paint(at(new THREE.IcosahedronGeometry(0.1, 0), 0, 0.38, 0, 0, 0, 0, 1, 0.7, 1), '#ffffff')]);
 
+  // flowers (and mushrooms) carry their own light after dark
+  const glowU = { value: 0 };
+  const mGlow = lambert({ vertexColors: true });
+  { const bendCompile = mGlow.onBeforeCompile; mGlow.onBeforeCompile = (sh) => { bendCompile(sh); sh.uniforms.uGlow = glowU; sh.fragmentShader = 'uniform float uGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uGlow;'); }; }
   const col = new THREE.Color();
   function foliageColor(s, list = 'foliage') {
     const [i, j, t] = biomeMix(s);
@@ -246,6 +300,30 @@ export function createWorld(scene) {
     kinds.push({ items, span, place });
   }
   const sideX = (near, far, pow = 1.6) => (rand() < 0.5 ? -1 : 1) * (near + Math.pow(rand(), pow) * (far - near));
+  if (kit) kitScenery(); else proceduralScenery();
+  /** Kenney scenery: each slot has its models per world; an item uses the world it stands in. */
+  function kitScenery() {
+    const bake = new Map(), geo = ([key, o]) => { const k = key + JSON.stringify(o || {}); if (!bake.has(k)) bake.set(k, bakeKit(kit, key, o)); return bake.get(k); };
+    // Items keep packed slots in their model's mesh (count = highest slot in use), so a world's
+    // models only draw the instances that stand in that world.
+    function slot(name, count, shadow, mat) {
+      const ms = KIT_SETS.map((set) => set[name].map((v) => { const m = instanced(geo(v), count, shadow); if (mat) m.material = mat; m.count = 0; m.visible = false; m.userData.free = []; return m; }));
+      const cur = new Array(count).fill(null), idx = new Array(count).fill(-1);
+      const release = (m, k) => { hide(m, k); const u = m.userData; u.free.push(k); while (m.count && u.free.includes(m.count - 1)) { u.free.splice(u.free.indexOf(m.count - 1), 1); m.count--; } m.visible = m.count > 0; };
+      return (i, s, x, y, h, ry, sy = 1, wide = 1) => {
+        const [bi, bj, t] = biomeMix(s), list = ms[rand() < t ? bj : bi], m = list[i % list.length];
+        if (cur[i] !== m) { if (cur[i]) release(cur[i], idx[i]); const u = m.userData; idx[i] = u.free.length ? u.free.pop() : m.count++; cur[i] = m; m.visible = true; }
+        const k = idx[i]; put(m, k, x, y, s, h * wide, h * sy, h * wide, ry); m.setColorAt(k, col.setScalar(rr(0.86, 1.08))); m.instanceColor.needsUpdate = true;
+      };
+    }
+    const pine = slot('pine', 90, true), tree = slot('tree', 70, true), rock = slot('rock', 60, true), tuft = slot('tuft', 220, false), flower = slot('flower', 130, false, mGlow);
+    scatter(90, 200, (i, s) => { const k = rr(1.1, 2.5), x = sideX(5.6 + k * 1.15, 70); pine(i, s, x, groundH(x, s) - 0.1, k * 3.4, rand() * 6, rr(0.9, 1.2)); });
+    scatter(70, 200, (i, s) => { const k = rr(1.0, 2.1), x = sideX(5.6 + k * 1.75, 60); tree(i, s, x, groundH(x, s) - 0.1, k * 3.2, rand() * 6, rr(0.9, 1.15)); });
+    scatter(60, 200, (i, s) => { const k = rr(0.5, 1.9), x = sideX(4.9 + k * 0.75, 40, 2.2); rock(i, s, x, groundH(x, s) - 0.05, k * 1.5, rand() * 6, rr(0.8, 1.3)); });
+    scatter(220, 150, (i, s) => { const x = sideX(4.5, 22, 1.8), k = rr(0.8, 1.8); tuft(i, s, x, groundH(x, s) - 0.04, k * 0.6, rand() * 6); });
+    scatter(130, 150, (i, s) => { const x = sideX(4.6, 16, 1.5), k = rr(0.9, 1.7); flower(i, s, x, groundH(x, s) - 0.03, k * 0.5, rand() * 6); });
+  }
+  function proceduralScenery() {
   const pines = instanced(pineG, 90, true), pineT = instanced(trunkG, 90, true);
   scatter(90, 200, (i, s) => { const k = rr(1.1, 2.5), x = sideX(5.6 + k * 1.15, 70), y = groundH(x, s) - 0.1, r = rand() * 6; put(pines, i, x, y, s, k, k * rr(0.9, 1.25), k, r); put(pineT, i, x, y, s, k, k, k, r); pines.setColorAt(i, foliageColor(s)); pines.instanceColor.needsUpdate = true; });
   const leafs = instanced(leafG, 70, true), leafT = instanced(trunkG, 70, true);
@@ -254,12 +332,9 @@ export function createWorld(scene) {
   scatter(60, 200, (i, s) => { const k = rr(0.5, 1.9), x = sideX(4.9 + k * 0.75, 40, 2.2); put(rocks, i, x, groundH(x, s) + k * 0.15, s, k, k * rr(0.6, 1), k * rr(0.8, 1.2), rand() * 6, rand(), rand()); });
   const tufts = instanced(tuftG, 220, false);
   scatter(220, 150, (i, s) => { const x = sideX(4.5, 22, 1.8), k = rr(0.8, 1.8); put(tufts, i, x, groundH(x, s) - 0.04, s, k, k, k, rand() * 6); tufts.setColorAt(i, foliageColor(s).multiplyScalar(1.1)); tufts.instanceColor.needsUpdate = true; });
-  // flowers carry their own light after dark
-  const glowU = { value: 0 };
-  const mGlow = lambert({ vertexColors: true });
-  { const bendCompile = mGlow.onBeforeCompile; mGlow.onBeforeCompile = (sh) => { bendCompile(sh); sh.uniforms.uGlow = glowU; sh.fragmentShader = 'uniform float uGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uGlow;'); }; }
   const flowers = instanced(flowerG, 130, false); flowers.material = mGlow;
   scatter(130, 150, (i, s) => { const x = sideX(4.6, 16, 1.5), k = rr(0.9, 1.7); put(flowers, i, x, groundH(x, s) - 0.03, s, k, k, k, rand() * 6); flowers.setColorAt(i, foliageColor(s, 'flowers')); flowers.instanceColor.needsUpdate = true; });
+  }
   // tints start white so setColorAt above has an attribute to write to
   for (const k of kinds) for (let i = 0; i < k.items.length; i++) k.place(i, k.items[i].s);
 
@@ -327,5 +402,5 @@ export function createWorld(scene) {
     ambient.position.set(camera.position.x * 0.5, 0, 0);
   }
 
-  return { env, update, rebase, worldGroup, instanced, put, hide, sun, glow, get base() { return base; }, biomeName: (s) => { const [i, j, t] = biomeMix(s + 30); return BIOMES[t > 0.5 ? j : i].name; } };
+  return { env, update, rebase, worldGroup, instanced, put, hide, sun, kit, glow, get base() { return base; }, biomeName: (s) => { const [i, j, t] = biomeMix(s + 30); return BIOMES[t > 0.5 ? j : i].name; } };
 }

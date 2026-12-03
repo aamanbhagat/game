@@ -1,7 +1,10 @@
-// Everything you see, built in code: a banded gas giant with drifting storms and a thin
-// ring, a starfield, the sun and its glare, the salvage ship and its tractor beam, the
-// suited salvager with jetpack plumes, containers, tumbling debris, station arms, live
-// conduits, vents, glowing tethers, sparks and the flare shadows. Synced from the sim.
+// The scene, synced from the sim. Made in code: a banded gas giant with drifting storms and
+// a thin ring, a starfield, the sun and its glare, the salvage ship's hull and tractor beam,
+// jetpack plumes, live conduits, vents, glowing tethers, sparks and the flare shadows.
+// When models.glb has loaded (setKit), the salvager, containers, rocks, debris, girders,
+// station arms, the tug drone and the modules on the ship are Kenney models (space-kit and
+// space-station-kit, CC0), relit with the same sun rim light; without it everything falls
+// back to the shapes built here.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, noise2, TAU, clamp, lerp } from './util.js';
@@ -32,6 +35,41 @@ function painted(parts) { // [geo, hex, [x,y,z], [rx,ry,rz], [sx,sy,sz]]
   });
   return mergeGeometries(gs);
 }
+// ---------------------------------------------------------------- Kenney models
+let K = null; // set by setKit: { prep(name), mesh(name, s), inst(name, n) }
+const KMAT = new Map();
+/** A kit material as our rim-lit Lambert (keeps its colour and palette texture). tint multiplies. */
+function kmat(m, tint = 0xffffff) {
+  const key = m.uuid + tint; let k = KMAT.get(key); if (k) return k;
+  k = L(new THREE.Color(m.color).multiply(_c.set(tint)).getHex(), m.map ? { map: m.map } : {}); KMAT.set(key, k); return k;
+}
+function makeKit(kit) {
+  const cache = new Map();
+  /** parts recoloured, with the matrix that moves the model's bounding-box centre to the origin */
+  const prep = (name, tint) => {
+    const key = name + (tint || ''); if (cache.has(key)) return cache.get(key);
+    const parts = kit.parts(name).map(({ geometry, material }) => ({ geometry, material: kmat(material, tint) }));
+    const b = new THREE.Box3(); for (const p of parts) { p.geometry.computeBoundingBox(); b.union(p.geometry.boundingBox); }
+    const c = b.getCenter(new THREE.Vector3()), size = b.getSize(new THREE.Vector3());
+    const o = { parts, size, C: new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z) }; cache.set(key, o); return o;
+  };
+  /** one centred copy as a Group of plain meshes; s = uniform scale or [x, y, z] */
+  const mesh = (name, s = 1, tint) => {
+    const P = prep(name, tint), g = new THREE.Group(), inner = new THREE.Group(); g.add(inner);
+    inner.scale.set(...(Array.isArray(s) ? s : [s, s, s]));
+    for (const { geometry, material } of P.parts) { const m = new THREE.Mesh(geometry, material); m.userData.shared = true; m.applyMatrix4(P.C); inner.add(m); }
+    return g;
+  };
+  /** n instances: set(i, worldMatrix) places a centred copy */
+  const inst = (name, n, tint) => {
+    const P = prep(name, tint), group = new THREE.Group(), ims = P.parts.map(({ geometry, material }) => { const m = new THREE.InstancedMesh(geometry, material, Math.max(1, n)); m.userData.shared = true; m.count = n; group.add(m); return m; });
+    const t = new THREE.Matrix4();
+    return { group, size: P.size, set(i, mx) { t.multiplyMatrices(mx, P.C); for (const m of ims) m.setMatrixAt(i, t); }, done() { for (const m of ims) { m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); } }, ims };
+  };
+  return { prep, mesh, inst, kit };
+}
+const _X90 = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2); // kit +Y (up) → our +Z (toward the camera)
+
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, s = 10) => new THREE.CylinderGeometry(a, b, h, s), sph = (r, a = 12, b = 8) => new THREE.SphereGeometry(r, a, b);
 
 // ---------------------------------------------------------------- backdrop
@@ -112,6 +150,16 @@ function salvager() {
   const plumes = [-0.13, 0.13].map((sx) => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.1, 1, 10, 1, true), plumeMat); m.position.set(sx, -0.4, -0.36); m.rotation.x = Math.PI; body.add(m); return m; });
   return { g, body, armL, armR, legL, legR, plumes };
 }
+/** Swap the salvager's suit for Kenney's astronautA: same size, facing the camera, plumes kept. */
+function kitSalvager(player, kit) {
+  for (const c of [...player.body.children]) if (!player.plumes.includes(c)) player.body.remove(c);
+  const a = kit.clone('astronaut');
+  a.traverse((o) => { if (o.isMesh) o.material = kmat(o.material); });
+  const b = new THREE.Box3().setFromObject(a), c = b.getCenter(new THREE.Vector3()), h = b.getSize(new THREE.Vector3()).y, S = 1.9 / h;
+  const w = new THREE.Group(); w.rotation.y = Math.PI; w.scale.setScalar(S); a.position.set(-c.x, -c.y, -c.z); w.add(a); player.body.add(w);
+  const n = (k) => a.getObjectByName(k);
+  Object.assign(player, { kit: true, armL: n('armLeft'), armR: n('armRight'), legL: n('legLeft'), legR: n('legRight') });
+}
 const CARGO_GEO = {};
 function cargoGeo(type) {
   if (CARGO_GEO[type]) return CARGO_GEO[type];
@@ -133,8 +181,9 @@ export function createRender(renderer, scene, camera) {
   const sunSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); sunSpr.scale.set(420, 420, 1); scene.add(sunSpr);
   const sunCore = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: 0xffffff })); sunCore.scale.set(120, 120, 1); scene.add(sunCore);
   const sparkTex = glowTexture([[0, 'rgba(255,255,255,1)'], [0.3, 'rgba(255,255,255,.5)'], [1, 'rgba(255,255,255,0)']]);
+  let built = null; // the sim last built, so setKit can rebuild with the models
   const mats = { hull: L(0xb8bcc0, { vertexColors: true }), metal: L(0x7a8088, { vertexColors: true }), rock: L(0x8a7a6a, { flatShading: true }), cargo: L(0xffffff, { vertexColors: true }), deb: L(0x8a8478, { vertexColors: true, flatShading: true }) };
-  const cargoMats = { core: L(0xffffff, { vertexColors: true, emissive: 0x0a2a30 }), capsule: L(0xffffff, { vertexColors: true, emissive: 0x0a1a0a }) };
+  const cargoMats = { core: L(0xffffff, { vertexColors: true, emissive: 0x0a2a30 }), capsule: L(0xffffff, { vertexColors: true, emissive: 0x0a1a0a }), glow: new THREE.MeshBasicMaterial({ color: 0x5ff0ff }) };
   // dynamic pools
   const player = salvager(); player.g.scale.setScalar(1.45); root.add(player.g);
   const sparkGeo = new THREE.BufferGeometry(), SP = 300, spPos = new Float32Array(SP * 3), spCol = new Float32Array(SP * 3), spSz = new Float32Array(SP);
@@ -163,10 +212,34 @@ export function createRender(renderer, scene, camera) {
   const velHead = new THREE.Mesh(new THREE.CircleGeometry(0.22, 3), velArrow.material); root.add(velHead);
   const rangeRing = new THREE.Mesh(new THREE.RingGeometry(14.85, 15, 96), new THREE.MeshBasicMaterial({ color: 0x7fe8ff, transparent: true, opacity: 0.12, depthWrite: false })); root.add(rangeRing);
 
+  /** Containers from the kits, sized like the shapes they replace; null keeps ours (the seed capsule). */
+  function kitCargo(type) {
+    if (type === 'crate') return K.mesh('crate', 2.25);
+    if (type === 'tank') return K.mesh('tank', 2.05, 0xff6a4a);
+    if (type === 'core') { const g = K.mesh('core', 3.1); const ring = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.1, 6, 20), cargoMats.glow); ring.rotation.x = Math.PI / 2; ring.position.y = -0.15; g.add(ring); return g; }
+    return null;
+  }
+  /** Station modules bolted onto the ship around the docking bay (ship space: +x out of the bay, +z toward the camera). */
+  function shipModules(ship, BW, BD) {
+    const put = (o, x, y, z, rz = 0) => { o.position.set(x, y, z); o.quaternion.setFromAxisAngle(_v.set(0, 0, 1), rz).multiply(_X90); ship.add(o); return o; };
+    const side = BW / 2 + 2.25, cn = 3, I = K.inst('corridor', cn * 2);
+    for (let i = 0; i < cn * 2; i++) { const sy = i < cn ? 1 : -1, k = i % cn; _q.setFromAxisAngle(_v.set(0, 0, 1), 0).multiply(_X90); I.set(i, _m.compose(_v.set(-0.9 - k * 1.7, sy * side, 1.3 + 0.85), _q, _s.set(1.7, 1.7, 2.6))); }
+    I.done(); ship.add(I.group);
+    put(K.mesh('hangar', 2.1), -BD - 3.6, 0, 1.0 + 1.05, -Math.PI / 2);
+    put(K.mesh('dish', 2.6), -14.2, BW / 2 + 2.6, 1.0 + 1.4, 0.6);
+    const G2 = K.inst('generator', 2); _q.setFromAxisAngle(_v.set(0, 0, 1), Math.PI / 2).multiply(_X90);
+    [-(BW / 2 + 2.2), -(BW / 2 - 0.6)].forEach((y, i) => G2.set(i, _m.compose(_v.set(-14.6, y, 1.55), _q, _s.setScalar(2.6)))); G2.done(); ship.add(G2.group);
+  }
+  /** Use the Kenney models from now on (and rebuild the level on screen with them). */
+  function setKit(kit) {
+    K = makeKit(kit); kitSalvager(player, kit);
+    const d = K.mesh('drone', 0.75); d.rotation.x = Math.PI / 2; drone.clear(); drone.add(d);
+    if (built) build(built);
+  }
   let lvl = null; // per-level objects
-  function clearLevel() { if (!lvl) return; lvl.group.traverse((o) => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); lvl.group.removeFromParent(); lvl = null; }
+  function clearLevel() { if (!lvl) return; lvl.group.traverse((o) => { if (o.isInstancedMesh) o.dispose(); else if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); lvl.group.removeFromParent(); lvl = null; }
   function build(S) {
-    clearLevel();
+    clearLevel(); built = S;
     const group = new THREE.Group(); root.add(group); lvl = { group, cargo: [], debris: null, arms: [], wires: [], jets: [], shadow: null };
     const f = S.flare, sunDir = f ? new THREE.Vector3(f.sx, f.sy, 0.55).normalize() : new THREE.Vector3(0.55, 0.45, 0.7).normalize();
     U.uSun.value.copy(sunDir); sun.position.copy(sunDir).multiplyScalar(50); planet.material.uniforms.uSun.value.copy(sunDir);
@@ -182,10 +255,11 @@ export function createRender(renderer, scene, camera) {
     parts.push([cyl(0.08, 0.08, 6, 6), 0x9aa0a8, [-12, BW / 2 + 7, 0]], [sph(0.3), 0xff5a3a, [-12, BW / 2 + 10, 0]]);
     parts.push([box(10, 3, 1.4), 0x8a9098, [-11, 0, 1.6]], [box(6, 1.2, 0.4), 0x2a6a8a, [-11, 0, 2.35]]);
     parts.push([box(16 - BD, 1.2, 3.3), 0x6a7078, [-(BD + (16 - BD) / 2), -(BW / 2 + 3.8), -0.55]], [box(16 - BD, 1.2, 3.3), 0x6a7078, [-(BD + (16 - BD) / 2), BW / 2 + 3.8, -0.55]]);
-    for (let i = 0; i < 4; i++) parts.push([box(2.2, 0.12, 4.6), 0x2a3440, [-7.5 - i * 2.4, 0, 2.6], [0.25, 0, 0]]);
+    if (!K) for (let i = 0; i < 4; i++) parts.push([box(2.2, 0.12, 4.6), 0x2a3440, [-7.5 - i * 2.4, 0, 2.6], [0.25, 0, 0]]); // fins (the hangar module sits here with the models)
     parts.push([sph(0.25), 0xff3a2a, [0.2, BW / 2 + 4.4, 1.2]], [sph(0.25), 0x3aff6a, [0.2, -BW / 2 - 4.4, 1.2]]);
     for (let i = 0; i < 6; i++) parts.push([box(0.4, 0.4, 0.1), 0xbff0ff, [-1.2 - i * 0.8, -(BW / 2 + 3.4), 1.3]]);
     const shipGeo = painted(parts), ship = new THREE.Mesh(shipGeo, mats.hull); ship.position.set(B.x, B.y, 0); ship.rotation.z = B.ang; group.add(ship);
+    if (K) shipModules(ship, BW, BD);
     for (const sy of [-1, 1]) { const g = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.7, 3, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0x7fd8ff, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); g.position.set(-19.4, sy * 4.2, -0.4); g.rotation.z = Math.PI / 2; ship.add(g); }
     // tractor beam fan in front of the mouth
     const beam = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: { uTime: U.uTime }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -201,11 +275,18 @@ export function createRender(renderer, scene, camera) {
       wparts.push([box(len, s.r * 1.6, 1.2), 0x8a8f96, [cx, cy, 0], [0, 0, a]]);
       for (let i = 0; i < Math.floor(len / 1.4); i++) { const t = (i + 0.5) / Math.floor(len / 1.4) - 0.5; wparts.push([box(0.12, s.r * 2.2, 1.3), 0xc07a2a, [cx + Math.cos(a) * t * len, cy + Math.sin(a) * t * len, 0], [0, 0, a + 0.7]]); }
     }
-    if (wparts.length) group.add(new THREE.Mesh(painted(wparts), mats.metal));
+    if (K) { // girders as runs of Kenney truss cubes, as thick as their collision radius
+      const ws = S.segs.filter((s) => s.wall), runs = ws.map((s) => { const len = Math.hypot(s.bx - s.ax, s.by - s.ay); return { s, len, n: Math.max(1, Math.round(len / (s.r * 2.2))) }; });
+      const tot = runs.reduce((a, r2) => a + r2.n, 0);
+      if (tot) { const I = K.inst('truss', tot); let i = 0; for (const { s, len, n } of runs) { const a = Math.atan2(s.by - s.ay, s.bx - s.ax); _q.setFromAxisAngle(_v.set(0, 0, 1), a).multiply(_X90); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; I.set(i++, _m.compose(_v.set(s.ax + (s.bx - s.ax) * t, s.ay + (s.by - s.ay) * t, 0), _q, _s.set(len / n * 1.02, 1.3, s.r * 1.9))); } } I.done(); group.add(I.group); }
+    } else if (wparts.length) group.add(new THREE.Mesh(painted(wparts), mats.metal));
     const rk = new THREE.IcosahedronGeometry(1, 2), nz = noise2(5), rp = rk.attributes.position;
     for (let i = 0; i < rp.count; i++) { _v.fromBufferAttribute(rp, i); const k = 1 + nz.fbm(_v.x * 1.6 + 3, _v.y * 1.6 + _v.z, 3) * 0.35; rp.setXYZ(i, _v.x * k, _v.y * k, _v.z * k); }
     rk.computeVertexNormals();
-    for (const c of S.circles) {
+    if (K) { // Kenney rocks, footprint fitted to the collision circle, top toward the camera
+      const RK = ['meteor', 'rockA', 'rockB', 'rockC'], rocks = S.circles.filter((c) => !c.hub), by = RK.map((n, i) => rocks.filter((c, k) => k % RK.length === i));
+      by.forEach((list, i) => { if (!list.length) return; const I = K.inst(RK[i], list.length), z = I.size; list.forEach((c, k) => { const s = (2.1 * c.r) / Math.max(z.x, z.z); _q.setFromAxisAngle(_v.set(0, 0, 1), c.x * 1.7 + c.y).multiply(_X90); I.set(k, _m.compose(_v.set(c.x, c.y, 0), _q, _s.set(s, s * (RK[i] === 'meteor' ? 1 : 1.5), s))); }); I.done(); group.add(I.group); });
+    } else for (const c of S.circles) {
       if (c.hub) continue;
       const m = new THREE.Mesh(rk, mats.rock); m.userData.shared = true; m.position.set(c.x, c.y, 0); m.scale.setScalar(c.r); m.rotation.set(c.x, c.y, 0); group.add(m);
     }
@@ -214,7 +295,13 @@ export function createRender(renderer, scene, camera) {
       const hub = new THREE.Mesh(painted([[cyl(1.3, 1.3, 1.6, 16), 0x8a9098, [0, 0, 0], [Math.PI / 2, 0, 0]], [cyl(0.6, 0.6, 2, 12), 0xe0782a, [0, 0, 0], [Math.PI / 2, 0, 0]]]), mats.metal); g.add(hub);
       const arm = new THREE.Group(); g.add(arm);
       const ap = []; for (let i = 0; i < a.n; i++) { const ang = (i / a.n) * TAU; const L2 = a.len - a.hub; ap.push([box(L2, 0.7, 0.8), 0x9aa0a8, [Math.cos(ang) * (a.hub + L2 / 2), Math.sin(ang) * (a.hub + L2 / 2), 0], [0, 0, ang]]); for (let k = 0; k < 4; k++) ap.push([box(0.12, 0.95, 0.9), 0xf2c230, [Math.cos(ang) * (a.hub + (k + 0.5) * L2 / 4), Math.sin(ang) * (a.hub + (k + 0.5) * L2 / 4), 0], [0, 0, ang + 0.6]]); ap.push([sph(0.35), 0xff4a3a, [Math.cos(ang) * a.len, Math.sin(ang) * a.len, 0.4]]); }
-      arm.add(new THREE.Mesh(painted(ap), mats.metal)); group.add(g); lvl.arms.push({ a, arm });
+      if (K) { // each spoke a run of Kenney truss cubes; the red tip lights stay
+        const L2 = a.len - a.hub, n = Math.max(1, Math.round(L2 / 1.1)), I = K.inst('truss', a.n * n); let i = 0;
+        for (let k2 = 0; k2 < a.n; k2++) { const ang = (k2 / a.n) * TAU; _q.setFromAxisAngle(_v.set(0, 0, 1), ang).multiply(_X90); for (let k = 0; k < n; k++) { const d = a.hub + (k + 0.5) * L2 / n; I.set(i++, _m.compose(_v.set(Math.cos(ang) * d, Math.sin(ang) * d, 0), _q, _s.set(L2 / n * 1.02, 0.9, a.r * 2))); } }
+        I.done(); arm.add(I.group);
+        arm.add(new THREE.Mesh(painted(ap.filter((p) => p[1] === 0xff4a3a)), mats.metal));
+      } else arm.add(new THREE.Mesh(painted(ap), mats.metal));
+      group.add(g); lvl.arms.push({ a, arm });
     }
     for (const w of S.wires) {
       const len = Math.hypot(w.bx - w.ax, w.by - w.ay), ang = Math.atan2(w.by - w.ay, w.bx - w.ax);
@@ -249,9 +336,13 @@ export function createRender(renderer, scene, camera) {
     // the containment net
     const net = lvl.net = new THREE.Mesh(new THREE.RingGeometry(S.net.r - 0.08, S.net.r + 0.08, 160), new THREE.MeshBasicMaterial({ color: 0x5fb8d8, transparent: true, opacity: 0.18, depthWrite: false })); net.position.set(S.net.x, S.net.y, -0.5); group.add(net);
     // cargo and debris
-    for (const b of S.bodies) if (b.kind === 'cargo') { const m = new THREE.Mesh(cargoGeo(b.type), cargoMats[b.type] || mats.cargo); m.userData.shared = true; m.scale.setScalar(1.15); group.add(m); lvl.cargo.push({ b, m, t: Math.random() * 9 }); }
+    for (const b of S.bodies) if (b.kind === 'cargo') { const m = (K && kitCargo(b.type)) || new THREE.Mesh(cargoGeo(b.type), cargoMats[b.type] || mats.cargo); m.userData.shared = true; if (!m.isGroup) m.scale.setScalar(1.15); group.add(m); lvl.cargo.push({ b, m, t: Math.random() * 9 }); }
     const deb = S.bodies.filter((b) => b.kind === 'debris');
-    if (deb.length) {
+    if (deb.length && K) { // tumbling Kenney meteors, with every third piece a broken-off truss
+      const rocks = deb.filter((b, i) => i % 3 !== 2), scrap = deb.filter((b, i) => i % 3 === 2), I = [K.inst('meteor', rocks.length), K.inst('truss', scrap.length)];
+      for (const x of I) { group.add(x.group); for (const m of x.ims) m.frustumCulled = false; }
+      lvl.debris = { kit: true, sets: [[I[0], rocks, 2.2 / Math.max(I[0].size.x, I[0].size.z)], [I[1], scrap, 1.45]] };
+    } else if (deb.length) {
       const dg = painted([[new THREE.IcosahedronGeometry(1, 0), 0x8a8478, [0, 0, 0], [0, 0, 0], [1, 0.7, 0.85]], [box(1.2, 0.15, 0.9), 0x9aa0a8, [0.2, 0.6, 0]]]);
       const im = new THREE.InstancedMesh(dg, mats.deb, deb.length); im.frustumCulled = false; group.add(im); lvl.debris = { im, list: deb };
     }
@@ -280,10 +371,12 @@ export function createRender(renderer, scene, camera) {
     player.body.rotation.y = Math.sin(U.uTime.value * 0.7) * 0.3; player.body.rotation.x = 0.25 + Math.sin(U.uTime.value * 0.5) * 0.08;
     for (const p of player.plumes) { const s = th > 0.05 ? 0.6 + th * 1.4 + Math.random() * 0.25 : 0; p.scale.set(1, Math.max(0.001, s), 1); p.position.y = -0.4 - s * 0.5; p.visible = s > 0; }
     if (th > 0.05 && Math.random() < 0.5) { const s = sparks.find((q) => !q.on); if (s) { const bx = -S.thrustX, by = -S.thrustY; Object.assign(s, { on: true, x: P.x + bx * 0.7, y: P.y + by * 0.7, z: 0, vx: bx * 5 + (Math.random() - 0.5), vy: by * 5 + (Math.random() - 0.5), vz: 0, t: 0, life: 0.35, r: 0.6, g: 0.85, b: 1, s: 0.3 }); } }
-    player.armL.rotation.z = -0.5 + (S.tethers.length ? -0.9 : 0); player.armR.rotation.z = 0.5;
+    if (player.kit) { const sw = Math.sin(U.uTime.value * 1.1) * 0.15; player.armL.rotation.x = S.tethers.length ? -1.9 : -0.25 + sw; player.armL.rotation.z = -0.25; player.armR.rotation.x = -0.25 - sw; player.armR.rotation.z = 0.25; player.legL.rotation.x = 0.15 + sw; player.legR.rotation.x = -0.1 - sw; }
+    else { player.armL.rotation.z = -0.5 + (S.tethers.length ? -0.9 : 0); player.armR.rotation.z = 0.5; }
     // cargo and debris
     for (const c of lvl.cargo) { const b = c.b; c.m.visible = b.alive; if (!b.alive) continue; c.t += dt; c.m.position.set(b.x, b.y, Math.sin(c.t * 0.6) * 0.15); c.m.rotation.set(c.t * 0.21, c.t * 0.13, b.a); }
-    if (lvl.debris) { const { im, list } = lvl.debris; list.forEach((b, i) => { _m.compose(_v.set(b.x, b.y, 0), _q.setFromEuler(_e.set(b.a * 0.7, b.a * 0.4, b.a)), _s.setScalar(b.alive ? b.r : 0)); im.setMatrixAt(i, _m); }); im.instanceMatrix.needsUpdate = true; }
+    if (lvl.debris && lvl.debris.kit) for (const [I, list, k] of lvl.debris.sets) { list.forEach((b, i) => { I.set(i, _m.compose(_v.set(b.x, b.y, 0), _q.setFromEuler(_e.set(b.a * 0.7, b.a * 0.4, b.a)), _s.setScalar(b.alive ? b.r * k : 0))); }); for (const m of I.ims) m.instanceMatrix.needsUpdate = true; }
+    else if (lvl.debris) { const { im, list } = lvl.debris; list.forEach((b, i) => { _m.compose(_v.set(b.x, b.y, 0), _q.setFromEuler(_e.set(b.a * 0.7, b.a * 0.4, b.a)), _s.setScalar(b.alive ? b.r : 0)); im.setMatrixAt(i, _m); }); im.instanceMatrix.needsUpdate = true; }
     for (const a of lvl.arms) a.arm.rotation.z = a.a.ph + a.a.w * S.t;
     for (const w of lvl.wires) { const on = w.w.live, warn = w.w.warn && Math.sin(U.uTime.value * 30) > 0; w.tube.material.color.setHex(on ? 0xe8ffff : warn ? 0x60a8c0 : 0x1a4a5a); w.glow.material.opacity = on ? 0.6 + Math.random() * 0.4 : warn ? 0.2 : 0.04; if (on && Math.random() < dt * 8) { const t = Math.random() - 0.5; burst(w.w.ax + (w.w.bx - w.w.ax) * (t + 0.5), w.w.ay + (w.w.by - w.w.ay) * (t + 0.5), 3, 0xbff8ff, 3, 0.3, 0.2); } }
     for (const j of lvl.jets) j.cone.material.uniforms.uOn.value = j.j.on ? 1 : 0;
@@ -317,5 +410,5 @@ export function createRender(renderer, scene, camera) {
     const T = { tether: [10, 0x9ff0ff, 3], release: [6, 0x9ff0ff, 2], deliver: [40, 0x7fe0ff, 5, 1.2, 0.4], break: [36, 0x9fff9f, 6, 1.2, 0.35], zap: [30, 0xe0ffff, 8, 0.5, 0.25], burn: [24, 0xffd080, 5, 0.6], hurt: [16, 0xffb080, 4], bump: [5, 0xffe0b0, 2.5, 0.4, 0.18], push: [50, 0xffd27a, 9, 0.6, 0.3], net: [6, 0x7fd8ff, 2, 0.5, 0.2], miss: [4, 0x7fe8ff, 2, 0.3, 0.15], burnFlare: [3, 0xffa040, 2, 0.5] };
     const t = T[e.type]; if (t) burst(e.x, e.y, t[0], t[1], t[2], t[3] || 0.8, t[4] || 0.25);
   }
-  return { build, update, onEvent, clear: clearLevel, setPx(px) { sparkMat.uniforms.uPx.value = px; starPts.material.uniforms.uPx.value = px; }, get counts() { return { sparks: sparks.filter((s) => s.on).length }; } };
+  return { build, update, onEvent, setKit, clear: clearLevel, setPx(px) { sparkMat.uniforms.uPx.value = px; starPts.material.uniforms.uPx.value = px; }, get counts() { return { sparks: sparks.filter((s) => s.on).length }; } };
 }

@@ -1,6 +1,9 @@
-// Procedural models, all built from primitives in code: a geometry kit that merges
-// painted parts into one mesh (with colliders and anchor points), the four wreck
-// designs, the boat, the diver, the valuables, plants and creatures.
+// Procedural models built from primitives in code: a geometry kit that merges painted
+// parts into one mesh (with colliders and anchor points), the wreck designs, the boat,
+// the diver, the valuables, plants and creatures. Some features also place Kenney
+// models (Pirate Kit, Watercraft Pack; CC0) by name: the kit records where, and the
+// code-made parts they replace are kept as `alt` geometry, drawn only if models.glb
+// does not load. Colliders always match the Kenney models.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, noise2, TAU } from './util.js';
@@ -35,11 +38,18 @@ const qOf = (r) => new THREE.Quaternion().setFromEuler(_e.set(r[0], r[1], r[2]))
 
 /** Collects painted parts in local space, colliders and anchors; can transform a block of them. */
 export class Kit {
-  constructor() { this.g = []; this.col = []; this.items = []; this.eels = []; this.pockets = []; }
-  mark() { return { g: this.g.length, c: this.col.length, i: this.items.length, e: this.eels.length, p: this.pockets.length }; }
+  constructor() { this.g = []; this.alt = []; this.toAlt = false; this.models = []; this.col = []; this.items = []; this.eels = []; this.pockets = []; }
+  mark() { return { g: this.g.length, a: this.alt.length, m: this.models.length, c: this.col.length, i: this.items.length, e: this.eels.length, p: this.pockets.length }; }
   add(geo, hex, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1], jit = 0.08, plank = 0) {
-    const g = prep(geo); _m.compose(_p.set(p[0], p[1], p[2]), qOf(r), _s.set(s[0], s[1], s[2])); g.applyMatrix4(_m); paint(g, hex, jit, plank); this.g.push(g); return this;
+    const g = prep(geo); _m.compose(_p.set(p[0], p[1], p[2]), qOf(r), _s.set(s[0], s[1], s[2])); g.applyMatrix4(_m); paint(g, hex, jit, plank); (this.toAlt ? this.alt : this.g).push(g); return this;
   }
+  /** A Kenney model by name, standing on its base at p (scale s: a number or [x, y, z]). */
+  model(name, p = [0, 0, 0], r = [0, 0, 0], s = 1) {
+    const sc = Array.isArray(s) ? s : [s, s, s];
+    this.models.push({ name, m: new THREE.Matrix4().compose(new THREE.Vector3(...p), qOf(r), new THREE.Vector3(...sc)) }); return this;
+  }
+  /** Code-made stand-ins for the Kenney models: built inside fn, drawn only without models.glb. */
+  fallback(fn) { const was = this.toAlt; this.toAlt = true; fn(); this.toAlt = was; return this; }
   box(w, h, d, hex, p, r = [0, 0, 0], col = true, jit) {
     this.add(new THREE.BoxGeometry(w, h, d), hex, p, r, [1, 1, 1], jit);
     if (col) this.col.push({ t: 2, c: new THREE.Vector3(...p), h: new THREE.Vector3(w / 2, h / 2, d / 2), q: qOf(r) });
@@ -62,6 +72,8 @@ export class Kit {
   transform(mk, M) {
     const q = new THREE.Quaternion(); M.decompose(_v, q, _s);
     for (let i = mk.g; i < this.g.length; i++) this.g[i].applyMatrix4(M);
+    for (let i = mk.a; i < this.alt.length; i++) this.alt[i].applyMatrix4(M);
+    for (let i = mk.m; i < this.models.length; i++) this.models[i].m.premultiply(M);
     for (let i = mk.c; i < this.col.length; i++) {
       const c = this.col[i];
       if (c.t === 0) c.c.applyMatrix4(M);
@@ -72,7 +84,14 @@ export class Kit {
     for (let i = mk.e; i < this.eels.length; i++) { this.eels[i].p.applyMatrix4(M); this.eels[i].d.applyQuaternion(q); }
     for (let i = mk.p; i < this.pockets.length; i++) this.pockets[i].p.applyMatrix4(M);
   }
-  build() { if (!this.g.length) return null; const geo = mergeGeometries(this.g); for (const g of this.g) g.dispose(); this.g = []; geo.computeBoundingSphere(); return geo; }
+  /** Merge the parts into one geometry; withAlt adds the stand-ins for missing models. */
+  build(withAlt = false) {
+    const parts = withAlt ? [...this.g, ...this.alt] : this.g;
+    for (const g of withAlt ? [] : this.alt) g.dispose();
+    this.g = []; this.alt = [];
+    if (!parts.length) return null;
+    const geo = mergeGeometries(parts); for (const g of parts) g.dispose(); geo.computeBoundingSphere(); return geo;
+  }
 }
 
 /** A lofted wooden hull: pointed bow, square stern, an optional breach torn in one side. */
@@ -123,47 +142,66 @@ export function sailGeo(w, h, seed) {
 }
 
 // ------------------------------------------------------------------ wrecks
-/** The sailing ship: lofted hull with a torn breach and exposed ribs, broken masts. Local: keel at y=0, bow +z. */
+/** The sailing ship: Kenney's Pirate Kit wreck (two broken masts, a holed hull) at 1.9×,
+ * with our torn sails on its yards. Local: keel at y=0, bow +z. The code-made hull with a
+ * torn breach and exposed ribs is the fallback. */
+export const SHIP_S = 1.9;
 export function buildShip(k, seed) {
-  const r = rng(seed), L = 22, B = 6.4, D = 4.2;
-  const h = hullGeo(L, B, D, { breach: [5, 9, 1, 4] });
-  k.add(h.geo, 0x6a4428, [0, 0, 0], [0, 0, 0], [1, 1, 1], 0.12, 0.42);
-  k.add(deckGeo(L, h.half, h.sheer), 0x7a5a3a, [0, 0, 0], [0, 0, 0], [1, 1, 1], 0.18);
-  for (let i = -3; i <= 3; i++) k.add(new THREE.BoxGeometry(0.05, 0.03, L * 0.86), 0x3e2814, [i * 0.8, h.sheer(0.5) - 0.24, 0.3], [0, 0, 0], [1, 1, 1], 0.1);
-  k.col.push({ t: 2, c: new THREE.Vector3(0, 1.95, 0), h: new THREE.Vector3(2.9, 2.05, 10.2), q: new THREE.Quaternion() });
-  // ribs showing through the breach (port side, -x)
-  for (let i = 0; i < 4; i++) { const z = -L / 2 + (5.5 + i) * (L / 16); k.add(new THREE.TorusGeometry(2.9, 0.12, 4, 10, Math.PI), 0x4a2e1c, [0, 2.4, z], [0, 0, Math.PI], [0.98, 0.85, 1], 0.1); }
-  // quarterdeck cabin with stern windows, forecastle, rails
-  k.box(5.0, 1.7, 5.2, 0x6a4a30, [0, h.sheer(0.12) + 0.6, -7.6]);
-  for (let i = -1; i <= 1; i++) k.box(0.8, 0.6, 0.1, 0x10181c, [i * 1.5, h.sheer(0.12) + 0.8, -10.25], [0, 0, 0], false);
-  k.box(4.4, 1.1, 3.4, 0x6a4a30, [0, h.sheer(0.85) + 0.2, 7.6]);
-  for (const sx of [-1, 1]) k.box(0.15, 0.5, 13, 0x4e3220, [sx * 2.9, h.sheer(0.5) + 0.05, 0.5], [0, 0, 0], false);
-  // masts: fore leaning, main snapped short, mizzen with a broken yard
-  k.cyl(0.18, 0.25, 9.5, 7, 0x4a3220, [0.4, 4 + 4.7, 5.2], [0.05, 0, -0.13]);
-  k.cyl(0.08, 0.1, 6.5, 5, 0x4a3220, [0.95, 11.4, 5.4], [0, 0, Math.PI / 2 - 0.25], false);
-  k.cyl(0.24, 0.3, 4.2, 7, 0x4a3220, [0, 4 + 2.1, 0]);
-  k.add(new THREE.ConeGeometry(0.26, 0.9, 5), 0x6a4a2a, [0.05, 8.6, 0], [0.2, 0, 0.3]);
-  k.cyl(0.17, 0.22, 7.2, 7, 0x4a3220, [-0.3, 4 + 3.5, -5.4], [-0.06, 0, 0.08]);
-  k.cyl(0.07, 0.09, 4.2, 5, 0x4a3220, [0.6, 9.8, -5.2], [0.3, 0.2, Math.PI / 2 + 0.5], false);
-  k.cyl(0.15, 0.08, 5, 5, 0x4a3220, [0, h.sheer(1) + 0.6, L / 2 + 1.6], [Math.PI / 2 - 0.35, 0, 0]);
-  // cargo and anchors for valuables and eels
-  k.box(1.1, 0.8, 0.8, 0x5c4026, [1.2, h.sheer(0.4) - 0.1, -2], [0, 0.4, 0]);
-  k.cyl(0.45, 0.45, 1, 8, 0x5a3c22, [-1.5, h.sheer(0.45) + 0.25, 2.5]);
-  k.item('bell', [0.6, h.sheer(0.85) + 1.1, 7.2]);
-  k.item('chest', [-0.8, h.sheer(0.3) + 0.0, -4]);
-  k.item('compass', [0.5, h.sheer(0.12) + 1.75, -8]);
-  k.item('coins', [1.6, h.sheer(0.55), 1.2]);
-  k.item('coins', [0, 0.9, -2.6]);
-  k.eel([-2.9, 1.6, -0.6], [-1, 0, 0]);
-  return { L, B, D, sail: [[0.4, 11.0, 5.4, 5.6, 4.8], [-0.2, 9.4, -5.3, 4.2, 3.8]], tops: [[0.6, 14, 5.2], [0, 8.6, 0], [-0.1, 11.2, -5.6]] };
+  const S = SHIP_S, L = 22, B = 6.4, D = 4.2;
+  k.fallback(() => {
+    const c0 = k.col.length;
+    const h = hullGeo(L, B, D, { breach: [5, 9, 1, 4] });
+    k.add(h.geo, 0x6a4428, [0, 0, 0], [0, 0, 0], [1, 1, 1], 0.12, 0.42);
+    k.add(deckGeo(L, h.half, h.sheer), 0x7a5a3a, [0, 0, 0], [0, 0, 0], [1, 1, 1], 0.18);
+    for (let i = 0; i < 4; i++) { const z = -L / 2 + (5.5 + i) * (L / 16); k.add(new THREE.TorusGeometry(2.9, 0.12, 4, 10, Math.PI), 0x4a2e1c, [0, 2.4, z], [0, 0, Math.PI], [0.98, 0.85, 1], 0.1); }
+    k.box(5.0, 1.7, 5.2, 0x6a4a30, [0, h.sheer(0.12) + 0.6, -7.6]);
+    k.box(4.4, 1.1, 3.4, 0x6a4a30, [0, h.sheer(0.85) + 0.2, 7.6]);
+    k.cyl(0.24, 0.3, 9.5, 7, 0x4a3220, [0, 4 + 4.75, 1.3]);
+    k.cyl(0.08, 0.1, 7, 5, 0x4a3220, [0, 14.6, 1.5], [0, 0, Math.PI / 2 - 0.18], false);
+    k.cyl(0.18, 0.25, 7, 7, 0x4a3220, [0, 4 + 3.5, 5.6]);
+    k.col.length = c0;
+  });
+  k.model('ship-wreck', [0, 0, 0], [0, 0, 0], S);
+  // colliders fitted to the Kenney hull: the hull to the main deck (narrower at the bow),
+  // the stern castle, and the two masts
+  k.col.push({ t: 2, c: new THREE.Vector3(0, 1.05 * S, -1.6 * S), h: new THREE.Vector3(2.3 * S, 1.05 * S, 3.6 * S), q: new THREE.Quaternion() });
+  k.col.push({ t: 2, c: new THREE.Vector3(0, 1.05 * S, 3.0 * S), h: new THREE.Vector3(1.5 * S, 1.05 * S, 1.0 * S), q: new THREE.Quaternion() });
+  k.col.push({ t: 2, c: new THREE.Vector3(0, 3.25 * S, -3.7 * S), h: new THREE.Vector3(2.2 * S, 1.15 * S, 1.6 * S), q: new THREE.Quaternion() });
+  k.col.push({ t: 1, a: new THREE.Vector3(0, 2.1 * S, 0.68 * S), b: new THREE.Vector3(0, 9.9 * S, 0.68 * S), r: 0.3 });
+  k.col.push({ t: 1, a: new THREE.Vector3(0, 2.1 * S, 2.97 * S), b: new THREE.Vector3(0, 6.6 * S, 2.97 * S), r: 0.28 });
+  // a cannon and a barrel left on deck
+  k.model('cannon', [1.3 * S, 2.1 * S, -1.2 * S], [0, 1.5, 0], 0.9);
+  k.model('barrel', [-1.4 * S, 2.1 * S, 1.6 * S], [0, 0.4, 0], 0.6);
+  k.col.push({ t: 0, c: new THREE.Vector3(-1.4 * S, 2.1 * S + 0.4, 1.6 * S), r: 0.45 });
+  // valuables and an eel hole low on the port side
+  k.item('bell', [0.6, 2.2 * S, 3.4 * S]);
+  k.item('chest', [-0.9 * S, 2.1 * S, -0.9 * S]);
+  k.item('compass', [0.5 * S, 4.4 * S, -4.2 * S]);
+  k.item('coins', [1.4 * S, 2.1 * S, 1.6 * S]);
+  k.item('coins', [-3.0 * S, 0.3, 2.2 * S]);
+  k.eel([-2.35 * S, 1.0 * S, -1.2 * S], [-1, 0, 0]);
+  return { L, B, D, sail: [[0, 7.75 * S, 0.78 * S + 0.25, 7.4, 6.2], [0, 6.2 * S, 2.97 * S + 0.25, 3.6, 3.4]] };
 }
-/** Debris next to the ship: fallen mast top, cannons, a barrel, the loose figurehead. World-space at `p`. */
+/** Debris next to the ship: a fallen mast, two cannons, a barrel and a crate. World-space at `p`. */
 export function buildShipDebris(k, at, r) {
-  const [x, y, z] = at;
-  k.cyl(0.16, 0.2, 6.5, 7, 0x45301e, [x, y + 0.2, z], [Math.PI / 2, r() * 3, 0.1]);
-  k.cyl(0.18, 0.26, 2.2, 8, 0x2a2d2e, [x + 3, y + 0.25, z - 2], [Math.PI / 2, 0, 0.4]);
-  k.cyl(0.18, 0.26, 2.2, 8, 0x2a2d2e, [x - 2, y + 0.25, z + 3], [Math.PI / 2, 0, 1.6]);
-  k.cyl(0.4, 0.4, 1, 8, 0x5a3c22, [x + 1.5, y + 0.4, z + 1.5], [0.2, 0, Math.PI / 2]);
+  const [x, y, z] = at, yaw = r() * 3;
+  k.fallback(() => {
+    const c0 = k.col.length;
+    k.cyl(0.16, 0.2, 6.5, 7, 0x45301e, [x, y + 0.2, z], [Math.PI / 2, yaw, 0.1]);
+    k.cyl(0.18, 0.26, 2.2, 8, 0x2a2d2e, [x + 3, y + 0.25, z - 2], [Math.PI / 2, 0, 0.4]);
+    k.cyl(0.18, 0.26, 2.2, 8, 0x2a2d2e, [x - 2, y + 0.25, z + 3], [Math.PI / 2, 0, 1.6]);
+    k.cyl(0.4, 0.4, 1, 8, 0x5a3c22, [x + 1.5, y + 0.4, z + 1.5], [0.2, 0, Math.PI / 2]);
+    k.col.length = c0;
+  });
+  // the mast lies along its yaw with its yards flat on the seabed
+  const MS = 1.15, dir = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+  k.models.push({ name: 'mast', m: new THREE.Matrix4().compose(new THREE.Vector3(x - dir.x * 4.5, y + 0.15, z - dir.z * 4.5), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, yaw, 0, 'YXZ')), new THREE.Vector3(MS, MS, MS)) });
+  k.col.push({ t: 1, a: new THREE.Vector3(x - dir.x * 4.5, y + 0.2, z - dir.z * 4.5), b: new THREE.Vector3(x + dir.x * 4.4, y + 0.2, z + dir.z * 4.4), r: 0.3 });
+  k.model('cannon', [x + 3, y - 0.05, z - 2], [0.08, 0.7, -0.15], 1.1);
+  k.model('cannon', [x - 2.2, y - 0.1, z + 3], [-0.1, 2.4, 0.25], 1.1);
+  k.model('barrel', [x + 1.5, y + 0.45, z + 1.5], [0.2, 0.5, Math.PI / 2], 0.7);
+  k.model('crate', [x - 0.8, y - 0.05, z - 2.6], [0, 0.9, 0.06], 1.1);
+  for (const [cx, cz, rr] of [[x + 3, z - 2, 0.75], [x - 2.2, z + 3, 0.75], [x + 1.5, z + 1.5, 0.5], [x - 0.8, z - 2.6, 0.6]]) k.col.push({ t: 0, c: new THREE.Vector3(cx, y + rr * 0.8, cz), r: rr });
 }
 
 /** The steel freighter, broken in two. Bow half: z from 0 forward. Local keel y=0. */
@@ -181,7 +219,7 @@ export function buildFreighterBow(k, seed) {
   const CC = [0xa8432e, 0x2f62a5, 0xc0842a, 0x3d8455, 0x8a8f94];
   for (let row = 0; row < 2; row++) for (let c = 0; c < 2; c++) {
     if (r() < 0.25) continue;
-    k.box(2.5, 2.5, 6, CC[(row * 2 + c + seed) % 5], [-1.4 + c * 2.8, 7 + 1.25 + row * 2.5 * 0, 3.5 + row * 6.3], [0, (r() - 0.5) * 0.15, 0]);
+    cargo(k, CC[(row * 2 + c + seed) % 5], [-1.4 + c * 2.8, 7, 3.5 + row * 6.3], [0, (r() - 0.5) * 0.15, 0]);
   }
   k.box(7, 0.6, 3.6, 0x3a4248, [0, 7.3, 15.5]);
   k.box(5.5, 1.6, 3, 0x2c3a44, [0, 7.8, 18.6]);
@@ -208,17 +246,23 @@ export function buildFreighterStern(k, seed) {
   k.cyl(0.5, 0.6, 1.4, 8, 0x8a6a3a, [0, 1.8, -20.6], [Math.PI / 2, 0, 0], false);
   for (let i = 0; i < 4; i++) k.box(0.5, 2.2, 0.15, 0x9a7a40, [0, 1.8, -21.1], [0.2, 0, (i * Math.PI) / 2 + 0.3], false);
   k.box(0.3, 3, 1.8, 0x3a2a24, [0, 2.2, -22.4]);
-  for (let i = 0; i < 2; i++) k.box(2.5, 2.5, 6, [0x2f62a5, 0xc0842a][i], [-1.4 + i * 2.8, 8.25, -5.5], [0, (r() - 0.5) * 0.2, 0]);
+  for (let i = 0; i < 2; i++) cargo(k, [0x2f62a5, 0xc0842a][i], [-1.4 + i * 2.8, 7, -5.5], [0, (r() - 0.5) * 0.2, 0]);
   k.item('compass', [0, 13.65, -13.6]);
   k.item('bell', [-2.6, 9.6, -12.2]);
   k.item('coins', [1.5, 7.1, -2.2]);
   return {};
 }
+/** A shipping container (Kenney Watercraft Pack, stretched to 2.5 × 2.5 × 6 m), local base y=0. */
+const CARGO = { 0xa8432e: 'cargo-container-a', 0x2f62a5: 'cargo-container-b', 0x3d8455: 'cargo-container-c', 0xc0842a: 'cargo-container-a', 0x8a8f94: 'cargo-container-b' };
+function cargo(k, hex, p, r = [0, 0, 0], col = true) {
+  k.fallback(() => { const c0 = k.col.length; k.box(2.5, 2.5, 6, hex, [p[0], p[1] + 1.25, p[2]], r, false, 0.12); k.col.length = c0; });
+  k.model(CARGO[hex] || 'cargo-container-a', p, r, [2.5 / 1.38, 2.5 / 1.1, 6 / 2.76]);
+  if (col) k.col.push({ t: 2, c: new THREE.Vector3(p[0], p[1] + 1.25, p[2]), h: new THREE.Vector3(1.25, 1.25, 3), q: qOf(r) });
+}
 /** A loose shipping container fallen to the seabed (local base y=0), doors ajar. */
 export function buildContainer(k, hex, open) {
-  k.box(2.5, 2.5, 6, hex, [0, 1.25, 0], [0, 0, 0], true, 0.12);
-  for (let i = -2; i <= 2; i++) k.box(2.55, 2.3, 0.08, hex, [0, 1.25, i * 1.2], [0, 0, 0], false, 0.2);
-  if (open) { k.box(0.08, 2.3, 1.2, hex, [-1.0, 1.25, 3.6], [0, -1.1, 0], false); k.box(1.9, 1.9, 0.05, 0x0a0e10, [0, 1.25, 3.01], [0, 0, 0], false); }
+  cargo(k, hex, [0, 0, 0]);
+  if (open) { k.box(0.08, 2.3, 1.2, hex, [-1.0, 1.25, 3.6], [0, -1.1, 0], false); k.box(1.9, 1.9, 0.05, 0x0a0e10, [0, 1.25, 3.02], [0, 0, 0], false); }
 }
 
 /** The sunken airplane: a twin-engine prop plane missing one wing. Local belly y=0, nose +z. */

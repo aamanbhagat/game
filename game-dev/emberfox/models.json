@@ -1,0 +1,31 @@
+{
+  "models": {
+    "log": "nature-kit/Models/GLTF format/log_large.glb",
+    "coin": "platformer-kit/Models/GLB format/coin-gold.glb",
+    "m_pine": "nature-kit/Models/GLTF format/tree_pineDefaultA.glb",
+    "m_oak": "nature-kit/Models/GLTF format/tree_oak.glb",
+    "m_rock": "nature-kit/Models/GLTF format/rock_largeB.glb",
+    "m_flowerRed": "nature-kit/Models/GLTF format/flower_redA.glb",
+    "m_flowerYellow": "nature-kit/Models/GLTF format/flower_yellowA.glb",
+    "m_block": "nature-kit/Models/GLTF format/stone_tallB.glb",
+    "a_cone": "nature-kit/Models/GLTF format/tree_cone_fall.glb",
+    "a_tree": "nature-kit/Models/GLTF format/tree_default_fall.glb",
+    "a_rock": "nature-kit/Models/GLTF format/rock_largeC.glb",
+    "a_leafs": "nature-kit/Models/GLTF format/grass_leafs.glb",
+    "a_mushrooms": "nature-kit/Models/GLTF format/mushroom_redGroup.glb",
+    "a_block": "nature-kit/Models/GLTF format/rock_tallB.glb",
+    "f_pine": "platformer-kit/Models/GLB format/tree-pine-snow.glb",
+    "f_tree": "platformer-kit/Models/GLB format/tree-snow.glb",
+    "f_rocks": "platformer-kit/Models/GLB format/rocks.glb",
+    "f_bush": "nature-kit/Models/GLTF format/plant_bushSmall.glb",
+    "f_block": "nature-kit/Models/GLTF format/stone_tallG.glb",
+    "n_pine": "nature-kit/Models/GLTF format/tree_pineRoundA.glb",
+    "n_tree": "nature-kit/Models/GLTF format/tree_fat_darkh.glb",
+    "n_rock": "nature-kit/Models/GLTF format/stone_largeA.glb",
+    "n_bush": "nature-kit/Models/GLTF format/plant_bush.glb",
+    "n_mushrooms": "nature-kit/Models/GLTF format/mushroom_tanGroup.glb",
+    "n_shrooms": "platformer-kit/Models/GLB format/mushrooms.glb",
+    "n_block": "nature-kit/Models/GLTF format/stone_tallE.glb",
+    "f_flower": "nature-kit/Models/GLTF format/flower_purpleA.glb"
+  }
+}

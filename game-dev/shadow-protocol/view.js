@@ -2,7 +2,10 @@
 // walls with cornices and paintings, props per place, swinging doors,
 // sweeping cameras, laser beams, people with walk cycles, vision cones that
 // stop at walls and shrink in the dark, status icons and noise rings.
+// People and furniture are Kenney models (Mini Characters, Furniture Kit; CC0)
+// when models.glb has loaded; the code-made versions are the fallback.
 import * as THREE from 'three';
+import { instanced } from '../shared/kenney.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { T, wrap } from './sim.js';
 import { propGeos, personGeos, buildPerson, OUTFIT } from './models.js';
@@ -18,8 +21,14 @@ const THEMES = {
 const WALL_H = 1.25;
 const FACTION_CONE = { calm: new THREE.Color(0.25, 0.62, 1), sus: new THREE.Color(1, 0.74, 0.05), alert: new THREE.Color(1, 0.16, 0.1) };
 
-export function createView(scene, renderer) {
+// Which Kenney character wears each outfit, and how big the people and furniture are.
+const KIT_PEOPLE = { agent: 'agent', security: 'security', staff: 'staff', lab: 'lab', dock: 'dock' };
+const PERSON_S = 1.42;
+const THEME_TINT = { museum: 0xb89a88, gala: 0xe0d0c0, lab: 0xffffff, harbour: 0xa09890, penthouse: 0xb8b0c8 };
+
+export function createView(scene, renderer, kit = null) {
   const G = propGeos();
+  const K = kit ? prepKit(kit) : null;
   const vc = new THREE.MeshLambertMaterial({ vertexColors: true });
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -98,20 +107,52 @@ export function createView(scene, renderer) {
     // ---- props per tile ----
     const add = (geo, x, y, ry = 0, s = 1, mat = vc) => { const m = new THREE.Mesh(geo, mat); m.position.set(x + 0.5, 0, y + 0.5); m.rotation.y = ry; m.scale.setScalar(s); m.castShadow = true; m.receiveShadow = true; group.add(m); return m; };
     const lamps = [], monitors = [];
+    // Kenney furniture: gathered per model, then drawn as InstancedMeshes. Kenney models face +Z,
+    // ours face +X, so a turn of ry for ours is ry + PI/2 for theirs.
+    const inst = {};
+    const kadd = (name, x, y, ry = 0, s = 1, o = {}) => { (inst[name] || (inst[name] = [])).push(K.place(name, x + 0.5 + (o.dx || 0), o.y || 0, y + 0.5 + (o.dz || 0), ry + Math.PI / 2, s, o.back)); };
+    const fwd = (ry, d) => ({ dx: Math.cos(ry) * d, dz: -Math.sin(ry) * d });
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x, t = tile[i], r = hashf(x, y, 17);
       if (t === T.TABLE) {
         if (sim.items.some((it) => it.x === x && it.y === y) || sim.terminals.some((tm) => tm.x === x && tm.y === y)) continue;
-        if (L.theme === 'lab') { add(G.desk, x, y, r < 0.5 ? 0 : Math.PI); const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.22), new THREE.MeshBasicMaterial({ color: 0x66d9ff })); sc.position.set(x + 0.5 + (r < 0.5 ? 0.15 : -0.15), 0.86, y + 0.5); sc.rotation.y = r < 0.5 ? Math.PI / 2 : -Math.PI / 2; group.add(sc); monitors.push(sc); }
+        if (K) {
+          if (L.theme === 'lab') {
+            const ry = r < 0.5 ? 0 : Math.PI, f = fwd(ry, -0.18), b = fwd(ry, 0.3);
+            kadd('desk', x, y, ry, 1.25, f); kadd('computerScreen', x, y, ry, 1.25, { ...fwd(ry, -0.28), y: 0.47 }); kadd('chairDesk', x, y, ry + Math.PI, 1.1, b);
+            const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.28), new THREE.MeshBasicMaterial({ color: 0x66d9ff }));
+            const sp = fwd(ry, -0.195); sc.position.set(x + 0.5 + sp.dx, 0.475 + 0.2, y + 0.5 + sp.dz); sc.rotation.y = ry + Math.PI / 2; group.add(sc); monitors.push(sc);
+          } else if (L.theme === 'harbour') { kadd('cardboardBoxClosed', x, y, r * 0.4, 3.4); }
+          else if (L.theme === 'gala') kadd('tableCrossCloth', x, y, r < 0.5 ? 0 : Math.PI / 2, 1.1);
+          else if (L.theme === 'penthouse') { if (r < 0.5) kadd('loungeDesignSofa', x, y, faceRoom(sim, x, y), 0.85, { back: 0.5 }); else kadd('tableCoffeeGlass', x, y, r < 0.75 ? 0 : Math.PI / 2, 1.3); }
+          else kadd('table', x, y, r < 0.5 ? 0 : Math.PI / 2, 1.1);
+        } else if (L.theme === 'lab') { add(G.desk, x, y, r < 0.5 ? 0 : Math.PI); const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.22), new THREE.MeshBasicMaterial({ color: 0x66d9ff })); sc.position.set(x + 0.5 + (r < 0.5 ? 0.15 : -0.15), 0.86, y + 0.5); sc.rotation.y = r < 0.5 ? Math.PI / 2 : -Math.PI / 2; group.add(sc); monitors.push(sc); }
         else if (L.theme === 'harbour') add(G.crate, x, y, r * 0.3);
         else add(G.table, x, y, r < 0.5 ? 0 : Math.PI / 2);
       } else if (t === T.PILLAR) add(L.theme === 'harbour' ? G.containerStack : L.theme === 'museum' && r < 0.5 ? G.statue : G.pillar, x, y, L.theme === 'harbour' ? (r < 0.5 ? 0 : Math.PI / 2) : 0);
-      else if (t === T.HIDE) add(L.theme === 'harbour' ? G.crates : L.theme === 'lab' ? G.plant : G.curtain, x, y, faceRoom(sim, x, y));
-      else if (t === T.CUPBOARD) add(L.theme === 'lab' || L.theme === 'harbour' ? G.locker : G.cupboard, x, y, faceRoom(sim, x, y));
-      else if (t === T.LAMP) { add(G.lampStand, x, y); const sh = add(G.lampShade, x, y, 0, 1, new THREE.MeshBasicMaterial({ color: 0xffe2a8 })); sh.castShadow = false; lamps.push([x + 0.5, y + 0.5]); }
+      else if (t === T.HIDE) {
+        if (K && L.theme === 'harbour') { kadd('cardboardBoxClosed', x, y, r, 2.6, { dx: -0.15, dz: -0.12 }); kadd('cardboardBoxClosed', x, y, r * 2, 2.2, { dx: 0.2, dz: 0.18 }); kadd('cardboardBoxClosed', x, y, r * 3, 2, { dx: -0.12, dz: -0.1, y: 0.72 }); }
+        else if (K && L.theme === 'lab') kadd('pottedPlant', x, y, r * 6, 2.1);
+        else add(L.theme === 'harbour' ? G.crates : L.theme === 'lab' ? G.plant : G.curtain, x, y, faceRoom(sim, x, y));
+      } else if (t === T.CUPBOARD) {
+        if (K && L.theme !== 'lab' && L.theme !== 'harbour') kadd('bookcaseClosedDoors', x, y, faceRoom(sim, x, y), 2.05, { back: 0.5 });
+        else add(L.theme === 'lab' || L.theme === 'harbour' ? G.locker : G.cupboard, x, y, faceRoom(sim, x, y));
+      } else if (t === T.LAMP) {
+        if (K) kadd('lampRoundFloor', x, y, r * 6, 1.75);
+        else { add(G.lampStand, x, y); const sh = add(G.lampShade, x, y, 0, 1, new THREE.MeshBasicMaterial({ color: 0xffe2a8 })); sh.castShadow = false; }
+        lamps.push([x + 0.5, y + 0.5]);
+      }
       else if (t === T.GLASS) { const g = new THREE.Mesh(new THREE.BoxGeometry(1, 1.4, 1), new THREE.MeshStandardMaterial({ color: 0x9fd2ee, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.1, envMap: envTex, depthWrite: false })); g.position.set(x + 0.5, 0.7, y + 0.5); g.renderOrder = 2; group.add(g); }
       else if (t === T.GRATE) add(G.grate, x, y);
       else if (t === T.DUCT) add(G.duct, x, y);
+    }
+    if (K) {
+      const tint = new THREE.Color(THEME_TINT[L.theme] || 0xffffff);
+      for (const [name, mats] of Object.entries(inst)) {
+        const ig = instanced(kit, name, mats); ig.userData.kit = true;
+        for (const m of ig.children) { m.userData.kit = true; for (let k = 0; k < mats.length; k++) m.setColorAt(k, tint); if (m.instanceColor) m.instanceColor.needsUpdate = true; m.computeBoundingSphere(); }
+        group.add(ig);
+      }
     }
     // ceiling lamps over the floor: a fixture you can see, chandeliers at the gala
     for (const l of L.lamps) {
@@ -166,13 +207,14 @@ export function createView(scene, renderer) {
     });
     const exits = []; for (let i = 0; i < sim.N; i++) if (tile[i] === T.EXIT) { const r = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.42, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x5cff9a, transparent: true, opacity: 0.8, depthWrite: false })); r.position.set((i % W) + 0.5, 0.03, ((i / W) | 0) + 0.5); group.add(r); exits.push(r); }
     // ---- people ----
-    const player = buildPerson(people.agent, vc); group.add(player.root);
+    const player = K ? K.rig('agent') : buildPerson(people.agent, vc); group.add(player.root);
+    const playerRigs = { agent: player };
     const pring = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.46, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2fd3c0, transparent: true, opacity: 0.85, depthWrite: false })); pring.renderOrder = 4; group.add(pring);
     const guards = [];
     const noiseRings = Array.from({ length: 8 }, () => { const r = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); r.visible = false; r.userData.t = 9; group.add(r); return r; });
     const coins = Array.from({ length: 4 }, () => { const m = new THREE.Mesh(G.coin, new THREE.MeshBasicMaterial({ color: 0xffd23f })); m.visible = false; group.add(m); return m; });
     const hiddenMark = new THREE.Sprite(new THREE.SpriteMaterial({ map: icons.hidden, depthTest: false, transparent: true, sizeAttenuation: false })); hiddenMark.scale.set(0.05, 0.05, 1); hiddenMark.center.set(0.5, 0); hiddenMark.renderOrder = 9; hiddenMark.visible = false; group.add(hiddenMark);
-    V = { sim, group, floor, fmat, water, pring, doors, items, terms, cams, lasers, exits, player, playerOutfit: 'agent', guards, lamps, monitors, noiseRings, coins, hiddenMark, walk: 0, theme: L.theme };
+    V = { sim, group, floor, fmat, water, pring, doors, items, terms, cams, lasers, exits, player, playerRigs, playerOutfit: 'agent', guards, lamps, monitors, noiseRings, coins, hiddenMark, walk: 0, theme: L.theme };
     syncGuards();
     return V;
   }
@@ -180,7 +222,7 @@ export function createView(scene, renderer) {
     const sim = V.sim;
     while (V.guards.length < sim.guards.length) {
       const g = sim.guards[V.guards.length];
-      const p = buildPerson(people[g.faction] || people.security, vc); V.group.add(p.root);
+      const p = K ? K.rig(g.faction) : buildPerson(people[g.faction] || people.security, vc); V.group.add(p.root);
       const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: icons.q, depthTest: false, transparent: true, sizeAttenuation: false })); icon.scale.set(0.05, 0.05, 1); icon.center.set(0.5, 0); icon.renderOrder = 9; icon.visible = false; V.group.add(icon);
       V.guards.push({ p, icon, cone: makeCone(V.group), walk: Math.random() * 6, ko: 0 });
     }
@@ -226,7 +268,7 @@ export function createView(scene, renderer) {
   function dispose() {
     if (!V) return;
     scene.remove(V.group);
-    V.group.traverse((o) => { if (o.isMesh || o.isSprite) { if (o.geometry && !Object.values(G).includes(o.geometry) && !Object.values(people).some((p) => Object.values(p).includes(o.geometry))) o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) if (m && m !== vc && !m.map?.isPainting) m.dispose(); } });
+    V.group.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); if (o.userData.kit) return; if (o.isMesh || o.isSprite) { if (o.geometry && !Object.values(G).includes(o.geometry) && !Object.values(people).some((p) => Object.values(p).includes(o.geometry))) o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) if (m && m !== vc && !m.map?.isPainting) m.dispose(); } });
     V = null;
   }
   function poseP(P, x, y, hd, moving, phase, crouch, h = 0) {
@@ -241,25 +283,45 @@ export function createView(scene, renderer) {
     const sim = V.sim, p = sim.player;
     syncGuards();
     // the agent
-    if (V.playerOutfit !== (p.disguise || 'agent')) { V.playerOutfit = p.disguise || 'agent'; setOutfit(V.player, V.playerOutfit); }
-    V.walk += dt * (p.running ? 13 : p.carry >= 0 ? 6 : 8) * (p.moving ? 1 : 0);
-    poseP(V.player, p.x, p.y, p.hd, p.moving, V.walk, p.duct || (!p.running && p.moving > 0.05 && false));
+    if (V.playerOutfit !== (p.disguise || 'agent')) {
+      V.playerOutfit = p.disguise || 'agent';
+      if (K) { const was = V.player; V.player = V.playerRigs[V.playerOutfit] || (V.playerRigs[V.playerOutfit] = K.rig(V.playerOutfit)); if (was !== V.player) { was.root.visible = false; if (!V.player.root.parent) V.group.add(V.player.root); } }
+      else setOutfit(V.player, V.playerOutfit);
+    }
+    if (K) {
+      for (const ev of opts.events || []) {
+        if (ev.type === 'take' || ev.type === 'drag') V.player.once('pick-up');
+        else if (ev.type === 'takedown' || ev.type === 'throw' || ev.type === 'hackStart' || ev.type === 'terminal' || ev.type === 'stash' || ev.type === 'drop') V.player.once('interact-right');
+      }
+      const P = V.player; P.root.position.set(p.x, 0, p.y); P.root.rotation.y = -p.hd;
+      if (sim.hack) P.play('interact-right', 1);
+      else if (p.duct) P.play(p.moving > 0.05 ? 'crouch' : 'crouch', p.moving > 0.05 ? 1.4 : 0.3);
+      else if (p.moving > 0.05) P.play(p.running ? 'sprint' : 'walk', p.running ? 1.25 : p.carry >= 0 ? 0.75 : 1.15);
+      else P.play('idle', 1);
+      P.update(dt);
+    } else {
+      V.walk += dt * (p.running ? 13 : p.carry >= 0 ? 6 : 8) * (p.moving ? 1 : 0);
+      poseP(V.player, p.x, p.y, p.hd, p.moving, V.walk, p.duct || (!p.running && p.moving > 0.05 && false));
+      if (p.duct) V.player.root.scale.set(1, 0.55, 1); else V.player.root.scale.set(1, 1, 1);
+    }
     V.player.root.visible = !p.hidden;
-    if (p.duct) V.player.root.scale.set(1, 0.55, 1); else V.player.root.scale.set(1, 1, 1);
     V.hiddenMark.visible = p.hidden; V.hiddenMark.position.set(p.x, 1.6, p.y);
     V.pring.position.set(p.x, 0.04, p.y); V.pring.material.opacity = p.hidden ? 0.35 : 0.85; V.pring.scale.setScalar(p.running ? 1.15 + 0.1 * Math.sin(time * 14) : 1);
     // guards
     sim.guards.forEach((g, k) => {
       const o = V.guards[k];
-      o.walk += dt * (g.state === 'alert' ? 12 : g.state === 'hunt' ? 10 : 7) * (g.moving ? 1 : 0);
+      if (K) {
+        const P = o.p; P.root.position.set(g.x, 0, g.y); P.root.rotation.y = -g.hd; P.root.visible = !g.stashed;
+        if (g.ko) P.play('die', 1, true); else if (g.moving) P.play(g.state === 'alert' || g.state === 'hunt' ? 'sprint' : 'walk', g.state === 'alert' || g.state === 'hunt' ? 1.1 : g.state === 'investigate' || g.state === 'distracted' ? 1.05 : 0.8); else P.play('idle', 1);
+        if (P.root.visible) P.update(dt);
+      } else o.walk += dt * (g.state === 'alert' ? 12 : g.state === 'hunt' ? 10 : 7) * (g.moving ? 1 : 0);
       if (g.ko) {
         o.ko = Math.min(1, o.ko + dt * 3);
-        o.p.root.visible = !g.stashed;
-        o.p.root.position.set(g.x, 0.12 * o.ko, g.y); o.p.root.rotation.set(0, -g.hd, -Math.PI / 2 * o.ko, 'YXZ');
+        if (!K) { o.p.root.visible = !g.stashed; o.p.root.position.set(g.x, 0.12 * o.ko, g.y); o.p.root.rotation.set(0, -g.hd, -Math.PI / 2 * o.ko, 'YXZ'); }
         o.cone.m.visible = false; o.icon.visible = !g.stashed && !g.found; o.icon.material.map = icons.zz; o.icon.position.set(g.x, 0.6, g.y);
         return;
       }
-      poseP(o.p, g.x, g.y, g.hd, g.moving, o.walk, false);
+      if (!K) poseP(o.p, g.x, g.y, g.hd, g.moving, o.walk, false);
       const st = g.state === 'alert' || g.state === 'hunt' ? 'alert' : g.state === 'suspicious' || g.state === 'investigate' || g.state === 'search' || g.meter > 0.05 ? 'sus' : 'calm';
       const c = FACTION_CONE[st];
       o.cone.m.visible = true;
@@ -336,3 +398,70 @@ function makePaintings() {
   return out;
 }
 void wrap;
+
+/** Kenney models, ready to use: furniture placed by footprint, and animated people. */
+function prepKit(kit) {
+  // Kenney's flat colours and palette texture are matte: Lambert looks the same as their
+  // PBR materials here and costs less per pixel on slow GPUs.
+  const swap = new Map();
+  kit.gltf.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const conv = (m) => {
+      if (!swap.has(m)) {
+        const l = new THREE.MeshLambertMaterial({ name: m.name, color: m.color, map: m.map, transparent: m.transparent, opacity: m.opacity, side: m.side });
+        if (m.name === 'lamp') { l.emissive = new THREE.Color(0xffe2a8); l.emissiveIntensity = 0.9; }
+        if (m.name === 'glass') { l.transparent = true; l.opacity = 0.45; l.depthWrite = false; }
+        swap.set(m, l);
+      }
+      return swap.get(m);
+    };
+    o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material);
+  });
+  const boxes = new Map();
+  const bounds = (name) => {
+    if (!boxes.has(name)) { const b = new THREE.Box3(); for (const { geometry } of kit.parts(name)) { geometry.computeBoundingBox(); b.union(geometry.boundingBox); } boxes.set(name, b); }
+    return boxes.get(name);
+  };
+  const M = new THREE.Matrix4(), R = new THREE.Matrix4(), S = new THREE.Matrix4(), C = new THREE.Matrix4();
+  // a matrix that stands the model on the floor at (x, y, z), centred on its footprint;
+  // back > 0 pushes it that far (in tiles, minus half its depth) behind its facing, against a wall
+  function place(name, x, y, z, ry, s, back = 0) {
+    const b = bounds(name), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
+    if (back) { const d = (b.max.z - b.min.z) * s, k = back - d / 2 - 0.04; x -= Math.sin(ry) * k; z -= Math.cos(ry) * k; }
+    C.makeTranslation(-cx, -b.min.y, -cz); S.makeScale(s, s, s); R.makeRotationY(ry);
+    return new THREE.Matrix4().makeTranslation(x, y, z).multiply(R).multiply(S).multiply(C);
+  }
+  const clips = {};
+  for (const n of ['idle', 'walk', 'sprint', 'crouch', 'interact-right', 'pick-up', 'die']) clips[n] = kit.clip('agent', n);
+  /** One animated person: root (turned with -heading), play(clip, speed, hold) and once(clip). */
+  function rig(kind) {
+    const root = new THREE.Group(), model = kit.clone(KIT_PEOPLE[kind] || 'security');
+    model.scale.setScalar(PERSON_S); model.rotation.y = Math.PI / 2; root.add(model);
+    // the loader numbers repeated bone names (torso_1, …); the clips use the plain ones
+    model.traverse((o) => { o.userData.kit = true; if (o.isBone) o.name = o.name.replace(/_\d+$/, ''); if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
+    const mixer = new THREE.AnimationMixer(model), acts = {};
+    const act = (n) => acts[n] || (acts[n] = mixer.clipAction(clips[n]));
+    let oneShot = null;
+    const r = {
+      root, cur: null, mixer,
+      play(n, speed = 1, hold = false) {
+        if (oneShot && n !== 'die') { if (oneShot.isRunning()) return; oneShot = null; r.cur = null; }
+        const a = act(n); a.timeScale = speed;
+        if (r.cur === n) return;
+        if (hold) { a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+        const prev = r.cur && acts[r.cur]; a.enabled = true; a.setEffectiveWeight(1); a.play();
+        if (prev && prev !== a) prev.crossFadeTo(a, 0.18, false); else a.reset().play();
+        r.cur = n;
+      },
+      once(n) {
+        const a = act(n); a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = false; a.timeScale = 1.4; a.enabled = true; a.setEffectiveWeight(1); a.play();
+        const prev = r.cur && acts[r.cur]; if (prev && prev !== a) prev.crossFadeTo(a, 0.12, false);
+        oneShot = a; r.cur = n;
+      },
+      update(dt) { mixer.update(dt); },
+    };
+    r.play('idle');
+    return r;
+  }
+  return { place, rig };
+}

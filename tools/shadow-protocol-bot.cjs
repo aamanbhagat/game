@@ -13,13 +13,22 @@
 //  and no page errors or console errors along the way.
 // Usage: node tools/shadow-protocol-bot.cjs
 const { chromium } = require('playwright');
-const path = require('path'), url = require('url');
-const PAGE = url.pathToFileURL(path.join(__dirname, '../games-src/shadow-protocol/index.html')).href + '?debug&q=2';
+const path = require('path'), http = require('http'), fs = require('fs');
+// The game fetches models.glb, which browsers block from file://, so serve the folder.
+const DIR = path.join(__dirname, '../games-src/shadow-protocol'), PORT = 4710;
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.txt': 'text/plain', '.png': 'image/png', '.json': 'application/json' };
+const server = http.createServer((req, res) => {
+  const f = path.join(DIR, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  if (!f.startsWith(DIR)) { res.writeHead(403); res.end(); return; }
+  fs.readFile(f, (e, buf) => { if (e) { res.writeHead(404); res.end(); return; } res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); res.end(buf); });
+});
+const PAGE = `http://127.0.0.1:${PORT}/index.html?debug&q=2`;
 
 let failed = 0;
 const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (!ok) failed++; };
 
 (async () => {
+  await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
   const t0 = Date.now();
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: { width: 480, height: 320 } });
@@ -34,6 +43,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
   };
   let p = await open();
   await p.evaluate(() => localStorage.clear());
+  check(await p.evaluate(() => window.__sp.kitLoaded), 'the Kenney models (models.glb) load');
 
   // 1. determinism: guards patrol for a minute with nobody around
   const runHash = () => p.evaluate(() => { const w = window.__sp; return w.MISSIONS.map((m) => { const s = w.createSim(w.parseLevel(m)); for (let k = 0; k < 1800; k++) s.stepOnce({}); return s.hash(); }); });
@@ -179,7 +189,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
   const fps = await p.evaluate(async () => { const w = window.__sp; w.resume(); await new Promise((r) => setTimeout(r, 400)); w.fps(); await new Promise((r) => setTimeout(r, 3000)); return w.fps(); });
   console.log(`     headless software-GL frame rate at 480×320, lowest quality, title demo: ${fps.toFixed(1)} fps`);
   check(errs.length === 0, `no page or console errors${errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''}`);
-  await b.close();
+  await b.close(); server.close();
   console.log(`${failed ? 'FAILED' : 'passed'} in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   process.exitCode = failed ? 1 : 0;
-})().catch((e) => { console.error(e); process.exitCode = 1; });
+})().catch((e) => { console.error(e); process.exitCode = 1; server.close(); });

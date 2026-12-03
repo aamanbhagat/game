@@ -109,7 +109,7 @@ const OCTET = 'application/octet-stream';
 /** Extensions that intake precompresses (and that may have a .br sibling). */
 const COMPRESSIBLE = new Set([
   'html', 'htm', 'js', 'mjs', 'css', 'json', 'map', 'webmanifest', 'txt', 'csv', 'xml', 'svg',
-  'wasm', 'data', 'pck', 'unityweb', 'mem', 'bin', 'gltf', 'atlas', 'fnt', 'tsv', 'ttf', 'otf',
+  'wasm', 'data', 'pck', 'unityweb', 'mem', 'bin', 'gltf', 'glb', 'atlas', 'fnt', 'tsv', 'ttf', 'otf',
 ]);
 
 export function extOf(path: string): string {

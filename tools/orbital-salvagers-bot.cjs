@@ -7,16 +7,25 @@
 //  4. endless Salvage Run layouts are solvable: the autopilot clears many generated rounds;
 //  5. running out of fuel or oxygen fails a contract;
 //  and no page errors or console errors along the way.
+// The page is served over a tiny local http server (port 4718), so models.glb can load.
 // Usage: node tools/orbital-salvagers-bot.cjs
 const { chromium } = require('playwright');
-const path = require('path'), url = require('url');
-const PAGE = url.pathToFileURL(path.join(__dirname, '../games-src/orbital-salvagers/index.html')).href + '?debug&q=3';
+const path = require('path'), http = require('http'), fs = require('fs');
+const DIR = path.join(__dirname, '../games-src/orbital-salvagers'), PORT = 4718;
+const PAGE = `http://127.0.0.1:${PORT}/index.html?debug&q=3`;
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary', '.txt': 'text/plain', '.json': 'application/json', '.png': 'image/png' };
+const server = http.createServer((req, res) => {
+  const f = path.join(DIR, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  if (!f.startsWith(DIR)) { res.writeHead(403); return res.end(); }
+  fs.readFile(f, (e, b) => { if (e) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' }); res.end(b); });
+});
 
 let failed = 0;
 const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (!ok) failed++; };
 
 (async () => {
   const t0 = Date.now();
+  await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await b.newContext({ viewport: { width: 480, height: 300 } });
   const errs = [];
@@ -29,6 +38,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
     return p;
   };
   let p = await open();
+  check(await p.evaluate(() => window.__os.kitLoaded), 'the Kenney models (models.glb) load');
   await p.evaluate(() => localStorage.clear());
   await p.close(); p = await open();
 
@@ -123,7 +133,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
   const fps = await p.evaluate(async () => { const d = window.__os; d.start(21); d.resume(); await new Promise((r) => setTimeout(r, 400)); d.fps(); await new Promise((r) => setTimeout(r, 3000)); return d.fps(); });
   console.log(`     headless software-GL frame rate at 480×300, lowest quality: ${fps.toFixed(1)} fps`);
   check(errs.length === 0, `no page or console errors${errs.length ? ': ' + errs.slice(0, 5).join(' | ') : ''}`);
-  await b.close();
+  await b.close(); server.close();
   console.log(`${failed ? 'FAILED' : 'passed'} in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   process.exitCode = failed ? 1 : 0;
-})().catch((e) => { console.error(e); process.exitCode = 1; });
+})().catch((e) => { console.error(e); server.close(); process.exitCode = 1; });

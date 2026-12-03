@@ -1,0 +1,19 @@
+{
+  "models": {
+    "astronaut": "space-kit/Models/GLTF format/astronautA.glb",
+    "crate": "space-station-kit/Models/GLB format/container.glb",
+    "tank": "space-station-kit/Models/GLB format/container-flat.glb",
+    "core": "space-kit/Models/GLTF format/machine_barrel.glb",
+    "drone": "space-kit/Models/GLTF format/craft_speederA.glb",
+    "meteor": "space-kit/Models/GLTF format/meteor_detailed.glb",
+    "rockA": "space-kit/Models/GLTF format/rock_largeA.glb",
+    "rockB": "space-kit/Models/GLTF format/rock_largeB.glb",
+    "rockC": "space-kit/Models/GLTF format/rock_crystalsLargeA.glb",
+    "truss": "space-kit/Models/GLTF format/structure_diagonal.glb",
+    "hangar": "space-kit/Models/GLTF format/hangar_largeA.glb",
+    "corridor": "space-kit/Models/GLTF format/corridor_window.glb",
+    "dish": "space-kit/Models/GLTF format/satelliteDish_large.glb",
+    "generator": "space-kit/Models/GLTF format/machine_generator.glb",
+    "panel": "space-station-kit/Models/GLB format/structure-panel.glb"
+  }
+}

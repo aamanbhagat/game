@@ -1,6 +1,9 @@
-// Emberfox: the fox, the things on the trail, and the sparks.
+// Emberfox: the fox, the things on the trail, and the sparks. The fox, gates, fallen trunks,
+// power-ups and sparks are built here; with models.glb loaded, the embers are Kenney's gold
+// coins (platformer-kit) and the logs and boulders are Kenney nature-kit models, a different
+// boulder in each world, each scaled to exactly the box the collision test uses.
 import * as THREE from 'three';
-import { LANE, lerp, clamp, rand, rr, pick, lambert, paint, merge, at, bendable } from './world.js';
+import { LANE, lerp, clamp, rand, rr, pick, lambert, paint, merge, at, bendable, bakeKit, biomeMix, KIT_SETS } from './world.js';
 
 // ---------------- The fox ----------------
 export function createFox() {
@@ -179,10 +182,15 @@ export function createTrail(world) {
   const mossG = paint(at(new THREE.IcosahedronGeometry(0.5, 0), 0, 0, 0, 0, 0, 0, 1.5, 0.3, 1.2), '#4F9A3F', '#74BF58'); mossG.computeVertexNormals();
   const emberG = new THREE.OctahedronGeometry(0.27, 0);
 
-  const logs = instanced(logG, 48, true), gates = instanced(gateG, 40, true), rocks = instanced(rockG, 48, true), trunks = instanced(trunkG, 14, true), moss = instanced(mossG, 40, false);
-  const emberMat = lambert({ color: '#FFB021', emissive: '#FF7A00', emissiveIntensity: 1.5 });
-  const embers = new THREE.InstancedMesh(emberG, emberMat, 150); embers.frustumCulled = false; world.worldGroup.add(embers);
-  const pools = new Map([[logs, []], [gates, []], [rocks, []], [trunks, []], [moss, []]]);
+  const K = world.kit;
+  // Kenney obstacles are baked to a unit box and scaled to the hit box: a log is 1.9 wide, 0.76 high
+  // and 0.9 deep (hit: lane ±1, height 0.74, ±0.45); a boulder 1.9 wide, ~1.85 high, 1.5 deep (±0.75).
+  const logs = instanced(K ? bakeKit(K, 'log', { fit: 'box', tint: [0.62, 0.55, 0.5] }) : logG, 48, true), gates = instanced(gateG, 40, true), trunks = instanced(trunkG, 14, true), moss = instanced(mossG, 40, false);
+  const rockSet = K ? KIT_SETS.map((set) => { const [key, o] = set.block; return instanced(bakeKit(K, key, { ...(o || {}), fit: 'box' }), 24, true); }) : [instanced(rockG, 48, true)];
+  const rocks = rockSet[0];
+  const emberMat = K ? lambert({ vertexColors: true, emissive: '#6A3200', emissiveIntensity: 1.5 }) : lambert({ color: '#FFB021', emissive: '#FF7A00', emissiveIntensity: 1.5 });
+  const embers = new THREE.InstancedMesh(K ? bakeKit(K, 'coin', { fit: 'max', mid: true }).scale(0.62, 0.62, 0.62) : emberG, emberMat, 150); embers.frustumCulled = false; world.worldGroup.add(embers);
+  const pools = new Map([[logs, []], [gates, []], ...rockSet.map((m) => [m, []]), [trunks, []], [moss, []]]);
   for (const [m, free] of pools) for (let i = m.count - 1; i >= 0; i--) free.push(i);
   const haloPos = new Float32Array(150 * 3).fill(-999), haloGeo = new THREE.BufferGeometry(); haloGeo.setAttribute('position', new THREE.BufferAttribute(haloPos, 3));
   const haloU = { uPx: { value: 1 }, uK: { value: 1 } };
@@ -217,9 +225,12 @@ export function createTrail(world) {
   function addObs(type, lane, s, len = 0) {
     const o = { type, lane, s0: s - 0.45, s1: s + 0.45, y0: 0, y1: 3, parts: [] };
     const x = laneX(lane);
-    if (type === 'log') { const i = alloc(logs); if (i < 0) return; put(logs, i, x, 0, s, 1, 1, 1, rr(-0.06, 0.06)); o.parts.push([logs, i]); o.y1 = 0.74; }
+    if (type === 'log') { const i = alloc(logs); if (i < 0) return; if (K) put(logs, i, x, -0.02, s, 1.9, 0.78, 0.9, rr(-0.04, 0.04) + (rand() < 0.5 ? Math.PI : 0)); else put(logs, i, x, 0, s, 1, 1, 1, rr(-0.06, 0.06)); o.parts.push([logs, i]); o.y1 = 0.74; }
     else if (type === 'gate') { const i = alloc(gates); if (i < 0) return; put(gates, i, x, 0, s, 1, 1, 1); o.parts.push([gates, i]); o.y0 = 0.64; o.s0 = s - 0.3; o.s1 = s + 0.3; }
-    else if (type === 'rock') { const i = alloc(rocks); if (i < 0) return; const k = rr(0.92, 1.08); put(rocks, i, x, 0, s, k, rr(0.95, 1.2), k, rand() * 6); o.parts.push([rocks, i]); o.s0 = s - 0.75; o.s1 = s + 0.75; }
+    else if (type === 'rock') {
+      if (K) { const [bi, bj, t] = biomeMix(s), m = rockSet[rand() < t ? bj : bi], i = alloc(m); if (i < 0) return; put(m, i, x, -0.05, s, rr(1.8, 1.95), rr(1.75, 2.0), 1.5, rr(-0.08, 0.08) + (rand() < 0.5 ? Math.PI : 0)); o.parts.push([m, i]); }
+      else { const i = alloc(rocks); if (i < 0) return; const k = rr(0.92, 1.08); put(rocks, i, x, 0, s, k, rr(0.95, 1.2), k, rand() * 6); o.parts.push([rocks, i]); }
+      o.s0 = s - 0.75; o.s1 = s + 0.75; }
     else if (type === 'trunk') { const i = alloc(trunks); if (i < 0) return; put(trunks, i, x, 0, s + len / 2, 1, 1, len); o.parts.push([trunks, i]); o.s0 = s - 0.1; o.s1 = s + len + 0.1;
       for (let k = 0, n = Math.floor(len / 4); k < n; k++) { const j = alloc(moss); if (j >= 0) { put(moss, j, x + rr(-0.3, 0.3), 1.86, s + rr(1, len - 1), rr(0.7, 1.2), 1, rr(0.7, 1.3), rand() * 6); o.parts.push([moss, j]); } } }
     obs.push(o); return o;

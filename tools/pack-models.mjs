@@ -52,7 +52,7 @@ for (const slug of slugs) {
     // keep only the requested clips, renamed key:clip
     const have = proot.listAnimations().map((a) => a.getName());
     for (const want of anims) if (!have.includes(want)) fail(`${slug}: ${key} has no animation "${want}" (has: ${have.join(', ')})`);
-    for (const a of proot.listAnimations()) { if (anims.includes(a.getName())) a.setName(`${key}:${a.getName()}`); else a.dispose(); }
+    for (const a of proot.listAnimations()) { if (anims.includes(a.getName())) a.setName(`${key}:${a.getName()}`); else { for (const c of a.listChannels()) c.dispose(); for (const sm of a.listSamplers()) { const i = sm.getInput(), o = sm.getOutput(); sm.dispose(); if (i && !i.listParents().some((x) => x.propertyType !== 'Root')) i.dispose(); if (o && !o.listParents().some((x) => x.propertyType !== 'Root')) o.dispose(); } a.dispose(); } }
     // wrap the model's scene in one node named after the key
     const pscene = proot.getDefaultScene() || proot.listScenes()[0];
     const holder = part.createNode(key);

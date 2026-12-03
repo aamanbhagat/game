@@ -1,7 +1,7 @@
 // Shadow Protocol: an original top-down stealth game. Wren, an agent, slips
 // through a museum gala, a research lab, a harbour warehouse and a rooftop
-// penthouse past guards, cameras and lasers. Made by Shortlist; every model,
-// texture and sound is made in code.
+// penthouse past guards, cameras and lasers. Made by Shortlist. The people and
+// furniture are Kenney models (CC0, models.glb); everything else is made in code.
 import * as THREE from 'three';
 import { createSim, DT, T } from './sim.js';
 import { parseLevel } from './levels.js';
@@ -9,6 +9,7 @@ import { MISSIONS } from './missions.js';
 import { infiltration } from './gen.js';
 import { createBot } from './bot.js';
 import { createView } from './view.js';
+import { loadKit } from '../shared/kenney.js';
 import { createAudio } from './audio.js';
 import { createG } from './g.js';
 import { clamp, damp } from './util.js';
@@ -35,7 +36,7 @@ key.castShadow = true; key.shadow.bias = -0.0008; key.shadow.normalBias = 0.03;
 scene.add(hemi, key, key.target);
 const KEY_DIR = new THREE.Vector3(-0.35, 1, 0.55).normalize();
 const pLights = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xffd9a0, 0, 7, 1.6); scene.add(l); return l; });
-const view = createView(scene, renderer);
+let view = null; // made once the models have loaded (or failed to)
 const audio = createAudio(G.store), sfx = audio.sfx;
 
 // ---------------- quality ----------------
@@ -412,13 +413,22 @@ audio.setBlocked(() => G.paused());
 // ---------------- boot ----------------
 if (coarse) { $('#keys').textContent = 'Stick to move · Use, Takedown, Throw and Run buttons on the right'; }
 applyQuality();
-toTitle();
-update(0.016);
-renderer.compile(scene, camera);
-loop();
+render();
+// Load the Kenney models, then start. If they fail or take too long, the code-made models stand in.
+const KIT_WAIT = 10000;
+Promise.race([loadKit('models.glb'), new Promise((res) => setTimeout(() => res(null), KIT_WAIT))])
+  .catch((e) => { console.warn('Shadow Protocol: models.glb did not load; using the built-in models.', e); return null; })
+  .then((kit) => {
+    view = createView(scene, renderer, kit);
+    toTitle();
+    update(0.016);
+    renderer.compile(scene, camera);
+    loop();
+    if (DEBUG) debugHook(!!kit);
+  });
 
 // ---------------- debug hook ----------------
-if (DEBUG) {
+function debugHook(kitLoaded) {
   const snap = () => ({
     state, mission: def && def.id, t: sim ? +sim.t.toFixed(2) : 0, result: sim && sim.result, alarms: sim && sim.alarms, alarm: sim && sim.alarm, maxMeter: sim && +sim.maxMeter.toFixed(3), takedowns: sim && sim.takedowns,
     player: sim && { x: +sim.player.x.toFixed(2), y: +sim.player.y.toFixed(2), hidden: sim.player.hidden, disguise: sim.player.disguise, keys: [...sim.player.keys], coins: sim.player.coins },
@@ -435,7 +445,7 @@ if (DEBUG) {
     /** Run a mission definition headless with a bot script. */
     headless(d, script, opts = {}) { const s = createSim(parseLevel(d)), b = createBot(s, script, opts); const lim = opts.limit ?? 420; while (!s.result && s.t < lim) s.stepOnce(b.input()); return { result: s.result, t: +s.t.toFixed(1), alarms: s.alarms, maxMeter: +s.maxMeter.toFixed(3), takedowns: s.takedowns, rating: s.rating, nan: s.check(), hash: s.hash(), step: b.step, log: b.log.slice(-6) }; },
     frames(n = 10, dt = 1 / 30) { halt(); for (let k = 0; k < n; k++) { time += dt; simulate(dt); update(dt); render(); } return snap(); },
-    input, render, resume() { loop(); }, halt, cam,
+    input, render, resume() { loop(); }, halt, cam, kitLoaded,
     fps() { const f = fpsN ? fpsN / fpsAcc : 0; fpsAcc = 0; fpsN = 0; return f; },
     info() { const r = renderer.info.render; return { calls: r.calls, triangles: r.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }; },
   };

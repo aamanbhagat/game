@@ -10,7 +10,7 @@ released: 2026-12-02
 updated: 2026-12-02
 published: 2026-12-02
 engine: Three.js (WebGL)
-downloadKB: 170
+downloadKB: 230
 session: 4–8 min
 sessionClass: medium
 players: "1"
@@ -61,4 +61,4 @@ Marks from each dive buy a bigger tank, longer fins, a brighter lamp, a bigger b
 - **Expedition:** jellyfish sting if you touch them, moray eels lunge from their holes, and Old Lantern guards the trench.
 - **Calm Dive:** no stinging or biting creatures, and your air lasts longer.
 
-Every site, model, light and sound is made in code. If your device struggles, the game lowers its own detail to stay smooth. Built with the three.js library (MIT licence).
+The wrecks, chests, barrels, crates, cannons, the dive boat, rocks and plants are 3D models from Kenney's free Pirate Kit, Watercraft Pack and Nature Kit (kenney.nl, CC0); the diver, the sea life, the lights and everything else are made in code. If your device struggles, the game lowers its own detail to stay smooth. Built with the three.js library (MIT licence).

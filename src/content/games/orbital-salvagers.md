@@ -10,7 +10,7 @@ released: 2026-12-02
 updated: 2026-12-02
 published: 2026-12-02
 engine: Three.js (WebGL)
-downloadKB: 148
+downloadKB: 195
 session: 2–6 min
 sessionClass: medium
 players: "1"
@@ -59,4 +59,4 @@ Each contract gives a star for saving all the cargo, one for using no more fuel 
 - **Assisted:** the suit brakes for you when you let go of the controls, and your air lasts longer.
 - **Pure Newtonian:** every bit of momentum is yours to manage.
 
-Every model, effect and sound is made in code. If your device struggles, the game lowers its own detail to stay smooth. Built with the three.js library (MIT licence).
+The salvager, containers, rocks, debris, girders, the tug drone and the station modules on your ship are 3D models from Kenney's free Space Kit and Space Station Kit (kenney.nl, CC0); the gas giant, effects, sounds and everything else are made in code. If your device struggles, the game lowers its own detail to stay smooth. Built with the three.js library (MIT licence).
