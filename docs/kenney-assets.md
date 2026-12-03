@@ -4,6 +4,17 @@ Which free packs from https://kenney.nl/assets to download for each game, and wh
 
 Pack names are as they appear on kenney.nl. Search for the name on the site. Where this list says **check**, I'm not sure the pack has that item: look at its preview, and if the item isn't there we keep our own version.
 
+## Status (3 December 2026)
+
+**Received** (unzipped in `assets-src/kenney/`, not committed): Animal Pack Remastered, Car Kit, Casino Audio, City Kit (Commercial, Industrial, Roads, Suburban), Furniture Kit, Mini Characters, Nature Kit, Physics Assets, Pirate Kit, Pixel Platformer Farm, Food and Industrial Expansions, Platformer Kit, Playing Cards Pack, Racing Kit, Space Kit, Space Station Kit, Tiny Town, Train Kit, Watercraft Pack.
+
+**Still missing:**
+- **The shared set:** UI Pack, Game Icons, Game Icons Expansion, Input Prompts, Kenney Fonts, Interface Sounds, UI Audio, Music Jingles, Particle Pack, Impact Sounds. Without these, menus, buttons, icons and most sounds stay as they are.
+- **Pixel Platformer (the base pack):** needed by Trick Floor, Updraft and Past Selves. The expansions alone have no player or ground tiles.
+- **Other game packs:** Boardgame Pack (chess pieces, pawns), Puzzle Pack, Tiny Dungeon, Toon Characters 1, Digital Audio, Platformer Pack Redux, Background Elements Redux.
+
+To pack a 3D game's models after changing `game-dev/<slug>/models.json`, run `node tools/pack-models.mjs <slug>`. It needs the packs in `assets-src/kenney/`.
+
 ## How to send them
 
 - **Format:** download the full zip. For 3D packs I need the **GLB** files (the zips also have FBX and OBJ). For 2D packs I need the **PNG** files, and sound packs come as **OGG**.
